@@ -1385,5 +1385,145 @@
       "rollback": "Revert contract/documentation/test on feature branch; never mutate protected main.",
       "acceptance": "G_AGENT_SOURCE scoped candidate only; G_AGENT_PRODUCT remains BLOCKED_EXTERNAL."
     }
+  },
+  "continuous_convergence_extension": {
+    "schema": "cora-continuous-convergence-owner-extension/1",
+    "authority": "NONE",
+    "status": "SOURCE_CONTRACT_ONLY_NOT_PRODUCT_ACCEPTANCE",
+    "canonical_owners": {
+      "source_owner": ".cora/contracts/dod/pr99-portable-universal-dod.json",
+      "graph_kernel": "src/cora/reticulum.py",
+      "git_reader": "src/cora/git_snapshot.py",
+      "roadmap_reconciler": "src/cora/continuous.py",
+      "method_prompt": "docs/AGENT_ADOPTION.md"
+    },
+    "origin_reference": {
+      "proposal": ".cora/assurance/convergence-source-reference.json",
+      "proposal_git_blob": "08cf5ac1a860c04c32a88aafdfee26f544d995a1",
+      "issue_register": ".cora/assurance/convergence-issue-register.csv",
+      "issue_register_git_blob": "3e87bd85056819677e1700e28e538af651839d68",
+      "relations_original_sha256": "899a5b61029d737ce7080c9d91162b4298313cf03bbaa1a30a0c296b3669df3f",
+      "relations_original_count": 649,
+      "relation_evidence": "HISTORICAL_SOURCE_REFERENCE_NOT_INDEPENDENT_GRAPH_REPLAY"
+    },
+    "abstract_dod": "For any authorized software goal, CORA guides a beginner and coding agent from observable intention and actual Git as-is to the smallest reversible, source-bound and behaviorally falsifiable change, with durable self-explanatory names, one original dependency kernel, one target-owned roadmap, and no promotion of source evidence into independent runtime, reviewer or release authority.",
+    "global_engineering_and": {
+      "SOURCE": [
+        "SOURCE_CONTRACT_TRACEABILITY",
+        "SOURCE_ORIGINAL_OWNERS",
+        "SOURCE_GIT_OUTPUT_BOUND",
+        "SOURCE_NEGATIVE_ORACLE",
+        "SOURCE_RECONCILED"
+      ],
+      "TARGET_RUNTIME": [
+        "TARGET_NATIVE_POSITIVE_NEGATIVE",
+        "TARGET_REAL_CONSUMERS",
+        "TARGET_ROLLBACK"
+      ],
+      "EXTERNAL": [
+        "EXTERNAL_PROTECTED_BRANCH",
+        "EXTERNAL_INDEPENDENT_REVIEW",
+        "EXTERNAL_RELEASE_ACCEPTANCE"
+      ],
+      "semantic": "ALL_REQUIRED_NO_COMPENSATION"
+    },
+    "intermediate_dod": [
+      {
+        "id": "METHOD_CONVERGENCE",
+        "depends_on": [
+          "SOURCE_CONTRACT_TRACEABILITY",
+          "SOURCE_ORIGINAL_OWNERS",
+          "SOURCE_RECONCILED"
+        ]
+      },
+      {
+        "id": "GIT_RESOURCE_ASSURANCE",
+        "depends_on": [
+          "SOURCE_GIT_OUTPUT_BOUND",
+          "SOURCE_NEGATIVE_ORACLE"
+        ]
+      },
+      {
+        "id": "GLOBAL_PRODUCT_ASSURANCE",
+        "depends_on": [
+          "METHOD_CONVERGENCE",
+          "GIT_RESOURCE_ASSURANCE",
+          "TARGET_NATIVE_POSITIVE_NEGATIVE",
+          "TARGET_REAL_CONSUMERS",
+          "TARGET_ROLLBACK",
+          "EXTERNAL_PROTECTED_BRANCH",
+          "EXTERNAL_INDEPENDENT_REVIEW",
+          "EXTERNAL_RELEASE_ACCEPTANCE"
+        ]
+      }
+    ],
+    "local_dod": [
+      {
+        "id": "SOURCE_CONTRACT_TRACEABILITY",
+        "positive": "109 unique issues, 20 distinct actions, 37 nodes, 31 original prompt obligations, 12 qualification obligations and 20 PR lessons mapped to original reference and source index",
+        "negative": "Delete one registry row or one graph node and the maintained native contract oracle fails",
+        "test": "tests/test_continuous_convergence_contract.py"
+      },
+      {
+        "id": "SOURCE_ORIGINAL_OWNERS",
+        "positive": "Use cora.reticulum, cora.git_snapshot, cora.continuous and original contract/Project owner; no second graph engine, roadmap or signer",
+        "negative": "Cycle, dangling dependency or self-attested external pass is rejected",
+        "test": "tests/test_continuous_convergence_contract.py"
+      },
+      {
+        "id": "SOURCE_GIT_OUTPUT_BOUND",
+        "positive": "Git stdout and batch are read incrementally; stderr bounded to 4096B; binary output/framing preserved; deadline unchanged",
+        "negative": "32MiB fake Git output with 1024B bound is rejected with Python tracemalloc peak <2MiB",
+        "test": "tests/test_bounded_git_output.py"
+      },
+      {
+        "id": "SOURCE_NEGATIVE_ORACLE",
+        "positive": "Physical source guard-disable lesions yield named negative test failures; zero survivor among tested cases",
+        "negative": "Disabled stdout or stderr guard cannot pass targeted native oracle",
+        "test": "tests/test_git_output_physical_mutations.py"
+      },
+      {
+        "id": "SOURCE_RECONCILED",
+        "positive": "On every slice and HEAD change original reticulum invalidates affected witnesses; reports first global open and next local eligible without fixed PR count",
+        "negative": "Stale SHA, missing oracle, fake external pass or no-progress cannot close any necessary AND leaf",
+        "test": "tests/test_continuous_convergence_contract.py"
+      }
+    ],
+    "metrics": {
+      "inventory": "109/109 issue records, 20/20 action refs, 37/37 nodes, 31/31 prompt, 12/12 qualification, 20/20 PR references; 649 relation claims recorded by source SHA only",
+      "git_resources": "1024B stdout quota; 32MiB adversarial stream; Python peak <2MiB; stderr <=4096B; 1s timeout oracle",
+      "native_falsification": "pre-fix RED; post-fix GREEN; 2 source guard mutants killed with named oracle; no surviving test mutant",
+      "git_identity": "original candidate HEAD, tree, parent chain and GitHub CI readback; synthetic Git is local laboratory, not an original-history witness",
+      "acceptance": "0 unjustified external PASS; 0 self-authorized merge, release or Project instruction installs"
+    },
+    "checklists": {
+      "before": [
+        "Specify A0 actors, effects, UX, negative and acceptance oracle",
+        "Pin real CORA and target BASE/HEAD; discover permissions",
+        "Inspect original AGENTS, owner/consumer graph and prior proof",
+        "Select smallest reversible action; name artifacts by stable domain meaning"
+      ],
+      "during": [
+        "Pre-register independent negative and physical mutant",
+        "Only modify original Git/reticulum/contract owners",
+        "Preserve original target-owned tests and historic ABI",
+        "Measure stdout/stderr/timeout/batch and physical lesion results"
+      ],
+      "after_each_slice": [
+        "Re-pin HEAD, enumerate touched paths and invalidated witnesses",
+        "Reassess every reachable AND DoD with existing reticulum",
+        "Keep first unresolved global AND separate from next locally eligible action",
+        "If no progress or test survivor, REFUTED/BLOCKED and REPLAN"
+      ],
+      "acceptance": [
+        "Run native suite on original candidate Git HEAD (not ZIP or synthetic)",
+        "Read Git blob/tree/commit/branch/PR SHA back",
+        "Require independent reviewer and protected host controls",
+        "Explicit owner authorization for merge/release; roll back bounded commits if needed"
+      ]
+    },
+    "nonpromotion": "SOURCE tests, finite mutations, Git hashes and CI green are neither independent target acceptance nor human approval.",
+    "roadmap": "NONE_NEW: reuse src/cora/continuous.py and the target canonical roadmap",
+    "rollback": "Revert these semantic commits on the PR branch; do not merge or deploy implicitly."
   }
 }

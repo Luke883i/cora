@@ -463,3 +463,47 @@ the canonical reticulum and the existing protected-host policy.
 Never overwrite a target product's ontology or an original CI owner
 with CORA's project identity. See also [the README](../README.md),
 [CLI reference](CLI_REFERENCE.md) and [reticular contracts](../.cora/contracts/index.json).
+
+
+## Continuous-convergence owner extension (source-scoped candidate)
+
+The existing [portable universal DoD owner](../.cora/contracts/dod/pr99-portable-universal-dod.json)
+now carries the **continuous_convergence_extension**. Its source-only historical
+[census](../.cora/assurance/convergence-issue-register.csv) and
+[reticular evidence reference](../.cora/assurance/convergence-source-reference.json)
+preserve the prior audit; neither file is a second graph engine, roadmap, or
+source of independent product acceptance.
+
+**Abstract DoD:** a nontechnical user may express an observable outcome and
+authorized agent actions reduce it to one smallest reversible change with
+stable domain names, exact Git evidence and real negative oracles, without
+silently waiving any local, target-runtime or external acceptance condition.
+
+**Before a slice:** pin BASE/HEAD, inspect existing owners and consumers,
+check permissions and AGENTS.md, and prefer reuse/no-op over creating modules.
+Name new files, functions and contract objects by their lasting meaning:
+never use PR numbers, phase codes, "new", "final" or temporary labels as
+permanent identifiers except documented compatibility/protocol cases.
+
+**During a slice:** preregister the independent counterexample, then edit the
+smallest existing owner and run its tests. The original
+\`src/cora/git_snapshot.py\` now drains Git stdout and stderr incrementally
+and applies output budgets *while reading*, including \`cat-file --batch\`.
+Run \`python -m unittest discover -s tests -p test_bounded_git_output.py -v\`,
+\`test_git_output_physical_mutations.py\`, and
+\`test_continuous_convergence_contract.py\` with the original native suite.
+
+**After every slice:** re-read actual Git SHAs, recalculate the necessary DoD
+cut with \`cora.reticulum\`, invalidate only affected witnesses and re-observe
+everything needed at the new revision. Report the first missing **GLOBAL AND**
+leaf separately from the next safe authorized **LOCAL** step. A stall,
+unqualified name, stale witness or surviving source mutant requires REPLAN
+instead of invented success. Never fix a PR count or create a competing roadmap.
+
+The 109-item issue register, 20 action owners, 37-node historical reticulum,
+31 original prompt obligations, 12 qualification items and 20 PR lessons are
+source evidence, **not** evidence that 649 historical relations were newly
+replayed or that target-native and external DoDs have passed. GitHub protected
+branch, independent reviewer, source authenticity and release acceptance
+remain qualified separately. No merge, deployment or Project installation is
+authorized by this documentation.
