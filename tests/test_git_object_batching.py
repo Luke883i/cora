@@ -65,13 +65,13 @@ class GitBatchFalsification(unittest.TestCase):
             self.assertEqual(report, gs.snapshot(self.repo,self.sha,max_blob=max_blob))
 
     def test_subprocess_budget_is_bounded_not_per_file(self):
-        original = gs.subprocess.run
+        original = gs._run_bounded_git
         calls = []
-        def audited(*args, **kwargs):
-            if args and args[0] and args[0][0] == 'git':
-                calls.append(args[0])
-            return original(*args,**kwargs)
-        with patch.object(gs.subprocess, 'run', side_effect=audited):
+        def audited(command, **kwargs):
+            if command and command[0] == 'git':
+                calls.append(command)
+            return original(command, **kwargs)
+        with patch.object(gs, '_run_bounded_git', side_effect=audited):
             report = gs.snapshot(self.repo, self.sha)
         self.assertEqual(len(report['records']),104)
         self.assertLessEqual(len(calls),5, calls)
