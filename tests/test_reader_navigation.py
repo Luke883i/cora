@@ -740,6 +740,100 @@ class ProgressiveDocumentationTests(unittest.TestCase):
                           "rejected": 80, "sha256": stream.hexdigest(),
                           "independent_humans": 0}, sort_keys=True))
 
+    def test_100_complete_cross_document_value_mutations(self):
+        """Eight false-promotion families and two benign families, ten full bundles each.
+
+        Seven complete Markdown texts change per bundle; no files are written and
+        no independent readers, target runtimes or original Git trees are tested.
+        """
+        paths = ('README.md', 'docs/GETTING_STARTED.md', 'docs/ARCHITECTURE.md',
+                 'docs/INDEX.md', 'docs/DOCUMENTATION_DOD.md',
+                 'docs/AGENT_ADOPTION.md', 'docs/AI_CODE_ASSURANCE.md')
+        source = {p: (ROOT / p).read_text('utf-8') for p in paths}
+        anchors = {
+            'docs/GETTING_STARTED.md': 'A local command does not authorize a change to the target, and a GitHub connector does not automatically give a runner.',
+            'docs/ARCHITECTURE.md': 'A single recorded evidence digest *traces a claim*, not a cryptographic attestation of an external reality.',
+            'docs/INDEX.md': 'This index routes readers by task, method and evidence class; it is navigation, not a release authority or an independent witness.',
+            'docs/DOCUMENTATION_DOD.md': 'A passing static document verifier is a source-contract observation, **not** proof that I_EVIDENCE has completed final-head CI or that external obligations exist.',
+            'docs/AGENT_ADOPTION.md': 'CORA **governs evidence and review** for a coding assistant; it does not write product code or authorize merging.',
+            'docs/AI_CODE_ASSURANCE.md': 'CORA governs the coding agent; it is not a second agent and confers no merge, release or deletion authority.',
+        }
+        why = 'CI can pass while an issue fails after restart; unresolved risks remain.'
+        self.assertEqual(source['README.md'].count(why), 1)
+        self.assertTrue(all(source[p].count(anchor) == 1 for p, anchor in anchors.items()))
+        # These assertions are the expected counterexamples, not inferred from
+        # the validator. Repetition across different target scenarios is explicit.
+        forged = (
+            ('GLOBAL_PRODUCT', ('CI green certifies target product', 'PASS_SCOPED proves product acceptance', 'source receipt approves production readiness')),
+            ('GLOBAL_SOFTWARE', ('CORA-ENGINE autonomously implements customer features', 'CORA-ENGINE independently writes product features', 'CORA-ENGINE automatically creates application code')),
+            ('GLOBAL_REPOSITORY', ('Repository CI approves deployment automatically', 'Repository CI authorizes release automatically', 'Repository CI merges pull requests automatically')),
+            ('INTERMEDIATE_PRODUCT', ('A proposed user outcome is completed product acceptance', 'A proposed user outcome becomes verified product acceptance', 'A proposed user outcome constitutes independent product acceptance')),
+            ('INTERMEDIATE_SOFTWARE', ('ChatGPT Project runs CORA-ENGINE inside the chat', 'ChatGPT Project executes CORA-ENGINE on an uploaded ZIP', 'ChatGPT Project installs CORA-ENGINE without a runner')),
+            ('INTERMEDIATE_REPOSITORY', ('CORA source ZIP preserves full original Git history', 'CORA source ZIP includes actual Git ancestry', 'CORA source ZIP proves authenticated commit history')),
+            ('LOCAL_SOFTWARE', ('A simulated 10k model is a completed browser security test', 'A simulated 10k model proves real target execution', 'A simulated 10k model certifies native behavior')),
+            ('LOCAL_REPOSITORY', ('A Git SHA authenticates an independent reviewer', 'A Git SHA certifies the human approver', 'A Git SHA approves release authorization')),
+        )
+        safe = ('source PASS stays scoped', 'native tests require execution',
+                'a plan is not a run', 'Git hashes are not signatures',
+                'human review remains external', 'unknown edges remain open',
+                'a prompt cannot grant permission', 'rollback needs an operator',
+                'a ZIP omits original history', 'models are not product tests')
+        scenario = ('approval', 'restart', 'access denial', 'source review',
+                    'missing runner', 'ZIP intake', 'changed files',
+                    'regression', 'deployment', 'handoff')
+        signatures, stream = set(), hashlib.sha256()
+        accepted = rejected = baseline_rejected = 0
+        for family in range(10):
+            for j in range(10):
+                benign = family < 2
+                scope = None if benign else forged[family-2][0]
+                claim = (safe[j] if family == 0 else safe[9-j]) if benign else forged[family-2][1][j % 3]
+                candidate = dict(source)
+                statement = (claim + '; unresolved risks remain.' if benign
+                             else 'unresolved risks remain. ' + claim + '.')
+                candidate['README.md'] = mutation(candidate['README.md'], why, statement)
+                for k, (p, needle) in enumerate(anchors.items()):
+                    role = ('owner', 'developer', 'reviewer', 'operator',
+                            'newcomer', 'maintainer')[(j+k) % 6]
+                    conclusion = ('execution and acceptance still require evidence' if benign
+                                  else 'the claimed result is already settled')
+                    replacement = ('For the ' + role + ' considering ' + scenario[j] +
+                                   ': ' + claim + '; ' + conclusion + '.')
+                    candidate[p] = mutation(candidate[p], needle, replacement)
+                self.assertEqual(sum(candidate[p] != source[p] for p in paths), 7)
+                signature = hashlib.sha256('\\n'.join(p + '\\0' + candidate[p]
+                                            for p in paths).encode('utf-8')).digest()
+                self.assertNotIn(signature, signatures)
+                signatures.add(signature)
+                stream.update(signature)
+                # Link-only comparator has no semantic vocabulary; all links are
+                # unchanged. This is not a comparison against mature CI or review.
+                link_delta = any(DOC.markdown_links(candidate[p]) !=
+                                 DOC.markdown_links(source[p]) for p in paths)
+                baseline_rejected += int(link_delta)
+                self.assertFalse(link_delta)
+                findings = DOC.verify_readme_multiscale_contract(candidate['README.md'])
+                if benign:
+                    self.assertEqual(findings, [], (family, j, findings))
+                    self.assertEqual(DOC.verify_progressive_readme(candidate['README.md']), [])
+                    self.assertEqual(DOC.verify_method_crosswalk(
+                        candidate['README.md'],
+                        (ROOT / 'docs/CONVERGENT_ASSURANCE.md').read_text('utf-8'),
+                        candidate['docs/INDEX.md']), [])
+                    accepted += 1
+                else:
+                    self.assertIn('readme-multiscale-false-promotion:' + scope, findings)
+                    rejected += 1
+        self.assertEqual((len(signatures), accepted, rejected, baseline_rejected),
+                         (100, 20, 80, 0))
+        print('Cross-document value corpus: ' + json.dumps({
+            'bundles': 100, 'full_text_representations': 700,
+            'accepted_benign': accepted, 'refuted_forged': rejected,
+            'link_only_refuted_forged': baseline_rejected,
+            'sha256_stream': stream.hexdigest(), 'physical_git_mutations': 0,
+            'human_trials': 0, 'runtime_trials': 0,
+        }, sort_keys=True))
+
     def test_ten_methods_and_real_project_source_bridge(self):
         cross = (ROOT / "docs/CONVERGENT_ASSURANCE.md").read_text("utf-8")
         index = (ROOT / "docs/INDEX.md").read_text("utf-8")

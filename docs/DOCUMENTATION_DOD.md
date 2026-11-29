@@ -69,7 +69,6 @@ The [machine contract](../.cora/contracts/dod/documentation-dod.json) defines 28
 
 **Unresolved AND leaves:** E01 independent unfamiliar-reader completion, E02 an externally maintained real-target test and E03 effective host/non-author review. No trial count, controlled external comparison, signed witness or production-readiness conclusion is implied by the 100-case source experiment.
 
-
 ## Source obligations
 
 - **I_VALUE:** README explains the product promise before the internal implementation history, distinguishes product/software/repository, and never inflates its proof claims (S01, S02, S03, S06).
