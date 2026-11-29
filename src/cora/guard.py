@@ -24,7 +24,9 @@ jobs:
 '''
 
 
-def install_guard(repo:Path, products:list[str]) -> dict:
+def install_guard(repo:Path, products:list[str], *, require_method_plan: bool = False) -> dict:
+    if type(require_method_plan) is not bool:
+        raise ValueError('invalid agent method gate opt-in')
     repo=repo.resolve(strict=True)
     if git(repo,'status','--porcelain=v1','-z','--untracked-files=all'):
         raise ValueError('guard install requires clean checkout')
@@ -41,7 +43,7 @@ def install_guard(repo:Path, products:list[str]) -> dict:
     if any(p.exists() or p.is_symlink() for p in paths):
         raise ValueError('guard already installed or path collision; no overwrite')
     # Validate all definitions before any file creation.
-    from .guard_runtime import POLICY
+    from .guard_runtime import POLICY, METHOD_GATE
     if len({p['id'] for p in product_defs})!=len(product_defs) or len({p['module_prefix'] for p in product_defs})!=len(product_defs):
         raise ValueError('duplicate product declarations')
     for i,a in enumerate(product_defs):
@@ -50,6 +52,8 @@ def install_guard(repo:Path, products:list[str]) -> dict:
                 raise ValueError('nested/overlapping product roots')
     commit=git(repo,'rev-parse','HEAD').decode().strip()
     doc={'schema':POLICY,'baseline_commit':commit,'products':sorted(product_defs,key=lambda p:p['id']),'exceptions':[]}
+    if require_method_plan:
+        doc['method_gate'] = METHOD_GATE
     root=Path(__file__).with_name('guard_runtime.py')
     try:
         for path in paths:path.parent.mkdir(parents=True,exist_ok=True)
@@ -61,4 +65,5 @@ def install_guard(repo:Path, products:list[str]) -> dict:
             if path.exists():path.unlink()
         raise
     return {'schema':'cora-guard-install/1','status':'CREATED_UNCOMMITTED','files':[p.relative_to(repo).as_posix() for p in paths],
-            'bootstrap_commit':commit,'coverage':'local diff and Python changed-file explicit imports; requires independently protected CI required checks'}
+            'bootstrap_commit':commit, 'method_gate': METHOD_GATE if require_method_plan else 'NOT_CONFIGURED',
+            'coverage':'local Git diff, optional committed A0/DoD plan and Python imports; pre-write Host hooks, native tests and independent required check enforcement remain external'}
