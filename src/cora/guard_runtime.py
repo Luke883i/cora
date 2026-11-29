@@ -182,10 +182,13 @@ def verify(repo:Path,base:str|None=None) -> dict:
                         add('cross_product_import',new,mod+' -> '+p['id'])
     violations.sort(key=lambda x:(x['kind'],x['path'],x['detail']))
     required = doc.get('method_gate') == METHOD_GATE
+    plan_rejected = any(row['kind'].startswith('method_') for row in violations)
+    method_evidence = ('BLOCKED_MISSING_OR_INVALID_PLAN' if plan_rejected else
+                       'COMMITTED_PLAN_UNVERIFIED') if required else 'NOT_REQUIRED'
     return {'schema':'cora-local-guard-result/1','base':base,'head':_git(repo,'rev-parse','HEAD').decode().strip(),
             'changed_paths':len(changes),'bootstrap':bootstrap,'status':'PASS_SCOPED' if not violations else 'BLOCKED',
             'violations':violations, 'method_gate': METHOD_GATE if required else 'NOT_CONFIGURED',
-            'method_evidence': 'COMMITTED_PLAN_UNVERIFIED' if required else 'NOT_REQUIRED',
+            'method_evidence': method_evidence,
             'authorization': 'NONE',
             'coverage':'Git-tracked changed paths, bounded plan syntax and Python explicit/dynamic import expressions only; actual agent adherence, target runtime and host required checks unsupported'}
 

@@ -290,6 +290,7 @@ class EnforcedMethodGuardFixtures(unittest.TestCase):
                 report=self.change(plan,invalid_json=invalid_json)
                 self.assertEqual(report['status'],'BLOCKED')
                 self.assertIn(expected,{v['kind'] for v in report['violations']})
+                self.assertEqual(report['method_evidence'],'BLOCKED_MISSING_OR_INVALID_PLAN')
                 self.assertEqual(report['authorization'],'NONE')
 
     def test_physical_guard_bypass_is_killed_by_independent_oracle(self):
