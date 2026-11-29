@@ -515,13 +515,13 @@ An authorized user may install the **existing** standalone architecture guard
 with an additional fail-closed method-plan check:
 
 ```console
-cora guard-install TARGET_REPO --product app=src=src --require-method-plan
+CORA_REQUIRE_METHOD_PLAN=SOURCE_PLAN_REQUIRED cora guard-install TARGET_REPO --product app=src=src
 ```
 
 This creates only the original `.cora/policy.json`, `.cora/verify.py` and
 `.github/workflows/cora-architecture-guard.yml`. It does not overwrite an
 existing installation or automatically activate required GitHub branch checks.
-Without this explicit flag, the original local guard remains compatible.
+Without this explicit Host environment opt-in, the original local guard remains compatible.
 
 For each change, the target agent must propose and commit
 `cora.agent-plan.json` with **exactly** these fields (not a self-attestation):

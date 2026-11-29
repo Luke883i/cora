@@ -324,6 +324,27 @@ class EnforcedMethodGuardFixtures(unittest.TestCase):
 
 
 
+    def test_cli_host_opt_in_does_not_change_original_help_contract(self):
+        import os
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as folder:
+            repo=Path(folder)
+            g(repo,'init','-q')
+            g(repo,'config','user.name','Fixture')
+            g(repo,'config','user.email','fixture@invalid.example')
+            (repo/'src').mkdir()
+            (repo/'src/app.py').write_text('VALUE=1\n')
+            g(repo,'add','.')
+            g(repo,'commit','-qm','base')
+            with patch.dict(os.environ, {'CORA_REQUIRE_METHOD_PLAN':'SOURCE_PLAN_REQUIRED'}):
+                self.assertEqual(main(['guard-install',str(repo),'--product','app=src=src']),0)
+            self.assertEqual(json.loads((repo/'.cora/policy.json').read_text())['method_gate'],
+                             'COMMITTED_SOURCE_PLAN_REQUIRED')
+        with patch.dict(os.environ, {'CORA_REQUIRE_METHOD_PLAN':'untrusted'},clear=False):
+            with self.assertRaises(ValueError):
+                install_guard(self.repo,['app=src=src'],require_method_plan='untrusted')
+
+
 class StressRules(unittest.TestCase):
     def test_oracle_edge_states(self):
         for n in range(1<<16):

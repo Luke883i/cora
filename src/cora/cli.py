@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 import json
+import os
 import sys
 import subprocess
 from pathlib import Path
@@ -247,7 +248,6 @@ def main(argv: list[str] | None = None) -> int:
     gi = sub.add_parser('guard-install',help='Materialize standalone local guard')
     gi.add_argument('repo',type=Path)
     gi.add_argument('--product',action='append',required=True,help='id=relative/root=python.module_prefix')
-    gi.add_argument('--require-method-plan',action='store_true',help='Opt in to source-only A0/DoD plan gate, not Host execution or approval')
     gi.add_argument('--output',type=Path)
     gc = sub.add_parser('guard-check',help='Run deterministic local architecture guard')
     gc.add_argument('repo',type=Path)
@@ -698,7 +698,11 @@ def main(argv: list[str] | None = None) -> int:
                                        approval=args.approve,test_command=shlex.split(args.test_command))
             code = 0
         elif args.cmd == 'guard-install':
-            result = install_guard(args.repo,args.product,require_method_plan=args.require_method_plan)
+            method_opt_in = os.environ.get('CORA_REQUIRE_METHOD_PLAN')
+            if method_opt_in not in (None, 'SOURCE_PLAN_REQUIRED'):
+                raise ValueError('invalid explicit method plan opt-in')
+            result = install_guard(args.repo,args.product,
+                                   require_method_plan=method_opt_in == 'SOURCE_PLAN_REQUIRED')
             code = 0
         elif args.cmd == 'guard-check':
             result = verify_local_guard(args.repo,args.base)
