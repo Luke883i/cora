@@ -33,6 +33,8 @@ The [README](../README.md) is the **compressed public front door**: outcome, met
 
 **Contract paths:** the only root-facing JSON contracts are `cora.ontology.json` and `cora.artifact-roles.json`. Find the 26 internal DoDs, 3 profiles and 2 assurance records using the [contract-path index](../.cora/contracts/index.json). Git-baselined path rewrites are source-scoped: they do not attest third-party runtime compatibility or conformance.
 
+**Assurance counting boundary:** The contract-path index contains **2 contract bindings** with scope `INTERNAL_ASSURANCE`; the separate [capability atlas](../.cora/assurance/capability-atlas.json) inventories **6 assurance files** under `repository_surfaces.assurance_records`. These are different source inventories, not conflicting counts or proof of external acceptance.
+
 **Archive invariant:** `docs/archive/` contains immutable historical Git blobs; [the relocation map](../.cora/layout-migration.json) records original-to-current paths and protected exceptions. Historical text is not rewritten, not product authority and not a safe-deletion signal. Read current procedures above before relying on old decisions.
 
 ## Current documentation ownership and retention

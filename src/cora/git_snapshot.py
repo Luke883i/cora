@@ -14,6 +14,9 @@ from .evidence import make_record, make_ledger, validate_ledger
 
 MAX_BLOB = 8 * 1024 * 1024
 BATCH_BYTES = 16 * 1024 * 1024
+# Source snapshot aggregation must be bounded independently of each blob/batch.
+MAX_SNAPSHOT_CONTENT_BYTES = 64 * 1024 * 1024
+MAX_SNAPSHOT_OBJECTS = 50000
 OID = re.compile(rb'^[0-9a-f]{40}(?:[0-9a-f]{24})?$')
 
 
@@ -204,12 +207,17 @@ def _read_objects(repo: Path, ids: list[str], sizes: dict[str, int]) -> dict[str
     return result
 
 
-def snapshot(repo: Path, revision: str = 'HEAD', max_blob: int = MAX_BLOB) -> dict:
+def snapshot(repo: Path, revision: str = 'HEAD', max_blob: int = MAX_BLOB, *,
+             max_total_bytes: int = MAX_SNAPSHOT_CONTENT_BYTES,
+             max_objects: int = MAX_SNAPSHOT_OBJECTS) -> dict:
     repo = repo.resolve(strict=True)
     if not repo.is_dir() or not isinstance(revision, str) or not revision or revision.startswith('-') or '\0' in revision:
         raise ValueError('invalid repository or revision')
     if type(max_blob) is not int or not 1 <= max_blob <= 256 * 1024 * 1024:
         raise ValueError('invalid blob bound')
+    if (type(max_total_bytes) is not int or not 1 <= max_total_bytes <= 256 * 1024 * 1024
+            or type(max_objects) is not int or not 1 <= max_objects <= MAX_SNAPSHOT_OBJECTS):
+        raise ValueError("invalid Git snapshot aggregate bound")
     commit = git(repo, 'rev-parse', '--verify', '--end-of-options', revision + '^{commit}').decode('ascii').strip()
     listing = git(repo, 'ls-tree', '-rz', '--full-tree', commit, max_output=256 * 1024 * 1024)
     items = []
@@ -228,8 +236,15 @@ def snapshot(repo: Path, revision: str = 'HEAD', max_blob: int = MAX_BLOB) -> di
             raise ValueError('unsupported Git object')
         items.append((mode, kind, oid, path))
     regular_ids = sorted({oid for mode, _, oid, _ in items if mode in ('100644', '100755')})
+    # Reject before reading any blob or allocating a whole-snapshot byte map.
+    # Both path count and unique blob identity count are bounded. Two distinct
+    # paths sharing one Git OID do not double-charge retained blob bytes.
+    if len(items) > max_objects or len(regular_ids) > max_objects:
+        raise ValueError("Git snapshot object-count budget exceeded")
     sizes = _sizes(repo, regular_ids)
     content_ids = [oid for oid in regular_ids if sizes[oid] <= max_blob]
+    if sum(sizes[oid] for oid in content_ids) > max_total_bytes:
+        raise ValueError("aggregate Git snapshot byte budget exceeded")
     blobs = _read_objects(repo, content_ids, sizes)
     records = []
     for mode, kind, oid, path in items:

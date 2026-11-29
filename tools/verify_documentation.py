@@ -837,6 +837,30 @@ def contract_path_cardinality_issues(index_text: str, registry: dict) -> list[st
     return [] if observed == expected else ['contract-index-cardinality-drift']
 
 
+def assurance_inventory_scope_issues(index_text: str, registry: dict,
+                                     atlas: dict) -> list[str]:
+    """Keep distinct contract bindings and source files; never infer assurance."""
+    actual_bindings = [x['canonical'] for x in registry.get('bindings', [])
+                       if isinstance(x, dict) and x.get('scope') == 'INTERNAL_ASSURANCE']
+    files = atlas.get('repository_surfaces', {}).get('assurance_records')
+    if (not isinstance(files, list) or
+        not all(isinstance(path, str) for path in files) or
+        len(set(files)) != len(files)):
+        return ['assurance-inventory-scope-drift']
+    match = re.search(
+        r'\*\*Assurance counting boundary:\*\*[^\n]*'
+        r'\*\*(\d+) contract bindings\*\*[^\n]*'
+        r'\*\*(\d+) assurance files\*\*', index_text)
+    if (not match or tuple(map(int, match.groups())) !=
+        (len(actual_bindings), len(files)) or
+        not all(path in files for path in actual_bindings) or
+        '`INTERNAL_ASSURANCE`' not in index_text.split('**Assurance counting boundary:**',1)[1].split('\n',1)[0] or
+        'repository_surfaces.assurance_records' not in index_text.split('**Assurance counting boundary:**',1)[1].split('\n',1)[0] or
+        'not conflicting counts or proof of external acceptance' not in index_text):
+        return ['assurance-inventory-scope-drift']
+    return []
+
+
 def verify(root: Path) -> list[str]:
     root = root.resolve()
     errors: list[str] = []
@@ -930,8 +954,10 @@ def verify(root: Path) -> list[str]:
         errors.append("cli-reference-unreadable")
     try:
         contract_paths = json.loads((root / '.cora/contracts/index.json').read_text('utf-8'))
-        errors.extend(contract_path_cardinality_issues(
-            (root / 'docs/INDEX.md').read_text('utf-8'), contract_paths))
+        index_text = (root / 'docs/INDEX.md').read_text('utf-8')
+        atlas = json.loads((root / '.cora/assurance/capability-atlas.json').read_text('utf-8'))
+        errors.extend(contract_path_cardinality_issues(index_text, contract_paths))
+        errors.extend(assurance_inventory_scope_issues(index_text, contract_paths, atlas))
     except (OSError, ValueError, TypeError):
         errors.append('contract-path-registry-invalid')
     readme = (root / "README.md").read_text("utf-8")
