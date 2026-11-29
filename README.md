@@ -6,7 +6,7 @@
 
 **CORA is not a coding agent** or runner. It can **produce reproducible pre/post-merge review reports** linking **the proposed change**, **the source evidence**, **tests or counterexamples** and **the work still needed**. Execution, review and release remain external.
 
-**Why it matters:** CI can pass while an issue fails after restart; unresolved risks remain. [Compare bounded evidence](docs/DOCUMENTATION_DOD.md#bounded-local-value-demonstration).
+**Why it matters:** CI can pass while an issue fails after restart; unresolved risks remain. [See the engineering-effectiveness case](#engineering-effectiveness-expert-discipline-available-to-newcomers).
 
 ### Product, software and repository
 
@@ -32,7 +32,7 @@ ChatGPT Project = canonical prompt + authorized attachments, not a runner
 
 **For CORA:** **Product** = engineering assurance; **software** = the `cora` CLI and verifiers; **repository** = Git source, contracts and CI. None proves target-product readiness. [Component ownership](docs/ARCHITECTURE.md#three-non-equivalent-boundaries).
 
-**Recommended use:** Git review. **Audience and conditions:** reviewers and agents; Python 3.11+, Git, authorization. **Open source license:** [MIT](LICENSE).
+**Recommended use:** guide AI development from product intent to Git. **Audience and conditions:** reviewers and agents; Python 3.11+, Git, authorization. **Open source license:** [MIT](LICENSE).
 
 **Current status:** experimental `cora-audit 1.0.0a5`, **not a stable API or verified public release**. **Document status:** CURRENT. **Current scope:** Git source. **Operational use:** inspect commits. **Evidence:** Git tests. **Limits:** `BLOCKED_EXTERNAL`. Verify the exact checked-out Git revision. **Category:** engineering assurance.
 
@@ -40,7 +40,7 @@ ChatGPT Project = canonical prompt + authorized attachments, not a runner
 
 | Choose one of two modes | What you do | What CORA can actually do |
 | --- | --- | --- |
-| **A — CORA-METHOD in ChatGPT Project (recommended for beginners)** | Explain your desired application in normal language, ask for a falsifiable plan and choose the next small step. | Guide the conversation. **No runner = METHOD_ONLY / NOT_RUN**; the Project and a source ZIP do not execute code. |
+| **A — CORA-METHOD in ChatGPT Project (recommended for beginners)** | Explain your desired product in normal language, let the AI derive expert-level acceptance checks, then authorize the next step. | Guide the conversation and, **only if connected tools permit**, delegate GitHub writing. **No runner = METHOD_ONLY / NOT_RUN**; the Project and ZIP do not execute code. |
 | **B — CORA-ENGINE on a computer or with an authorized coding agent** | Use Python, Git and explicit permissions; run native tests and the local CLI at a named SHA. | Produce source-bound reports and a verified offline handoff. This does **not** approve a PR or product. |
 
 
@@ -55,30 +55,29 @@ cora verify-ledger /tmp/cora-ledger.json --repo .
 
 Snapshots attest Git, not target tests. [One-Run](#one-run--one-command-one-evidence-dossier) · [Setup](docs/GETTING_STARTED.md).
 
-## Local advantage — a bounded, reproducible comparison
+## Engineering effectiveness: expert discipline, available to newcomers
 
-**Claim:** on a predefined source-document challenge, CORA's *README-scoped semantic assertion check* discriminates planted false acceptance claims better than a Markdown **link-only checker**. Both receive the same 100 alternative bundles of seven complete Markdown texts; links stay unchanged. The check does **not** understand arbitrary prose or execute the target.
+**CORA's engineering proposition is about effectiveness, not speed.** A well-executed expert checklist can impose the *same acceptance obligations*: a real outcome, explicit tests, negative counterexamples, rollback, evidence and accountable approval. CORA does not claim to beat that checklist. Its distinctive contribution is to **turn the discipline into an agent-guided, revision-bound workflow** that a non-programmer can steer in ordinary language through a ChatGPT Project, while a specialist can inspect and reproduce the source claims. A prompt alone cannot confer expertise, grant permissions or validate the resulting product.
 
-| Predeclared cases | CORA source oracle | Link-only checker |
-| --- | ---: | ---: |
-| **80 false promotions:** rejected | **80/80** | **0/80** |
-| **20 meaning-preserving variants:** accepted | **20/20** | **20/20** |
+| What an effective expert checklist demands | How CORA guides the AI agent | What remains necessary |
+| --- | --- | --- |
+| Define the *product* outcome, actors, data, forbidden behavior and acceptance | **A0 + backward AND-DoD**: SOURCE, TARGET_RUNTIME and EXTERNAL obligations; one unresolved necessary leaf blocks global acceptance | The target owner must judge the actual outcome |
+| Implement only a justified change | **Small reversible vertical slices**, dependency/consumer inspection, rollback and original Git **blobs → tree → commit** at pinned BASE/HEAD | A separately authorized writer and accountable target owners |
+| Challenge the hypothesis, not merely repeat a passing test | **Preregistered positive/negative oracles**, finite semantic fault models, authorized **physical Git/source mutations**, survivors and explicit counterexamples | Independent target-native tests and relevant security/domain expertise |
+| Reassess instead of claiming success from many tests | **Bounded saturation**: count distinct findings and surviving counterexamples; on no progress, revisit assumptions and derive the next unresolved AND leaf | No preselected magic number of mutations or proof of total correctness |
+| Distinguish what was observed from what is still asserted | **One-Run and replay** tie a source dossier to the exact Git SHA; portable cockpit explains DoD, blockers and next safe choice | External reviewer, actual host controls, merge and deployment decisions |
 
-**What this changes:** a green build with no restart or unauthorized-access observation must leave product acceptance open. CORA rejects the planted claim that promotes a source check into product proof; a link checker cannot judge that claim. This is a local, controlled **superiority in detecting those false statements**, not superiority over CI with domain tests or human code review.
+**A beginner can drive the *same obligations*, not magically perform the same engineering work.** In a ChatGPT Project, say: *“I need an issue tracker. People report a problem; a reviewer sees it after restart; outsiders must not close it. Guide me one safe step at a time.”* CORA-METHOD derives the product specification, software/API/database requirements, repository plan, positive and negative tests and evidence gaps. With an **authorized write-capable GitHub tool or coding agent**, the operator may then materialize branch, blobs, commits and a PR. With an **approved runner**, target-owned tests and optionally CORA-ENGINE can actually execute. Without either, the result is a useful plan, **`METHOD_ONLY` / `NOT_RUN`**, not a fabricated repository or a running product.
 
-**Reproduce on the checked-out Git SHA:**
+**Why numerical and semantic methods matter:** a model that tries ten thousand combinations is not ten thousand product tests. CORA keeps **finite masks**, **physical source mutations**, **original-Git receipts**, **survivors**, **invalidation after changes** and **external observations** distinct. This raises the inspectability and falsifiability of the development process; it does not independently demonstrate better shipped-product quality. The [engineering trajectory and source-linked claim ledger](docs/DOCUMENTATION_DOD.md#engineering-effectiveness-trajectory-and-obligations) identify the implemented owners and independent gaps.
 
-```sh
-python -m unittest -q tests.test_reader_navigation.ProgressiveDocumentationTests.test_100_complete_cross_document_value_mutations
-```
-
-**Falsifier:** six additional *satellite-only* false claims evade CORA's README-specific oracle. The 100 bundles are **in-memory text mutations**, not physical Git mutations or independent user trials. See [experiment, methods, limitations and open external gates](docs/DOCUMENTATION_DOD.md#bounded-local-value-demonstration). Human acceptance and target-native behavior remain unproven.
+**The rigorous comparison:** for identical A0 obligations and observations, a complete expert AND-checklist and CORA's noncompensatory reticulum must reach the **same bounded decision**; any missing required leaf prevents acceptance. This is **decision-rule parity**, not measured parity between novices and experts or superiority over an expert running tests and review. The local [finite documentation-oracle experiment](docs/DOCUMENTATION_DOD.md#bounded-local-value-demonstration) is a narrow supporting regression—not the product's value proposition.
 
 ## Use CORA in a ChatGPT Project — beginner walkthrough
 
 **Path A — Project chat:** no runner means `METHOD_ONLY`; a ZIP cannot execute CORA.
 
-**Start here:** this beta guide assumes **ChatGPT Pro or Edu**; Projects are available on other plans, so check permissions. CORA-ENGINE runs independently of ChatGPT.
+**Start here:** Projects are available to eligible ChatGPT users, including **Plus, Pro, Business, Enterprise and Edu** (and other supported plans). Project instructions and connected apps depend on workspace settings; **subscription alone does not grant GitHub write actions or a test runner**. CORA-ENGINE runs independently of ChatGPT. [Project availability](https://help.openai.com/en/articles/10169521-projects-in-chatgpt).
 
 1. **New repository**: on [GitHub](https://github.com) select **New repository**, create your application and record its Git SHA. The **target repository** is not CORA.
 2. **Code → Download ZIP**: take the CORA source from [GitHub](https://github.com/Luke883i/cora) (**no `.git` history**). Copy the [canonical prompt](docs/AGENT_ADOPTION.md#chatgpt-project-beta-adapter). In ChatGPT select **New project** → **Project settings** → **Project instructions** and paste the prompt; attach the ZIP. Neither action runs CORA.
@@ -140,7 +139,7 @@ The [LEVEL / NILO experiment](docs/CONTINUOUS_DEVELOPMENT.md#level-demonstration
 | **Software** | Agent implements. |
 | **Repository** | Two Git identities and replay. |
 
-**CORA is not an eleventh engineering method.** Its workflow links AND-DoD, falsifiers, reversible Git slices and SHA-bound replay; comparative superiority is unmeasured. Source/model checks are not product acceptance. [Method crosswalk](docs/CONVERGENT_ASSURANCE.md#method-crosswalk--borrowed-perspectives-not-full-implementations).
+**CORA is not an eleventh engineering method.** Its added value is packaging established AND-DoD, falsifiers, reversible Git slices, saturation and SHA-bound replay into one accessible workflow. Comparative product effectiveness is unmeasured; source/model checks are not product acceptance. [Method crosswalk](docs/CONVERGENT_ASSURANCE.md#method-crosswalk--borrowed-perspectives-not-full-implementations).
 
 ## One-Run — one command, one evidence dossier
 
