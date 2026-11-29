@@ -6,7 +6,7 @@
 
 **CORA is not a coding agent** or runner. It can **produce reproducible pre/post-merge review reports** linking **the proposed change**, **the source evidence**, **tests or counterexamples** and **the work still needed**. Execution, review and release remain external.
 
-**Why it matters:** a patch, a passing test and a working product are three different claims. unresolved risks remain.
+**Why it matters:** CI can pass while an issue fails after restart; unresolved risks remain. [Compare bounded evidence](docs/DOCUMENTATION_DOD.md#bounded-local-value-demonstration).
 
 ### Product, software and repository
 
@@ -41,7 +41,7 @@ ChatGPT Project = canonical prompt + authorized attachments, not a runner
 | Choose one of two modes | What you do | What CORA can actually do |
 | --- | --- | --- |
 | **A — CORA-METHOD in ChatGPT Project (recommended for beginners)** | Explain your desired application in normal language, ask for a falsifiable plan and choose the next small step. | Guide the conversation. **No runner = METHOD_ONLY / NOT_RUN**; the Project and a source ZIP do not execute code. |
-| **B — CORA-ENGINE on a computer or with an authorized coding agent** | Use Python, Git and explicit permissions; run native tests and the local CLI at a named SHA. | Produce source-bound reports and a verified offline handoff. This does **not** approve a PR or prove the product works. |
+| **B — CORA-ENGINE on a computer or with an authorized coding agent** | Use Python, Git and explicit permissions; run native tests and the local CLI at a named SHA. | Produce source-bound reports and a verified offline handoff. This does **not** approve a PR or product. |
 
 
 **Choose A:** Project chat. **Choose B:** authorized Git and Python:
@@ -53,7 +53,7 @@ cora snapshot . --revision HEAD --output /tmp/cora-ledger.json
 cora verify-ledger /tmp/cora-ledger.json --repo .
 ```
 
-Snapshots attest Git source, not target tests. [One-Run](#one-run--one-command-one-evidence-dossier) · [Setup](docs/GETTING_STARTED.md).
+Snapshots attest Git, not target tests. [One-Run](#one-run--one-command-one-evidence-dossier) · [Setup](docs/GETTING_STARTED.md).
 
 ## Use CORA in a ChatGPT Project — beginner walkthrough
 

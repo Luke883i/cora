@@ -15,6 +15,8 @@ The [README](../README.md) is the **compressed public front door**: outcome, met
 
 ## Choose your path
 
+**To evaluate the value claim:** start with the [bounded 100-bundle semantic challenge](DOCUMENTATION_DOD.md#bounded-local-value-demonstration), then inspect the [real local runner path](GETTING_STARTED.md). A source-only advantage over a link checker is not a claim of industry-wide superiority.
+
 **Reading shortcut:** new readers should answer *what outcome is promised* ([README](../README.md)), *what can be run today* ([Getting started](GETTING_STARTED.md)), *which component owns the claim* ([Architecture](ARCHITECTURE.md#three-non-equivalent-boundaries-decision-executable-evidence-store)), then *which evidence is missing* ([documentation DoD](DOCUMENTATION_DOD.md)). The index remains the complete inventory, not a separate or more authoritative product definition.
 
 - **ChatGPT Project user:** [README walkthrough](../README.md#use-cora-in-a-chatgpt-project--beginner-walkthrough) → [GitHub setup](GETTING_STARTED.md#github-and-chatgpt-project-from-zero) → [canonical Project instructions](AGENT_ADOPTION.md#chatgpt-project-beta-adapter) → [temporary ZIP lifecycle](GETTING_STARTED.md#manage-the-temporary-zip-in-chatgpt-project) → [verified handoff](GETTING_STARTED.md#in-a-chatgpt-session-the-shortest-reproducible-path). No automatic runner, chat-memory capture, reviewer or GitHub write access.

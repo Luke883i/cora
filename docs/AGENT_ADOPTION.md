@@ -9,6 +9,8 @@
 
 CORA **governs evidence and review** for a coding assistant; it does not write product code or authorize merging. A GitHub URL is a reading location, not an installation or a protected policy. Start with the [product README](../README.md), [agent rules](../AGENTS.md) and [method](AI_CODE_ASSURANCE.md).
 
+**Before reusing this prompt:** [the bounded value demonstration](DOCUMENTATION_DOD.md#bounded-local-value-demonstration) separates an agent's reported completion, link-only validation, semantic-source rejection and actual target-native observations. This document owns adoption instructions, not a second product promise.
+
 ## 1. Prepare the two repositories
 
 Give the assistant access to a local CORA installation and a separate **target** checkout. Install CORA from an authorized clone using Python 3.11+:

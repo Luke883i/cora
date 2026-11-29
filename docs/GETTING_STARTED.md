@@ -14,6 +14,8 @@ directory outside the repository (`/tmp` below is a Unix example).
 
 ## Choose your path before installing anything
 
+**Try before trusting:** [100 full seven-document alternatives](DOCUMENTATION_DOD.md#bounded-local-value-demonstration) show what a semantic source gate can catch that a link-only checker does not. That comparison is synthetic; it does not run your product.
+
 **First check: which of these can you actually do?** If you only have this chat, start with Path A and ask for an A0 outcome, negative tests and the smallest reversible next action; it is useful planning, **not an installation or execution**. If you can run Git and Python on a checkout you are authorized to inspect, choose Path B. A local command does not authorize a change to the target, and a GitHub connector does not automatically give a runner.
 
 **First successful evidence, for Path B:** after the two `snapshot` and `verify-ledger` commands in the [README](../README.md#first-five-minutes--choose-your-path), check both exit codes and the revision in the generated ledger. That verifies **source identity only**; to claim target behavior, explicitly run the target's own positive and negative tests and record their distinct outcomes at the same SHA. If no checkout/runner exists, mark `NOT_RUN` rather than substituting a ZIP or chat answer.
