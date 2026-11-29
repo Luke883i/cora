@@ -381,6 +381,61 @@ class CiSchedulingSourceContract(unittest.TestCase):
                 self.assertIn(expected, self._issues(changed))
         self.assertEqual(len(alterations), 8)
 
+    def test_integrated_source_budget_and_oracle_counterexamples(self):
+        original = self._workflow_sources()
+        source = original['ci-one-run-integrated.yml']
+        prefix, opening, remainder = source.partition('  integrated-source:\n')
+        integrated, closing, suffix = remainder.partition('  pr36-native-owner:\n')
+        self.assertTrue(opening and closing)
+        mutations = (
+            ('    timeout-minutes: 75', '    timeout-minutes: 50',
+             'integrated-source:bounded-job-timeout'),
+            ('    timeout-minutes: 75', '    timeout-minutes: 121',
+             'integrated-source:bounded-job-timeout'),
+            ('    timeout-minutes: 75', '    timeout-minutes: 75\n    if: false',
+             'integrated-source:critical-oracle-bypass'),
+            ('    timeout-minutes: 75',
+             '    timeout-minutes: 75\n    continue-on-error: true',
+             'integrated-source:critical-oracle-bypass'),
+            ('PR50 real public Git target source-only replay (Teddy and NILO)',
+             'PR50 target replay not run',
+             'integrated-source:critical-oracle-bypass'),
+            ('git clone --quiet https://github.com/Luke883i/teddy.git',
+             'echo no-teddy-source',
+             'integrated-source:critical-oracle-bypass'),
+            ('git clone --quiet https://github.com/Luke883i/NILO.git',
+             'echo no-nilo-source',
+             'integrated-source:critical-oracle-bypass'),
+            ('git clone --quiet https://github.com/Luke883i/lumen.git',
+             'echo no-lumen-source',
+             'integrated-source:critical-oracle-bypass'),
+            ('cora verify-process "/tmp/cora-pr50/$target.json"',
+             'echo no-exact-head-replay',
+             'integrated-source:critical-oracle-bypass'),
+            ('--portable-parse-js', '--no-portable-parse-js',
+             'integrated-source:critical-oracle-bypass'),
+            ("assert r['gold']['native_witnesses_bound']==0",
+             "assert True # fake native witness",
+             'integrated-source:critical-oracle-bypass'),
+            ("assert r['gold']['authorization']=='NONE'",
+             "assert True # fabricated authority",
+             'integrated-source:critical-oracle-bypass'),
+            ("python-version: ['3.11', '3.13']",
+             "python-version: ['3.13']",
+             'integrated-source:critical-oracle-bypass'),
+        )
+        self.assertEqual(self._issues(original), [])
+        for marker, lesion, error in mutations:
+            with self.subTest(lesion=marker):
+                self.assertIn(marker, integrated)
+                mutated = dict(original)
+                # Mutate the owning job, not an unrelated Python matrix job.
+                mutated['ci-one-run-integrated.yml'] = (
+                    prefix + opening + integrated.replace(marker, lesion, 1)
+                    + closing + suffix)
+                self.assertIn(error, self._issues(mutated))
+        self.assertEqual(len(mutations), 13)
+
     def test_source_cost_metrics_not_claimed_as_runner_benchmark(self):
         paths = self._workflow_sources()
         summary = {
