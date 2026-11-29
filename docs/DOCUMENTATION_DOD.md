@@ -31,6 +31,45 @@ The [machine contract](../.cora/contracts/dod/documentation-dod.json) defines 28
 
 **Minimal-change discipline:** correct current consumer links and original verification predicates *before* removing a heading; never relocate or rewrite protected historical source to make topology cosmetically uniform. The historical audit remains retrievable from the INDEX, not a current engineering rule. This section records the current desired outcome without altering the original machine DoD IDs, S01–S18 authorities or E01–E03 boundaries.
 
+## Bounded local value demonstration
+
+**Decision, not a slogan.** Imagine the same proposed issue-tracker change under two source review strategies. The code parses and CI is green, but nobody has yet executed a restart persistence check, a forbidden-actor negative test or independent review. A *link-only documentation check* can certify that destinations still resolve; it cannot distinguish the statement "CI green certifies target product" from a careful source-scoped claim. CORA's existing `verify_readme_multiscale_contract` rejects that specific false promotion, while leaving the missing target tests and human approval open. This is a **local, constructed information advantage over a link-only checker**, not proof of better outcomes than a mature CI + tests + peer review process.
+
+| Evidence plane | Available observation in the example | Honest decision |
+| --- | --- | --- |
+| Target product | Restart and unauthorized-access observations **not run** | `NOT_RUN`; product acceptance remains open |
+| CORA software | A local source-text oracle identifies a preregistered false claim | `REFUTED` for that textual claim only |
+| Git repository | A named revision and source/check receipts, when executed and read back | `PASS_SCOPED` only for checks actually run |
+| Human and host | No independently authenticated reviewer or required-check enforcement observed | `BLOCKED_EXTERNAL` |
+
+**Seven source documents, seven distinct owners:**
+
+| Current Markdown | Primary role | Failure that must stay visible |
+| --- | --- | --- |
+| `README.md` | Product promise and reader routing | Inflated acceptance or unproved superiority |
+| `docs/GETTING_STARTED.md` | Runnable onboarding / no-runner route | Confusing instruction with actual execution |
+| `docs/ARCHITECTURE.md` | Product/software/repository and source-owner map | Promoting a source module into target runtime truth |
+| `docs/INDEX.md` | Exhaustive navigation, not a second authority | Link existence confused with a true claim |
+| `docs/DOCUMENTATION_DOD.md` | Source/external AND acceptance oracles | Calling synthetic coverage a reader study |
+| `docs/AGENT_ADOPTION.md` | Canonical opt-in Project adapter and agent task packet | Claiming a prompt transfers permissions or runs CLI |
+| `docs/AI_CODE_ASSURANCE.md` | Backward method and falsification discipline | Confusing a finite mask with physical source testing |
+
+**Preregistered challenge, deterministic source-only replay.** In `tests/test_reader_navigation.py`, `test_100_complete_cross_document_value_mutations` builds 100 distinct **complete seven-file textual alternatives** (700 in-memory full-document representations). Each variant changes all seven documents without changing any Markdown link destination. Two classes of meaning-preserving edits (20 variants) are expected to survive; eight classes of **affirmative false promotions** (80 variants) are expected to be rejected by the existing multiscale README oracle. Expected classes and claims are fixed before checking; SHA-256 fingerprints prevent duplicates. This does not constitute 700 physical Git mutations, 100 independent readers or 100 different target test executions.
+
+| Compared source-only check | 80 adversarial full-document bundles rejected | 20 benign bundles accepted | Domain and interpretation |
+| --- | ---: | ---: | --- |
+| Link-destination-only comparator | **0/80** | **20/20** | By construction, all destinations are unchanged; it measures navigation only |
+| CORA finite multiscale source oracle + positive reader guards | **80/80** | **20/20** | Only the eight predeclared false-claim families; no open-world semantic guarantee |
+
+**Reproduction:** use an authorized checkout of the candidate Git HEAD and run `python -m unittest -q tests.test_reader_navigation.ProgressiveDocumentationTests.test_100_complete_cross_document_value_mutations`. Inspect exit status and the printed stream digest; compare against the HEAD's committed test source. Also run `python -m unittest -q tests.test_reader_navigation.ProgressiveDocumentationTests.test_cto_100_local_global_editorial_mutations` to protect the earlier 100-source-text oracle. A ZIP without original Git history can exercise code but cannot attest the pinned Git tree. The post-refactor exact-HEAD CI and independent source review remain separate DoD leaves.
+
+**Falsification limits:** the same project authors authored both the semantic oracle and the adversarial phrases; these finite attacks are vulnerable to overfitting. New paraphrases, claims located outside the README, broken target behavior, reviewer impersonation and actual host policy remain **unmeasured** by this comparison. A competent conventional review process with domain-specific semantics may reject the same claims. The bounded advantage is **better discrimination than link-only validation for this declared challenge**, not dominance over CI, code review, security tools or external audit.
+
+**Editorial alternatives, tested as proposals (not human preference evidence):** marketing-first risks unsupported superlatives; CLI-first obscures the initial decision; ontology-first can overwhelm a novice; proof-first points the reader to one reproducible claim, an explicit comparator and the missing external evidence. The selected proof-first route preserves original headings, the canonical prompt and current owners. This follows the separation of tutorials, how-to, explanation and reference described by [Diataxis](https://diataxis.fr/), without claiming Diataxis certification; secure-development tasks and evidence boundaries are consistent in intent with [NIST SSDF SP 800-218](https://csrc.nist.gov/pubs/sp/800/218/final), not a conformance audit.
+
+**Unresolved AND leaves:** E01 independent unfamiliar-reader completion, E02 an externally maintained real-target test and E03 effective host/non-author review. No trial count, controlled external comparison, signed witness or production-readiness conclusion is implied by the 100-case source experiment.
+
+
 ## Source obligations
 
 - **I_VALUE:** README explains the product promise before the internal implementation history, distinguishes product/software/repository, and never inflates its proof claims (S01, S02, S03, S06).
