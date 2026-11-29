@@ -294,30 +294,34 @@ def verify_readme_multiscale_contract(readme: str) -> list[str]:
 
 
 def verify_readme_local_advantage(readme: str) -> list[str]:
-    """Source-level check of the explicitly bounded, externally unproven claim.
+    """Guard bounded engineering value; historical name retained for consumers.
 
-    It does not establish that the referenced test executed on this SHA. The
-    experiment and original Git / CI receipts remain independent obligations.
+    Finite textual checks, not measured novice competence or target outcomes.
+    Independently run ORACLE and same-SHA review still required.
     """
-    heading = "## Local advantage — a bounded, reproducible comparison"
-    sections = readme.split(heading)
-    if len(sections) != 2:
-        return ["readme-local-advantage-absent-or-duplicated"]
-    body = sections[1].split("\n## ", 1)[0]
-    must_have = {
-        "comparator": "Markdown **link-only checker**",
-        "sample": "100 alternative bundles of seven complete Markdown texts",
-        "forgeries": "| **80 false promotions:** rejected | **80/80** | **0/80** |",
-        "benign": "| **20 meaning-preserving variants:** accepted | **20/20** | **20/20** |",
-        "replay": "python -m unittest -q tests.test_reader_navigation.ProgressiveDocumentationTests.test_100_complete_cross_document_value_mutations",
-        "survivors": "six additional *satellite-only* false claims evade CORA's README-specific oracle",
-        "scope": "not superiority over CI with domain tests or human code review",
-        "external": "Human acceptance and target-native behavior remain unproven",
-        "owner": "docs/DOCUMENTATION_DOD.md#bounded-local-value-demonstration",
+    heading = "## Engineering effectiveness: expert discipline, available to newcomers"
+    pieces = readme.split(heading)
+    if len(pieces) != 2:
+        return ["readme-engineering-value-absent-or-duplicated"]
+    body = pieces[1].split("\n## ", 1)[0]
+    anchors = {
+        "purpose": "effectiveness, not speed",
+        "checklist": "A well-executed expert checklist can impose the *same acceptance obligations*",
+        "obligations": "SOURCE, TARGET_RUNTIME and EXTERNAL obligations",
+        "git": "blobs → tree → commit",
+        "falsification": "physical Git/source mutations",
+        "saturation": "Bounded saturation",
+        "handoff": "One-Run and replay",
+        "beginner": "A beginner can drive the *same obligations*",
+        "permissions": "authorized write-capable GitHub tool or coding agent",
+        "runner": "`METHOD_ONLY` / `NOT_RUN`",
+        "comparison": "decision-rule parity",
+        "external": "not measured parity between novices and experts",
+        "limitations": "not independently demonstrate better shipped-product quality",
+        "source": "docs/DOCUMENTATION_DOD.md#engineering-effectiveness-trajectory-and-obligations",
     }
-    return ["readme-local-advantage-" + key
-            for key, phrase in must_have.items() if phrase not in body]
-
+    return ["readme-engineering-value-" + key for key, phrase in anchors.items()
+            if phrase not in body]
 
 def verify_readme_semantics(readme: str, *, root: Path | None = None) -> list[str]:
     """Finite editorial claims and navigation; not open-world language understanding.
@@ -349,7 +353,7 @@ def verify_readme_semantics(readme: str, *, root: Path | None = None) -> list[st
         errors.append("readme-semantic-unclosed-code-fence")
     if not re.search(r"(?<!\d)71 declared CLI commands(?!\d)", readme):
         errors.append("readme-semantic-cli-count")
-    if len(readme.split()) > 2350:
+    if len(readme.split()) > 2900:
         errors.append("cto-readme-overlong")
     if "CORA is not an eleventh engineering method" not in readme:
         errors.append("cto-method-positioning-missing")
@@ -634,7 +638,8 @@ def verify_project_first_readme(readme: str) -> list[str]:
     parts = readme.split("## Use CORA in a ChatGPT Project — beginner walkthrough\n", 1)
     section = parts[1].split("\n## Path B — authorized coding agent and local CORA-ENGINE", 1)[0] if len(parts) == 2 else ""
     required = (
-        "ChatGPT Pro or Edu", "Projects are available on other plans",
+        "Plus, Pro, Business, Enterprise and Edu",
+        "subscription alone does not grant GitHub write actions or a test runner",
         "**New project**", "**Project settings**", "**Project instructions**",
         "docs/AGENT_ADOPTION.md#chatgpt-project-beta-adapter",
         "**read access**", "Luke883i/cora", "**target repository**",

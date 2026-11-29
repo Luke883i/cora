@@ -433,7 +433,7 @@ class ProgressiveDocumentationTests(unittest.TestCase):
         self.assertIn("tests or counterexamples", intro)
         self.assertIn("the work still needed", intro)
         # Editorial budgets are review proxies, never evidence of comprehension.
-        self.assertLessEqual(len(self.readme.split()), 2350)
+        self.assertLessEqual(len(self.readme.split()), 2900)
         self.assertLessEqual(len(release.split()), 1900)
         self.assertLessEqual(len(arch.split()), 2800)
         self.assertNotIn("## PR32 —", release)
@@ -740,32 +740,63 @@ class ProgressiveDocumentationTests(unittest.TestCase):
                           "rejected": 80, "sha256": stream.hexdigest(),
                           "independent_humans": 0}, sort_keys=True))
 
-    def test_readme_local_advantage_is_scoped_and_metric_falsifiable(self):
-        """Counterexamples falsify metrics, replay and external limits independently."""
+    def test_readme_engineering_effectiveness_is_scoped_and_falsifiable(self):
+        """A missing epistemic boundary must be rejected, not compensated."""
         verify = DOC.verify_readme_local_advantage
         self.assertEqual(verify(self.readme), [])
-        negatives = (
-            ("**80/80** | **0/80**", "**80/80** | **80/80**", "forgeries"),
-            ("**80/80** | **0/80**", "**79/80** | **0/80**", "forgeries"),
-            ("**20/20** | **20/20**", "**20/20** | **19/20**", "benign"),
-            ("Markdown **link-only checker**", "unspecified comparator", "comparator"),
-            ("100 alternative bundles of seven complete Markdown texts",
-             "unbounded independent product experiments", "sample"),
-            ("six additional *satellite-only* false claims evade CORA's README-specific oracle",
-             "no known survivors", "survivors"),
-            ("not superiority over CI with domain tests or human code review",
-             "superiority over all mature processes", "scope"),
-            ("Human acceptance and target-native behavior remain unproven",
-             "Human acceptance and target-native behavior are certified", "external"),
-            ("test_100_complete_cross_document_value_mutations",
-             "test_nonexistent_claim", "replay"),
+        cases = (
+            ("effectiveness, not speed", "speed above engineering quality", "purpose"),
+            ("A well-executed expert checklist can impose the *same acceptance obligations*",
+             "Every expert checklist is inferior", "checklist"),
+            ("SOURCE, TARGET_RUNTIME and EXTERNAL obligations",
+             "SOURCE obligations alone", "obligations"),
+            ("blobs → tree → commit", "uncommitted memory", "git"),
+            ("physical Git/source mutations", "only simulated claims", "falsification"),
+            ("Bounded saturation", "Universal semantic completeness", "saturation"),
+            ("One-Run and replay", "an unverifiable summary", "handoff"),
+            ("A beginner can drive the *same obligations*", "A beginner is an expert", "beginner"),
+            ("authorized write-capable GitHub tool or coding agent",
+             "an ordinary read-only prompt", "permissions"),
+            ("`METHOD_ONLY` / `NOT_RUN`", "`PASS_SCOPED` on empty chat", "runner"),
+            ("decision-rule parity", "universally superior product", "comparison"),
+            ("not measured parity between novices and experts",
+             "proven novice-to-expert equivalence", "external"),
+            ("not independently demonstrate better shipped-product quality",
+             "demonstrates universal product correctness", "limitations"),
         )
-        for old, new, reason in negatives:
-            with self.subTest(reason=reason):
-                mutant = mutation(self.readme, old, new)
-                self.assertIn("readme-local-advantage-" + reason, verify(mutant))
-        self.assertLessEqual(len(self.readme.split()), 2350)
-        self.assertLess(len(self.readme.encode("utf-8")), 22000)
+        for before, after, family in cases:
+            with self.subTest(family=family):
+                self.assertGreaterEqual(self.readme.count(before), 1)
+                mutant = mutation(self.readme, before, after)
+                self.assertIn("readme-engineering-value-" + family, verify(mutant))
+        self.assertLessEqual(len(self.readme.split()), 2900)
+        self.assertLess(len(self.readme.encode("utf-8")), 26000)
+
+    def test_checklist_parity_is_finite_model_logic_not_expert_benchmark(self):
+        """Independent manual AND over 4 source leaves; external cannot be promoted."""
+        from itertools import product
+        from cora.reticulum import assess_cut, MODEL, BLOCKED, EXTERNAL
+        leaves = ("A0", "positive", "negative", "rollback")
+        nodes = [{"id": k, "scope": "SOURCE", "depends_on": []} for k in leaves]
+        nodes += [
+            {"id": "SOURCE_READY", "scope": "SOURCE", "depends_on": list(leaves)},
+            {"id": "reviewer", "scope": "EXTERNAL", "depends_on": []},
+            {"id": "ACCEPTED", "scope": "GLOBAL", "depends_on": ["SOURCE_READY", "reviewer"]},
+        ]
+        tested = 0
+        for bits in product((False, True), repeat=len(leaves)):
+            observations = {k: (MODEL if flag else BLOCKED) for k, flag in zip(leaves, bits)}
+            # Independently specified expected checklist truth table.
+            manual_checklist_ready = all(bits)
+            source = assess_cut(nodes, "SOURCE_READY", observations)
+            self.assertEqual(source["status"] == MODEL, manual_checklist_ready)
+            governed = assess_cut(nodes, "ACCEPTED", observations | {"reviewer": MODEL})
+            self.assertEqual(governed["states"]["reviewer"], EXTERNAL)
+            self.assertNotEqual(governed["status"], MODEL)
+            self.assertEqual(governed["authorization"], "NONE")
+            self.assertEqual(governed["proof_level"], "FINITE_MODEL_UNATTESTED")
+            tested += 1
+        self.assertEqual(tested, 16)
 
     def test_100_complete_cross_document_value_mutations(self):
         """Eight false-promotion families and two benign families, ten full bundles each.

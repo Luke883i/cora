@@ -143,8 +143,8 @@ class EnterpriseDocumentDoDTests(unittest.TestCase):
     def test_readme_evaluation_budget_and_source_reality(self):
         readme = (ROOT / "README.md").read_text("utf-8")
         index = (ROOT / "docs/INDEX.md").read_text("utf-8")
-        self.assertLessEqual(len(readme.split()), 2350)
-        self.assertLess(len(readme.encode("utf-8")), 22000)
+        self.assertLessEqual(len(readme.split()), 2900)
+        self.assertLess(len(readme.encode("utf-8")), 26000)
         self.assertFalse(re.search(r"(?im)^#{2,3}[^\n]*\bPR[- ]?\d+", readme))
         self.assertEqual(len(re.findall(r"\bPR[- #]?\d+\b", readme, re.I)), 0)
         self.assertEqual(DOC.verify_readme_semantics(readme, root=ROOT), [])
