@@ -55,6 +55,25 @@ cora verify-ledger /tmp/cora-ledger.json --repo .
 
 Snapshots attest Git, not target tests. [One-Run](#one-run--one-command-one-evidence-dossier) · [Setup](docs/GETTING_STARTED.md).
 
+## Local advantage — a bounded, reproducible comparison
+
+**Claim:** on a predefined source-document challenge, CORA's *README-scoped semantic assertion check* discriminates planted false acceptance claims better than a Markdown **link-only checker**. Both receive the same 100 alternative bundles of seven complete Markdown texts; links stay unchanged. The check does **not** understand arbitrary prose or execute the target.
+
+| Predeclared cases | CORA source oracle | Link-only checker |
+| --- | ---: | ---: |
+| **80 false promotions:** rejected | **80/80** | **0/80** |
+| **20 meaning-preserving variants:** accepted | **20/20** | **20/20** |
+
+**What this changes:** a green build with no restart or unauthorized-access observation must leave product acceptance open. CORA rejects the planted claim that promotes a source check into product proof; a link checker cannot judge that claim. This is a local, controlled **superiority in detecting those false statements**, not superiority over CI with domain tests or human code review.
+
+**Reproduce on the checked-out Git SHA:**
+
+```sh
+python -m unittest -q tests.test_reader_navigation.ProgressiveDocumentationTests.test_100_complete_cross_document_value_mutations
+```
+
+**Falsifier:** six additional *satellite-only* false claims evade CORA's README-specific oracle. The 100 bundles are **in-memory text mutations**, not physical Git mutations or independent user trials. See [experiment, methods, limitations and open external gates](docs/DOCUMENTATION_DOD.md#bounded-local-value-demonstration). Human acceptance and target-native behavior remain unproven.
+
 ## Use CORA in a ChatGPT Project — beginner walkthrough
 
 **Path A — Project chat:** no runner means `METHOD_ONLY`; a ZIP cannot execute CORA.
