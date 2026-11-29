@@ -371,6 +371,15 @@ class ProjectAdapterV2Tests(unittest.TestCase):
                 problems.append('source-and')
             if edges.get('G_PROMPT_ACCEPTED') != expected_external:
                 problems.append('external-and')
+            expected_intermediate = {
+                'I_INTENT': {'L01_PRODUCT', 'L02_SOFTWARE',
+                             'L03_REPOSITORY', 'L05_LIFECYCLE'},
+                'I_EXECUTION': {'L04_HOST', 'L06_BOUNDARY', 'L08_REGRESSION'},
+                'I_FALSIFICATION': {'L07_CORPUS', 'L08_REGRESSION'},
+            }
+            for key, required in expected_intermediate.items():
+                if edges.get(key) != required:
+                    problems.append('intermediate-and:' + key)
             if not all(k in edges for k in ('L01_PRODUCT','L02_SOFTWARE',
                      'L03_REPOSITORY','L04_HOST','L05_LIFECYCLE','L06_BOUNDARY',
                      'L07_CORPUS','L08_REGRESSION')):
@@ -395,6 +404,10 @@ class ProjectAdapterV2Tests(unittest.TestCase):
             (lambda o: o['nodes'].pop(), 'unique-16'),
             (lambda o: o['nodes'][0].update(depends_on=['G_PROMPT_SOURCE']), 'external-and'),
             (lambda o: o['nodes'][1].update(depends_on=['I_INTENT']), 'source-and'),
+            (lambda o: o['nodes'][2].update(depends_on=['L01_PRODUCT']), 'intermediate-and:I_INTENT'),
+            (lambda o: o['nodes'][3].update(depends_on=['L04_HOST']), 'intermediate-and:I_EXECUTION'),
+            (lambda o: o['nodes'][4].update(depends_on=[]), 'intermediate-and:I_FALSIFICATION'),
+            (lambda o: o['nodes'][13].update(status='PASS_SCOPED'), 'external-false-promotion'),
             (lambda o: o['metrics'].update(adversarial_full_prompt_texts=99999), 'metrics-falsified'),
             (lambda o: o['metrics'].update(model_invocations=100000), 'metrics-falsified'),
             (lambda o: o.update(authority='AUTOMATED_MERGE'), 'authority-falsified'),
