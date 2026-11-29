@@ -6,19 +6,7 @@
 
 **CORA is not a coding agent** or runner. It can **produce reproducible pre/post-merge review reports** linking **the proposed change**, **the source evidence**, **tests or counterexamples** and **the work still needed**. Execution, review and release remain external.
 
-**Why it matters:** patches cannot prove outcomes; unresolved risks remain.
-
-**The decision CORA helps you make:** *What exactly changed, what evidence would falsify the claim that it works, and what remains unproven?* CORA makes those three questions explicit at a particular Git revision. It does not replace the developer, target tests, or the reviewer.
-
-**A 30-second example.** An AI agent changes an issue-tracking app and reports "done". A conventional green source check may show that code parses and existing tests pass. It does not by itself establish that an issue survives a restart or that an unauthorized user is refused. CORA-METHOD works backward from those two outcomes to necessary positive and negative tests; an authorized runner executes the actual tests; CORA-ENGINE records a source-bound dossier and leaves any missing runtime or human evidence visibly open. **Without a runner, this remains a proposed plan (`METHOD_ONLY` / `NOT_RUN`).**
-
-| Instead of conflating… | CORA deliberately separates… | What a reader receives |
-| --- | --- | --- |
-| "The AI says it is done" and an accepted product | Desired outcome, source evidence, real target observations, human decision | Explicit unmet acceptance obligations |
-| A green CI check and universal correctness | Exactly named checks at a pinned Git SHA and untested behavior | `PASS_SCOPED`, `NOT_RUN`, `REFUTED` or an external blocker |
-| A large test/mutation count and an independent verdict | Finite model masks, physical Git mutations, independent runtime/reviewer witnesses | Reproducible scope and surviving counterexamples |
-
-**Local differentiation, not a measured superiority claim:** this combines backward noncompensatory DoD, reversible source slices, explicit falsification and Git-bound replay in one workflow. Git, CI, static analysis, test frameworks and review remain indispensable and may implement parts of the same workflow. No controlled head-to-head study establishes CORA is more accurate or efficient than a well-run conventional process; [independent evaluation remains open](docs/DOCUMENTATION_DOD.md#external-obligations).
+**Why it matters:** a patch, a passing test and a working product are three different claims. Unresolved risks remain.
 
 ### Product, software and repository
 
@@ -28,14 +16,7 @@
 | **Software** | Executable code, interfaces, configuration and data behavior in an environment; source inspection cannot prove running behavior. |
 | **Repository** | Version-controlled code, tests, documents and history describing candidate implementations, not deployments; it may serve several products. |
 
-**Relationship:** requirements shape software; repositories version implementations and tests. Execution and acceptance need separate evidence. **Not a one-to-one mapping:** one product may depend on several software systems or repositories; one repository can support several products; a running deployment is neither a Git repository nor automatically the product as experienced by users.
-
-| CORA layer | What it is | What it is not | Primary evidence / owner |
-| --- | --- | --- | --- |
-| **Product** | An experimental engineering-assurance workflow: move from an intended change to a reviewable, bounded claim | An AI programmer, certified product verifier or autonomous approval authority | Stakeholder outcome and acceptance; [product DoD](docs/DOD_V1_EXPERIMENTAL.md) |
-| **Software** | Python `cora` CLI, source analyzers, receipt verifiers and optional local handoff | A ChatGPT-native runner, general target test executor or trusted reviewer | Code, parser, local executed checks; [architecture](docs/ARCHITECTURE.md) |
-| **Repository** | This Git history, source, contract graphs, CI, tests and historical decisions | A deployed service or proof of external host enforcement | Pinned original blobs/trees/commits; [repository map](docs/ARCHITECTURE.md#filesystem-anatomy-at-the-current-git-revision) |
-
+**Relationship:** requirements shape software; repositories version implementations and tests. Execution and acceptance need separate evidence.
 
 ```text
 TARGET Git repository = application source of truth
@@ -56,8 +37,6 @@ ChatGPT Project = canonical prompt + authorized attachments, not a runner
 **Current status:** experimental `cora-audit 1.0.0a5`, **not a stable API or verified public release**. **Document status:** CURRENT. **Current scope:** Git source. **Operational use:** inspect commits. **Evidence:** Git tests. **Limits:** `BLOCKED_EXTERNAL`. Verify the exact checked-out Git revision. **Category:** engineering assurance.
 
 ## First five minutes — choose your path
-
-**No Python or Git? Choose A.** You can structure a falsifiable development request in a ChatGPT Project, but cannot claim a test was run. **Have a permitted Git checkout and runner? Choose B.** Run the CLI and inspect a real, SHA-bound report; run target-owned tests separately. These are two levels of operational access to **the same CORA method**, not two competing products.
 
 | Choose one of two modes | What you do | What CORA can actually do |
 | --- | --- | --- |
@@ -142,7 +121,7 @@ The [LEVEL / NILO experiment](docs/CONTINUOUS_DEVELOPMENT.md#level-demonstration
 | **Software** | Agent implements. |
 | **Repository** | Two Git identities and replay. |
 
-**CORA is not an eleventh engineering method.** Source/model checks are not product acceptance. [Method crosswalk](docs/CONVERGENT_ASSURANCE.md#method-crosswalk--borrowed-perspectives-not-full-implementations).
+**CORA is not an eleventh engineering method.** Its workflow links AND-DoD, falsifiers, reversible Git slices and SHA-bound replay; comparative superiority is unmeasured. Source/model checks are not product acceptance. [Method crosswalk](docs/CONVERGENT_ASSURANCE.md#method-crosswalk--borrowed-perspectives-not-full-implementations).
 
 ## One-Run — one command, one evidence dossier
 
@@ -162,7 +141,7 @@ The dossier distinguishes `PASS_SCOPED`, `NOT_RUN`, `REFUTED` and `BLOCKED_EXTER
 
 **Standard engineering contract:** actor, outcome, owner, negative oracle, rollback and test trace. [Requirements](https://www.iso.org/standard/72089.html) (ISO/IEC/IEEE 29148:2018), [lifecycle](https://www.iso.org/standard/90219.html) (12207:2026), [product quality](https://www.iso.org/standard/78176.html) (25010:2023) and [secure development](https://csrc.nist.gov/pubs/sp/800/218/final) (NIST SSDF) inform these checks; this **does not certify compliance**. [Worked contract](docs/GETTING_STARTED.md).
 
-**Micro-example — three evidence planes:** **Product:** an issue survives restart and outsiders cannot close it. **Software:** UI/API behavior, durable database readback and access denial require **separate real observations**. **Repository:** bind test receipts and rollback to a named Git SHA; source PASS is not product acceptance.
+**Micro-example — three evidence planes:** An AI agent says "done". **Product:** an issue survives restart and outsiders cannot close it. **Software:** UI/API behavior, durable database readback and access denial require **separate real observations**, including negative tests. **Repository:** bind test receipts and rollback to a named Git SHA; source PASS is not product acceptance.
 
 **Additional analytical lenses (research, not standards):** contradicted receipts and unknown consumers remain hypotheses.
 
