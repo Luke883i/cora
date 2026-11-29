@@ -172,6 +172,67 @@ class WorkflowRationalizationTests(unittest.TestCase):
             self.assertEqual(outcome["source_status"], "DEBT_BLOCKED_SOURCE_SCAN")
             self.assertFalse(outcome["workflows"][0]["retirement_authorized"])
 
+    def test_documentation_and_core_ci_preserve_nonbypassable_evidence_gates(self):
+        """Source-level falsifiers for 3.11/3.13 docs and native-suite AND-gate.
+
+        This cannot prove GitHub runner policy, but detects silent weakening of
+        the source CI wiring that allowed a stale PR63 assertion to turn red.
+        """
+        doc = (ROOT / '.github/workflows/ci-documentation.yml').read_text('utf-8')
+        core = (ROOT / '.github/workflows/ci-verify-pull-request.yml').read_text('utf-8')
+        def issues(doc_source, core_source):
+            errors = []
+            doc_required = {
+                'two-interpreters': "python-version: ['3.11','3.13']",
+                'test-owner': "-p 'test_enterprise_documentation.py' -v",
+                'read-git': 'fetch-depth: 0',
+                'exact-sha': 'ref: ${{ github.event.pull_request.head.sha || github.sha }}',
+                'source-verifier': 'python tools/verify_documentation.py --repo .',
+            }
+            core_required = {
+                'git-history': 'fetch-depth: 0',
+                'exact-sha': 'ref: ${{ github.event.pull_request.head.sha || github.sha }}',
+                'full-native': 'python -m unittest discover -s tests -v',
+                'real-exit': 'status=0',
+                'record-exit': 'echo "status=$status" >> "$GITHUB_OUTPUT"',
+                'enforce-exit': 'test "${{ steps.full_native_suite.outputs.status }}" -eq 0',
+                'two-cut-gate': 'needs: [native_suite, source_stress]',
+                'always-execute-gate': 'if: always()',
+                'native-required': 'test "$NATIVE_RESULT" = success',
+                'stress-required': 'test "$STRESS_RESULT" = success',
+            }
+            for name, marker in doc_required.items():
+                if marker not in doc_source:
+                    errors.append('documentation-' + name)
+            for name, marker in core_required.items():
+                if marker not in core_source:
+                    errors.append('core-' + name)
+            return errors
+        self.assertEqual(issues(doc, core), [])
+        doc_mutants = (
+            ("python-version: ['3.11','3.13']", "python-version: ['3.13']", 'documentation-two-interpreters'),
+            ("-p 'test_enterprise_documentation.py' -v", "-p 'test_nonexistent.py' -v", 'documentation-test-owner'),
+            ('fetch-depth: 0', 'fetch-depth: 1', 'documentation-read-git'),
+            ('python tools/verify_documentation.py --repo .', 'echo no-verification', 'documentation-source-verifier'),
+        )
+        core_mutants = (
+            ('python -m unittest discover -s tests -v', 'echo run-no-tests', 'core-full-native'),
+            ('echo "status=$status" >> "$GITHUB_OUTPUT"', 'echo "status=0" >> "$GITHUB_OUTPUT"', 'core-record-exit'),
+            ('test "${{ steps.full_native_suite.outputs.status }}" -eq 0', 'echo okay', 'core-enforce-exit'),
+            ('needs: [native_suite, source_stress]', 'needs: [source_stress]', 'core-two-cut-gate'),
+            ('if: always()', 'if: success()', 'core-always-execute-gate'),
+            ('test "$NATIVE_RESULT" = success', 'echo skip-native', 'core-native-required'),
+            ('test "$STRESS_RESULT" = success', 'echo skip-stress', 'core-stress-required'),
+        )
+        for old, new, expected in doc_mutants:
+            with self.subTest(falsifier=expected):
+                self.assertIn(old, doc)
+                self.assertIn(expected, issues(doc.replace(old, new), core))
+        for old, new, expected in core_mutants:
+            with self.subTest(falsifier=expected):
+                self.assertIn(old, core)
+                self.assertIn(expected, issues(doc, core.replace(old, new, 1)))
+
     def test_one_thousand_typed_adversarial_patterns(self):
         distinct = set()
         for family in range(10):
