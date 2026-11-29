@@ -826,12 +826,24 @@ class ProgressiveDocumentationTests(unittest.TestCase):
                     rejected += 1
         self.assertEqual((len(signatures), accepted, rejected, baseline_rejected),
                          (100, 20, 80, 0))
+        # Explicit falsification of the README-only semantic predicate: it
+        # cannot establish whether a satellite document makes an unsafe claim.
+        satellite_survivors = []
+        for p, needle in anchors.items():
+            altered = mutation(source[p], needle,
+                               'CI green certifies target product.')
+            self.assertEqual(DOC.markdown_links(altered),
+                             DOC.markdown_links(source[p]))
+            if not DOC.verify_readme_multiscale_contract(source['README.md']):
+                satellite_survivors.append(p)
+        self.assertEqual(len(satellite_survivors), 6)
         print('Cross-document value corpus: ' + json.dumps({
             'bundles': 100, 'full_text_representations': 700,
             'accepted_benign': accepted, 'refuted_forged': rejected,
             'link_only_refuted_forged': baseline_rejected,
             'sha256_stream': stream.hexdigest(), 'physical_git_mutations': 0,
             'human_trials': 0, 'runtime_trials': 0,
+            'readme_only_oracle_satellite_survivors': satellite_survivors,
         }, sort_keys=True))
 
     def test_ten_methods_and_real_project_source_bridge(self):
