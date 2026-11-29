@@ -11,7 +11,10 @@ permissions:
 jobs:
   semantic-lattice:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    # Original-Git suite plus both physical Word falsification campaigns took
+    # longer than 50 minutes on Python 3.13; preserve all oracles with a
+    # bounded 75-minute budget instead of skipping the final evidence step.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:

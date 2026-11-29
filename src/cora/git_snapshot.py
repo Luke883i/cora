@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
+import signal
 import subprocess
+import threading
+import time
 from pathlib import Path
 
 from .evidence import make_record, make_ledger, validate_ledger
@@ -13,19 +17,116 @@ BATCH_BYTES = 16 * 1024 * 1024
 OID = re.compile(rb'^[0-9a-f]{40}(?:[0-9a-f]{24})?$')
 
 
+
+def _run_bounded_git(command: list[str], *, input_data: bytes | None = None,
+                     output_limit: int, timeout: int, batch: bool = False) -> bytes:
+    """Drain both Git pipes incrementally and abort on budget, deadline or IO failure.
+
+    No shell, no whole-output communicate(). POSIX process-group cancellation is
+    best-effort cleanup, not a sandbox or a guarantee about detached children.
+    """
+    stderr_limit = 4096
+    streams = {'stdout': bytearray(), 'stderr': bytearray()}
+    failures: list[str] = []
+    stop = threading.Event()
+    proc = subprocess.Popen(command, stdin=subprocess.PIPE if input_data is not None else subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            start_new_session=(os.name == 'posix'))
+
+    def drain(name: str, pipe, limit: int) -> None:
+        try:
+            while not stop.is_set():
+                remaining = limit - len(streams[name])
+                part = os.read(pipe.fileno(), min(65536, remaining + 1))
+                if not part:
+                    break
+                if len(part) > remaining:
+                    failures.append(name)
+                    stop.set()
+                    break
+                streams[name].extend(part)
+        except OSError:
+            if not stop.is_set():
+                failures.append('io')
+                stop.set()
+
+    def feed() -> None:
+        try:
+            assert proc.stdin is not None
+            with proc.stdin:
+                for start in range(0, len(input_data), 65536):
+                    if stop.is_set():
+                        break
+                    proc.stdin.write(input_data[start:start + 65536])
+                proc.stdin.flush()
+        except (BrokenPipeError, OSError, ValueError):
+            # The process may already have exited; its return code controls success.
+            pass
+
+    readers = [threading.Thread(target=drain, args=(name, stream, limit), daemon=True)
+               for name, stream, limit in (('stdout', proc.stdout, output_limit),
+                                           ('stderr', proc.stderr, stderr_limit))]
+    writer = (threading.Thread(target=feed, daemon=True) if input_data is not None else None)
+    for thread in readers:
+        thread.start()
+    if writer is not None:
+        writer.start()
+    deadline = time.monotonic() + timeout
+    completed = False
+    try:
+        while True:
+            if stop.is_set():
+                if 'stdout' in failures:
+                    raise ValueError('Git batch response exceeds source-derived budget' if batch else
+                                     'Git response exceeds local bound')
+                if 'stderr' in failures:
+                    raise ValueError('Git stderr exceeds local bound')
+                raise ValueError('Git pipe read failed')
+            if time.monotonic() >= deadline:
+                raise subprocess.TimeoutExpired(command, timeout)
+            if proc.poll() is not None:
+                for reader in readers:
+                    reader.join(timeout=0.01)
+                if all(not reader.is_alive() for reader in readers):
+                    break
+            stop.wait(0.01)
+        completed = True
+    finally:
+        if not completed:
+            stop.set()
+            if os.name == 'posix':
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            elif proc.poll() is None:
+                proc.kill()
+        try:
+            proc.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+        for reader in readers:
+            reader.join(timeout=0.2)
+        if writer is not None:
+            writer.join(timeout=0.2)
+        for pipe in (proc.stdout, proc.stderr):
+            if pipe is not None:
+                pipe.close()
+
+    if proc.returncode:
+        label = 'Git batch failed: ' if batch else 'Git operation failed: '
+        raise ValueError(label + bytes(streams['stderr']).decode('utf-8', 'replace')[:240 if batch else 300])
+    return bytes(streams['stdout'])
+
+
 def git(repo: Path, *args: str, max_output: int = 32 * 1024 * 1024,
         timeout: int = 120) -> bytes:
     if type(timeout) is not int or not 1 <= timeout <= 120:
         raise ValueError("invalid bounded Git timeout")
     if type(max_output) is not int or not 1 <= max_output <= 256 * 1024 * 1024:
         raise ValueError("invalid bounded Git output budget")
-    cmd = ['git', '-C', str(repo), *args]
-    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=timeout)
-    if proc.returncode != 0:
-        raise ValueError('Git operation failed: ' + proc.stderr.decode('utf-8', 'replace')[:300])
-    if len(proc.stdout) > max_output:
-        raise ValueError('Git response exceeds local bound')
-    return proc.stdout
+    return _run_bounded_git(['git', '-C', str(repo), *args], output_limit=max_output, timeout=timeout)
 
 
 def _batch(repo: Path, mode: str, ids: list[str], limit: int) -> bytes:
@@ -33,15 +134,9 @@ def _batch(repo: Path, mode: str, ids: list[str], limit: int) -> bytes:
         return b''
     if any(not OID.fullmatch(x.encode('ascii')) for x in ids):
         raise ValueError('invalid batch oid')
-    proc = subprocess.run(['git', '-C', str(repo), 'cat-file', mode],
-                          input=('\n'.join(ids)+'\n').encode('ascii'),
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                          check=False, timeout=120)
-    if proc.returncode:
-        raise ValueError('Git batch failed: ' + proc.stderr.decode('utf-8', 'replace')[:240])
-    if len(proc.stdout) > limit:
-        raise ValueError('Git batch response exceeds source-derived budget')
-    return proc.stdout
+    return _run_bounded_git(['git', '-C', str(repo), 'cat-file', mode],
+                            input_data=('\n'.join(ids)+'\n').encode('ascii'),
+                            output_limit=limit, timeout=120, batch=True)
 
 
 def _sizes(repo: Path, ids: list[str]) -> dict[str, int]:

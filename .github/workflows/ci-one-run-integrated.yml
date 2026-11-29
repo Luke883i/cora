@@ -129,7 +129,10 @@ jobs:
           retention-days: 14
   integrated-source:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    # Full source genealogy, finite falsifiers and external Git target replay
+    # exceeded 50 minutes on Python 3.11 at exact PR HEAD (run 46250945296).
+    # Keep every original oracle and allow a bounded 75-minute execution.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:

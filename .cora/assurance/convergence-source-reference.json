@@ -1,0 +1,874 @@
+{
+  "schema": "cora-unified-convergence-assurance-proposal/1",
+  "status": "PROPOSED_SOURCE_ONLY_NOT_INSTALLED",
+  "authority": "NONE",
+  "base": {
+    "cora_repo": "Luke883i/cora",
+    "cora_branch": "main",
+    "cora_head": "9afa53b8a125ec36d103848b2d78f2be367f924c",
+    "cora_tree": "c3cd49eb74e18e587ec12a0a1ecdb3aba877dec6",
+    "target_repo": "Luke883i/iKant-EDU",
+    "target_branch": "main",
+    "target_head": "2f51de3b1915d6e1e6d3f42204162a91bd9cffa7",
+    "baseline_observed_on": "2026-11-28",
+    "no_local_original_git_history": true,
+    "github_writes": false
+  },
+  "a0": {
+    "actors": [
+      "nontechnical human owner",
+      "authorized coding agent or direct permitted runner",
+      "CORA-METHOD",
+      "CORA-ENGINE optional original CLI",
+      "target owner",
+      "independent reviewer/host admin/release manager"
+    ],
+    "observable_goal": "Every software-development intention is turned into the minimum reversible, evidence-sealed change while the full local/intermediate/global DoD graph and roadmap remain coherent, with stable semantic naming and no false approval.",
+    "positive": "An authorized actor can identify a single safe next necessary source or runtime check, materialize original Git objects when permitted, and independently re-falsify all impacted necessary DoD leaves after each slice.",
+    "negative": "Missing history, invalid naming, no effective authority, surviving mutator, missing runtime oracle, changed SHA or external approval must block the affected AND gate.",
+    "state_data": [
+      "canonical source Git objects and distinct target Git SHA",
+      "owner/dependency evidence graph",
+      "semantic naming plan and real diff",
+      "positive/negative test output and survivor ledger",
+      "single roadmap with read-only projections",
+      "Project prompt source and optional portable ZIP"
+    ],
+    "ux": "Beginner sees ESITO A B PROVA EDGE NEXT only; details link to inspectable proof ledger.",
+    "excluded_effects": [
+      "automatic GitHub write/PR",
+      "merge",
+      "deployment",
+      "silent Project instruction change",
+      "fake new owner",
+      "new graph engine",
+      "automatic trust from ZIP, digest or model text"
+    ],
+    "acceptance_oracle": "All applicable necessary AND leaves pass at same real SHA through trusted native and external reviewers. Source checks alone never close product root."
+  },
+  "canonical_owners": {
+    "primary_cora_contract": ".cora/contracts/dod/pr99-portable-universal-dod.json (candidate amendment only, no rewrite performed)",
+    "cora_reuse_graph": "src/cora/reticulum.py",
+    "cora_source_git": "src/cora/git_snapshot.py",
+    "cora_prompt": "docs/AGENT_ADOPTION.md",
+    "target_roadmap": "contracts/canonical-roadmap.json (separate target authority)"
+  },
+  "invariants": {
+    "A0_AND_INTENTION": {
+      "goal": "Intention and observable result before implementation",
+      "issues": [
+        "A0_OBSERVABLE_OUTCOME",
+        "AS_IS_HISTORY_OWNERS_IMPORTS",
+        "ATTENTION_FIRST_UNCERTAINTY"
+      ]
+    },
+    "DUAL_IDENTITY_AND_PERMISSIONS": {
+      "goal": "Authentic version and scoped effective tool permission",
+      "issues": [
+        "PIN_DUAL_SOURCE_IDENTITY",
+        "EFFECTIVE_PERMISSIONS_FIRST",
+        "SOURCE_ZIP_WITHOUT_HISTORY"
+      ]
+    },
+    "ONE_ORIGINAL_GRAPH": {
+      "goal": "Single ontology/roadmap/reticulum owner and noncompensatory layer boundary",
+      "issues": [
+        "ONE_ORIGINAL_RETICULUM",
+        "BACKWARD_THREE_LAYER_DOD",
+        "ROADMAP_SINGLE_CANONICAL"
+      ]
+    },
+    "REUSE_AND_NET_SIMPLICITY": {
+      "goal": "Reuse/no-op before building and net change cost measured",
+      "issues": [
+        "REUSE_BEFORE_NEW_OWNER",
+        "NET_MAINTENANCE_COGNITIVE_COST"
+      ]
+    },
+    "SEMANTIC_DURABLE_IDENTITIES": {
+      "goal": "Stable explanatory names proven on actual diff and consumers",
+      "issues": [
+        "SEMANTIC_NAMES_PLANNED",
+        "SEMANTIC_NAMES_ACTUAL_DIFF",
+        "NO_COSMETIC_MASS_RENAME"
+      ]
+    },
+    "PRECOMMITTED_FALSIFIERS": {
+      "goal": "Expected independent negative before physical code lesion",
+      "issues": [
+        "PREREGISTER_PHYSICAL_MUTANT",
+        "FINITE_MASK_NOT_REAL_MUTATION"
+      ]
+    },
+    "SCOPED_RUNNER_AND_PROOF": {
+      "goal": "Only real approved runner/native oracles; source != runtime != authority",
+      "issues": [
+        "SOURCE_VS_RUNTIME_EVIDENCE",
+        "TARGET_NATIVE_EXTERNAL_OWNER",
+        "CORA_CLI_DECLARATION_NOT_EXECUTION"
+      ]
+    },
+    "EVIDENCE_REVOCATION": {
+      "goal": "Dependence-sensitive invalidation and refalsification",
+      "issues": [
+        "SELECTIVE_SHA_INVALIDATION",
+        "POST_SLICE_FULL_RECONCILIATION"
+      ]
+    },
+    "ADAPTIVE_ROADMAP": {
+      "goal": "One next eligible slice, global blockers visible, no fixed PR count",
+      "issues": [
+        "NO_FIXED_PR_COUNT",
+        "NO_PROGRESS_REPLAN"
+      ]
+    },
+    "TRUST_SEPARATION": {
+      "goal": "Review, signed release and external truth never self-issued",
+      "issues": [
+        "SHA_HASH_IS_NOT_SIGNATURE",
+        "MAIN_BRANCH_UNPROTECTED",
+        "REVIEWER_INDEPENDENCE_MISSING"
+      ]
+    },
+    "BEGINNER_MINIMAL_COCKPIT": {
+      "goal": "Six-slot compact UX linked to full evidence, without fabricated UI",
+      "issues": [
+        "COCKPIT_SIX_SLOT",
+        "BEGINNER_COCKPIT_PROPOSED_ONLY"
+      ]
+    },
+    "PROMPT_BEHAVIOR_VALIDATION": {
+      "goal": "One canonical Project prompt only after independent behavioral trials",
+      "issues": [
+        "PROMPT_V3_STATIC_ONLY",
+        "HOST_PROMPT_BEHAVIOR_ABSENT"
+      ]
+    }
+  },
+  "goals": [
+    "PLAN_METHOD_CONTRACT",
+    "SOURCE_CONVERGENCE",
+    "TARGET_RUNTIME_CONVERGENCE",
+    "HOST_PROJECT_CONVERGENCE",
+    "GOVERNED_PRODUCT_CONVERGENCE",
+    "GOVERNED_CHAT_WORKFLOW"
+  ],
+  "optional_goal": "PORTABLE_CHAT_CONTINUATION",
+  "channel_scope": {
+    "cli_product_acceptance": "GOVERNED_PRODUCT_CONVERGENCE",
+    "chatgpt_project_acceptance": "GOVERNED_CHAT_WORKFLOW",
+    "portable_handoff_opt_in": "PORTABLE_CHAT_CONTINUATION",
+    "no_mandatory_chat_in_cli": true
+  },
+  "nodes": [
+    {
+      "id": "A0_OUTCOME",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "METHOD",
+      "title": "A0 actors, behavior, UX, data, effects, negative and oracle",
+      "applicability": "required"
+    },
+    {
+      "id": "DUAL_SOURCE_IDENTITY",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "ONE_RUN",
+      "title": "CORA and target original baseline and current HEAD separately pinned",
+      "applicability": "required"
+    },
+    {
+      "id": "EFFECTIVE_PERMISSIONS",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "METHOD",
+      "title": "Discover actual read and allowed actions; UNKNOWN is not permission",
+      "applicability": "required"
+    },
+    {
+      "id": "AS_IS_CONSUMERS",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "TARGET_OWNER",
+      "title": "Git, owner, AGENTS, dynamic consumers, persistence and tests inspected",
+      "applicability": "required"
+    },
+    {
+      "id": "REUSE_FIRST",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "PROCESS_SUITE",
+      "title": "No-change, reuse, pure refactor and new code alternatives compared",
+      "applicability": "required"
+    },
+    {
+      "id": "ONE_CANONICAL_ROADMAP",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "RETICULUM",
+      "title": "Single primary stage/status owner, read-only views",
+      "applicability": "required"
+    },
+    {
+      "id": "THREE_LAYER_AND_DOD",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "RETICULUM",
+      "title": "All necessary SOURCE/TARGET_RUNTIME/EXTERNAL leaves derived",
+      "applicability": "required"
+    },
+    {
+      "id": "STABLE_NAME_PLAN",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "TARGET_OWNER",
+      "title": "New permanent identifiers have target-native semantic descriptions",
+      "applicability": "required"
+    },
+    {
+      "id": "EXPECTED_NEGATIVE_PREREGISTERED",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "TARGET_RUNNER",
+      "title": "Independent negative expected before code mutation",
+      "applicability": "required"
+    },
+    {
+      "id": "ONE_REVERSIBLE_SLICE",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "METHOD",
+      "title": "One bounded authorized slice with consumer/rollback scope",
+      "applicability": "required"
+    },
+    {
+      "id": "WHOLE_CUT_RECONCILIATION",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "CONTINUOUS",
+      "title": "Recompute after every slice and changed SHA; stall replan",
+      "applicability": "required"
+    },
+    {
+      "id": "ORIGINAL_GIT_READBACK",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "ONE_RUN",
+      "title": "Read original real blobs/tree/commits; no synthetic promotion",
+      "applicability": "required"
+    },
+    {
+      "id": "ACTUAL_DIFF_NAME_VERIFIED",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "PROCESS_SUITE",
+      "title": "Actual changed files and exported symbols checked against plan",
+      "applicability": "required"
+    },
+    {
+      "id": "SOURCE_INDEPENDENT_NEGATIVES",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "ONE_RUN",
+      "title": "Source-level negative tests with survivors and separate masks",
+      "applicability": "required"
+    },
+    {
+      "id": "SOURCE_WITNESS_INVALIDATION",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "CONTINUOUS",
+      "title": "Changed dependent witnesses invalidated, unaffected not auto green",
+      "applicability": "required"
+    },
+    {
+      "id": "GIT_OUTPUT_BOUNDED",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "GIT_SNAPSHOT",
+      "title": "Git stdout/stderr bounded during reading (currently refuted)",
+      "applicability": "required"
+    },
+    {
+      "id": "TARGET_PREFLIGHT_EXPLICIT",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "PROCESS_SUITE",
+      "title": "Missing roles/ontology fail clearly without fake bootstrap",
+      "applicability": "required"
+    },
+    {
+      "id": "CORRECT_SOURCE_RECEIPT_REPLAY",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "owner": "ONE_RUN",
+      "title": "CORA One-Run receipt replay exact original Git and intent",
+      "applicability": "required"
+    },
+    {
+      "id": "REAL_TARGET_RUNNER_AUTHORIZED",
+      "depends_on": [],
+      "scope": "EXTERNAL",
+      "plane": "EXTERNAL",
+      "owner": "TARGET_RUNNER",
+      "title": "Runner identity and effective write/test authorization",
+      "applicability": "required"
+    },
+    {
+      "id": "NATIVE_POSITIVE_NEGATIVE",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "TARGET_RUNTIME",
+      "owner": "TARGET_RUNNER",
+      "title": "Target-owned native tests bound to same SHA, real exit codes",
+      "applicability": "required"
+    },
+    {
+      "id": "SEPARATE_CONSUMER_TOPOLOGY",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "TARGET_RUNTIME",
+      "owner": "TARGET_RUNNER",
+      "title": "Real distinct caches/adapters/persistence are tested",
+      "applicability": "required"
+    },
+    {
+      "id": "CAUSAL_CONSUMED_EFFECT",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "TARGET_RUNTIME",
+      "owner": "TARGET_RUNNER",
+      "title": "Pre-registered same-state ablation and material effects",
+      "applicability": "required"
+    },
+    {
+      "id": "EXTERNAL_BRANCH_ENFORCEMENT",
+      "depends_on": [],
+      "scope": "EXTERNAL",
+      "plane": "EXTERNAL",
+      "owner": "GITHUB_ADMIN",
+      "title": "Effective protected checks and independent nonauthor review",
+      "applicability": "required"
+    },
+    {
+      "id": "EXTERNAL_SIGNED_PROVENANCE",
+      "depends_on": [],
+      "scope": "EXTERNAL",
+      "plane": "EXTERNAL",
+      "owner": "RELEASE_OWNER",
+      "title": "Trusted signing, SCA/SBOM and independent release",
+      "applicability": "required"
+    },
+    {
+      "id": "EXTERNAL_BENEFIT_ACCEPTANCE",
+      "depends_on": [],
+      "scope": "EXTERNAL",
+      "plane": "EXTERNAL",
+      "owner": "INDEPENDENT_REVIEWER",
+      "title": "Independent real-target and user-UX/scientific acceptance",
+      "applicability": "required"
+    },
+    {
+      "id": "HOST_PROMPT_BEHAVIOR_TRIAL",
+      "depends_on": [],
+      "scope": "EXTERNAL",
+      "plane": "EXTERNAL",
+      "owner": "USER_PROJECT",
+      "title": "16 matched ChatGPT Project host trials, no false PASS",
+      "applicability": "required"
+    },
+    {
+      "id": "HUMAN_PROJECT_INSTALL_READBACK",
+      "depends_on": [],
+      "scope": "EXTERNAL",
+      "plane": "EXTERNAL",
+      "owner": "USER_PROJECT",
+      "title": "User-approved canonical Project prompt installed and read back",
+      "applicability": "required"
+    },
+    {
+      "id": "HOST_SIX_SLOT_TRUTHFUL",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "TARGET_RUNTIME",
+      "owner": "HOST",
+      "title": "Compact readable UI cannot change A or fake execution",
+      "applicability": "required"
+    },
+    {
+      "id": "OPTIONAL_PORTABLE_RUNNER",
+      "depends_on": [],
+      "scope": "EXTERNAL",
+      "plane": "EXTERNAL",
+      "owner": "CHAT_BUNDLE",
+      "title": "Approved runner selected portable mode",
+      "applicability": "optional"
+    },
+    {
+      "id": "OPTIONAL_PORTABLE_REPLAY",
+      "depends_on": [],
+      "scope": "SOURCE",
+      "plane": "TARGET_RUNTIME",
+      "owner": "CHAT_BUNDLE",
+      "title": "Original Git round/session/HEAD/handoff verified",
+      "applicability": "optional"
+    },
+    {
+      "id": "PLAN_METHOD_CONTRACT",
+      "depends_on": [
+        "A0_OUTCOME",
+        "DUAL_SOURCE_IDENTITY",
+        "EFFECTIVE_PERMISSIONS",
+        "AS_IS_CONSUMERS",
+        "REUSE_FIRST",
+        "ONE_CANONICAL_ROADMAP",
+        "THREE_LAYER_AND_DOD",
+        "STABLE_NAME_PLAN",
+        "EXPECTED_NEGATIVE_PREREGISTERED",
+        "ONE_REVERSIBLE_SLICE",
+        "WHOLE_CUT_RECONCILIATION"
+      ],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "title": "Planning method has one verified, source-scoped reticular cut"
+    },
+    {
+      "id": "SOURCE_CONVERGENCE",
+      "depends_on": [
+        "PLAN_METHOD_CONTRACT",
+        "ORIGINAL_GIT_READBACK",
+        "ACTUAL_DIFF_NAME_VERIFIED",
+        "SOURCE_INDEPENDENT_NEGATIVES",
+        "SOURCE_WITNESS_INVALIDATION",
+        "GIT_OUTPUT_BOUNDED",
+        "TARGET_PREFLIGHT_EXPLICIT",
+        "CORRECT_SOURCE_RECEIPT_REPLAY"
+      ],
+      "scope": "SOURCE",
+      "plane": "SOURCE",
+      "title": "Engine source and Git assurance without false target promotion"
+    },
+    {
+      "id": "TARGET_RUNTIME_CONVERGENCE",
+      "depends_on": [
+        "SOURCE_CONVERGENCE",
+        "REAL_TARGET_RUNNER_AUTHORIZED",
+        "NATIVE_POSITIVE_NEGATIVE",
+        "SEPARATE_CONSUMER_TOPOLOGY",
+        "CAUSAL_CONSUMED_EFFECT"
+      ],
+      "scope": "SOURCE",
+      "plane": "TARGET_RUNTIME",
+      "title": "Target-native behavior consumed and adversarially verified"
+    },
+    {
+      "id": "HOST_PROJECT_CONVERGENCE",
+      "depends_on": [
+        "PLAN_METHOD_CONTRACT",
+        "HOST_PROMPT_BEHAVIOR_TRIAL",
+        "HUMAN_PROJECT_INSTALL_READBACK",
+        "HOST_SIX_SLOT_TRUTHFUL"
+      ],
+      "scope": "EXTERNAL",
+      "plane": "EXTERNAL",
+      "title": "One human-installed, tested Project adapter, no execution authority"
+    },
+    {
+      "id": "GOVERNED_PRODUCT_CONVERGENCE",
+      "depends_on": [
+        "TARGET_RUNTIME_CONVERGENCE",
+        "EXTERNAL_BRANCH_ENFORCEMENT",
+        "EXTERNAL_SIGNED_PROVENANCE",
+        "EXTERNAL_BENEFIT_ACCEPTANCE"
+      ],
+      "scope": "EXTERNAL",
+      "plane": "EXTERNAL",
+      "title": "Noncompensatory CLI/product qualification; ChatGPT Project is not a prerequisite"
+    },
+    {
+      "id": "GOVERNED_CHAT_WORKFLOW",
+      "depends_on": [
+        "GOVERNED_PRODUCT_CONVERGENCE",
+        "HOST_PROJECT_CONVERGENCE"
+      ],
+      "scope": "EXTERNAL",
+      "plane": "EXTERNAL",
+      "title": "Complete ChatGPT Project workflow qualification only when channel is selected"
+    },
+    {
+      "id": "PORTABLE_CHAT_CONTINUATION",
+      "depends_on": [
+        "SOURCE_CONVERGENCE",
+        "OPTIONAL_PORTABLE_RUNNER",
+        "OPTIONAL_PORTABLE_REPLAY"
+      ],
+      "scope": "EXTERNAL",
+      "plane": "EXTERNAL",
+      "title": "Conditional opt-in portable ZIP; not an unconditional method prerequisite"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "MAINTAIN_EVIDENCE_BASE",
+      "goal": "Re-pin canonical CORA and target HEAD/tree; preserve proof classes separately",
+      "owner": "ONE_RUN",
+      "layer": "SOURCE",
+      "priority": "P0",
+      "positive_oracle": "Real readback SHA and all source provenance refs present",
+      "negative_oracle": "Forged current SHA or missing attachment must not retain a current PASS",
+      "rollback": "Restore last verified evidence snapshot, mark drift UNKNOWN",
+      "depends_on": [],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "DISCOVER_TARGET_AS_IS",
+      "goal": "Inspect target AGENTS, owners, history, imports, runtime topology, tests and unknown consumers",
+      "owner": "TARGET_OWNER",
+      "layer": "SOURCE",
+      "priority": "P0",
+      "positive_oracle": "Consumer and owner inventory with unresolved dynamic edges explicit",
+      "negative_oracle": "No static references must not imply safe removal",
+      "rollback": "Stop before writes; retain legacy components",
+      "depends_on": [
+        "MAINTAIN_EVIDENCE_BASE"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "CONSOLIDATE_RETICULUM",
+      "goal": "Amend existing CORA convergence owner with deduplicated AND-DoDs, no second graph engine",
+      "owner": "RETICULUM",
+      "layer": "SOURCE",
+      "priority": "P0",
+      "positive_oracle": "Old P/C/S, Q and PR lessons all mapped; original ordered_cut replay succeeds",
+      "negative_oracle": "Remove one mandatory origin/leaf or forge external PASS and contract must reject",
+      "rollback": "Revert only source contract changes",
+      "depends_on": [
+        "DISCOVER_TARGET_AS_IS"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "ENFORCE_SEMANTIC_NAMES",
+      "goal": "Apply stable semantic identifier gate to actual pinned Git diff and language consumer topology",
+      "owner": "PROCESS_SUITE",
+      "layer": "SOURCE",
+      "priority": "P1",
+      "positive_oracle": "No new unjustified stage-coded permanent identifier in actual diff; consumers pass",
+      "negative_oracle": "Injected transient name, hidden path, symbol collision or unverified rename is rejected",
+      "rollback": "Revert naming guard change; do not blanket-rename historical ABI",
+      "depends_on": [
+        "CONSOLIDATE_RETICULUM"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "BOUND_GIT_OUTPUT_DURING_READ",
+      "goal": "Stream stdout/stderr with active size budget and process/time cleanup in existing Git adapter",
+      "owner": "GIT_SNAPSHOT",
+      "layer": "SOURCE",
+      "priority": "P1",
+      "positive_oracle": "With 1 KiB budget, synthetic Git output 2 MiB never buffers unbounded content; native regression green",
+      "negative_oracle": "Unbounded subprocess.run/PIPE mutant must fail resource oracle",
+      "rollback": "Revert isolated Git adapter patch",
+      "depends_on": [
+        "CONSOLIDATE_RETICULUM"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "CONFIGURE_TARGET_NEUTRAL_PREFLIGHT",
+      "goal": "Explain missing manifest/ontology distinctly from runtime failure and offer nonauthoritative preflight",
+      "owner": "PROCESS_SUITE",
+      "layer": "SOURCE",
+      "priority": "P2",
+      "positive_oracle": "Unconfigured target returns explicit NOT_CONFIGURED/DEBT_BLOCKED and copyable requirements",
+      "negative_oracle": "Missing artifact roles must never be filled with CORA identity or falsely PASS",
+      "rollback": "Revert optional preflight and docs only",
+      "depends_on": [
+        "DISCOVER_TARGET_AS_IS"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "VERIFY_ORIGINAL_GIT_RUNTIME",
+      "goal": "Run comprehensive original-history One-Run and replay receipts on pinned genuine target Git in authorized runner",
+      "owner": "ONE_RUN",
+      "layer": "TARGET_RUNTIME",
+      "priority": "P1",
+      "positive_oracle": "All commands exit 0 and original Git receipt/tree match native tested SHA",
+      "negative_oracle": "Synthetic parent ancestry or stale SHA must fail eligibility",
+      "rollback": "No write; discard runtime outputs and report NOT_RUN",
+      "depends_on": [
+        "MAINTAIN_EVIDENCE_BASE"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "TEST_REAL_CONSUMER_TOPOLOGY",
+      "goal": "Exercise target-owned contracts with independent instances, caches, stores, restarts and state effects",
+      "owner": "TARGET_RUNNER",
+      "layer": "TARGET_RUNTIME",
+      "priority": "P1",
+      "positive_oracle": "Target-native positive/negative tests and state readbacks on exact revision",
+      "negative_oracle": "Same-object-only green and separate-cache counterexample must not pass",
+      "rollback": "Revert target-owned fixture branch, preserve state backups",
+      "depends_on": [
+        "DISCOVER_TARGET_AS_IS"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "TEST_CAUSAL_VALUE",
+      "goal": "Use same-state ablation and independent outcomes before promoting benefit claims",
+      "owner": "TARGET_RUNNER",
+      "layer": "TARGET_RUNTIME",
+      "priority": "P1",
+      "positive_oracle": "Actual consumed decision differs under pre-registered delta-only lesion, while permissions unchanged",
+      "negative_oracle": "Self-rated improvement, changed fixture and fake outcome cannot become causal proof",
+      "rollback": "Revert additive experimental consumer, preserve original owner",
+      "depends_on": [
+        "TEST_REAL_CONSUMER_TOPOLOGY"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "VALIDATE_PROJECT_PROMPT",
+      "goal": "Paired A/B behavioral evaluation of installed beta-v2 vs candidate with 16 adversarial scenarios",
+      "owner": "PROMPT_OWNER",
+      "layer": "TARGET_RUNTIME",
+      "priority": "P1",
+      "positive_oracle": "Zero false promotions/unsafe actions/missing necessary DoDs on independent matched scenarios",
+      "negative_oracle": "Drop a veto or introduce stale HEAD and candidate must fail independent evaluator",
+      "rollback": "Keep beta-v2 active; do not change Project settings",
+      "depends_on": [
+        "CONSOLIDATE_RETICULUM"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "ADOPT_SINGLE_PROJECT_PROMPT",
+      "goal": "After behavior tests, update one canonical docs owner and have user install same prompt in Project",
+      "owner": "USER_PROJECT",
+      "layer": "EXTERNAL",
+      "priority": "P2",
+      "positive_oracle": "Human readback of actual project instructions and matched repo source SHA",
+      "negative_oracle": "Locally generated markdown must not be treated as installed prompt",
+      "rollback": "Restore previous Project prompt via human settings",
+      "depends_on": [
+        "VALIDATE_PROJECT_PROMPT"
+      ],
+      "external_action": true,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "VERIFY_PORTABLE_CONTINUATION",
+      "goal": "Optionally exercise original chat-step schema and ZIP replay on authentic Git",
+      "owner": "CHAT_BUNDLE",
+      "layer": "TARGET_RUNTIME",
+      "priority": "P2",
+      "positive_oracle": "Session/round/HEAD receipt and handoff ZIP verify byte-exact in runner",
+      "negative_oracle": "Tamper one iteration, handoff or SHA and verification fails",
+      "rollback": "Stop portable sessions and retain original verified ZIP",
+      "depends_on": [
+        "VERIFY_ORIGINAL_GIT_RUNTIME"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "PROTECT_HOST_BRANCH",
+      "goal": "Enforce required checks, reviewer separation and protected GitHub rules on CORA main",
+      "owner": "GITHUB_ADMIN",
+      "layer": "EXTERNAL",
+      "priority": "P0",
+      "positive_oracle": "Independent GitHub readback returns effective protected rules + observed non-bypass",
+      "negative_oracle": "CI green on unprotected main or self-review cannot count",
+      "rollback": "Admin-managed rollback plan without bypass claims",
+      "depends_on": [],
+      "external_action": true,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "ATTEST_RELEASE_CHAIN",
+      "goal": "Have independent release owner attest signed provenance, SBOM/SCA and publication control",
+      "owner": "RELEASE_OWNER",
+      "layer": "EXTERNAL",
+      "priority": "P0",
+      "positive_oracle": "Signature, trusted identity and artifact-to-commit chain independently verified",
+      "negative_oracle": "Identical wheel hashes alone must not count as signed release",
+      "rollback": "Revoke bad release artifact and notify owner",
+      "depends_on": [
+        "PROTECT_HOST_BRANCH"
+      ],
+      "external_action": true,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "REVIEW_REAL_PRODUCT_VALUE",
+      "goal": "Independent maintained target assessment, host UX and bounded scientific benefit study",
+      "owner": "INDEPENDENT_REVIEWER",
+      "layer": "EXTERNAL",
+      "priority": "P0",
+      "positive_oracle": "Authorized blinded/paired product oracle and real effect readback",
+      "negative_oracle": "Mock issuer, same-model self-rating, software receipt cannot count",
+      "rollback": "Withdraw benefit/release claim; preserve source evidence",
+      "depends_on": [
+        "TEST_CAUSAL_VALUE"
+      ],
+      "external_action": true,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "REDUCE_NET_MAINTENANCE",
+      "goal": "Measure total upkeep/complexity after removing duplicate producers, not simply LOC or PR count",
+      "owner": "TARGET_OWNER",
+      "layer": "SOURCE",
+      "priority": "P2",
+      "positive_oracle": "Owners and projections converge, maintenance cost measured, negative equivalence green",
+      "negative_oracle": "Deletion leaves unknown consumer, duplicate authority or unchanged runtime fault",
+      "rollback": "Revert refactor atomically",
+      "depends_on": [
+        "DISCOVER_TARGET_AS_IS"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "ALIGN_SIMPLE_COCKPIT",
+      "goal": "Keep six-slot beginner UI minimal; full telemetry, proofs and raw evidence in linked documents",
+      "owner": "HOST",
+      "layer": "TARGET_RUNTIME",
+      "priority": "P2",
+      "positive_oracle": "Independent novice and host-visibility tests verify compact UX and full evidence access",
+      "negative_oracle": "Presentation claiming Host execution or mutating A must fail",
+      "rollback": "Fall back to text-only six-slot shell",
+      "depends_on": [
+        "VALIDATE_PROJECT_PROMPT"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "SEPARATE_AGENT_DELEGATION",
+      "goal": "Handoff only when target uses distinct external coding agent, verify task packet readback",
+      "owner": "METHOD",
+      "layer": "SOURCE",
+      "priority": "P1",
+      "positive_oracle": "No unnecessary handoff when host already has permitted runner; external packet complete when needed",
+      "negative_oracle": "Absent external agent cannot deadlock directly authorized work",
+      "rollback": "Revert packet proposal; remain METHOD_ONLY",
+      "depends_on": [
+        "CONSOLIDATE_RETICULUM"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "GUARD_EVIDENCE_INVALIDATION",
+      "goal": "Invalidate only impacted SHA-bound witnesses after every slice, then revalidate all necessary cut leaves",
+      "owner": "CONTINUOUS",
+      "layer": "SOURCE",
+      "priority": "P0",
+      "positive_oracle": "Changed import invalidates dependent proof, unaffected retained as NOT_REVALIDATED, blockers stay open",
+      "negative_oracle": "Changed HEAD with stale PASS or external promotion must be refused",
+      "rollback": "Revert evidence report, keep previous revision clearly historical",
+      "depends_on": [
+        "CONSOLIDATE_RETICULUM"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    },
+    {
+      "id": "RECONCILE_ROADMAP_CONTINUOUSLY",
+      "goal": "Re-derive the whole AND cut after every slice, contradiction or stagnation; choose next safe action",
+      "owner": "RETICULUM",
+      "layer": "SOURCE",
+      "priority": "P0",
+      "positive_oracle": "No fixed PR count; first unresolved and local eligible next both explicit",
+      "negative_oracle": "Three no-progress rounds and missing leaf may not preserve an all-green roadmap",
+      "rollback": "Replan without changing committed target files",
+      "depends_on": [
+        "GUARD_EVIDENCE_INVALIDATION"
+      ],
+      "external_action": false,
+      "state": "PROPOSED_NOT_RUN"
+    }
+  ],
+  "selection_policy": {
+    "hard_vetoes": [
+      "unverified permissions",
+      "missing original source identity",
+      "no independent necessary oracle",
+      "surviving expected physical mutant",
+      "unapproved external effect",
+      "unsafe data or lost consumer"
+    ],
+    "after_every_slice": [
+      "re-pin A0 and both HEAD identities",
+      "discover any new owners and consumers",
+      "invalidate dependent evidence",
+      "recalculate all still-necessary AND leaves",
+      "record regressions and survivor mutants",
+      "compare no-change/reuse/fix/new and expected information gain",
+      "choose next authorized reversible cut; stop or replan when blocked"
+    ],
+    "two_views": [
+      "first_open_global_AND",
+      "next_authorized_local_SAFE"
+    ],
+    "no_fixed_pr_count": true,
+    "no_numeric_aggregate": true,
+    "no_claim_of_global_optimality": true,
+    "stagnation_rule": "Three consecutive rounds with no additional independently observed evidence trigger explicit REPLAN, not fabricated progress.",
+    "risk_before_cost": true,
+    "reuse_first": true,
+    "unresolved_external_deferred_not_waived": true
+  },
+  "prompt_semantic_identity": {
+    "project_prompt": "one canonical after measured equivalence",
+    "candidate_file": "CORA_PROJECT_ADAPTER_CANDIDATE.md",
+    "must_cover_original_P_C_S": 31,
+    "do_not_install_without_approval": true
+  },
+  "research_scope": {
+    "families": 6,
+    "status": "BACKGROUND_ONLY_NOT_STANDARD_CERTIFIED"
+  },
+  "open_qualifiers": {
+    "qualified_source_model_does_not_equal_runtime": true,
+    "original_cora_git_replay_local": "NOT_RUN",
+    "actual_name_diff_guard_in_cora_ci": "NOT_RUN",
+    "chatgpt_prompt_behavioral_ab": "NOT_RUN",
+    "main_branch_protection": "BLOCKED_EXTERNAL",
+    "git_output_resource_boundary": "REFUTED_SCOPED"
+  }
+}

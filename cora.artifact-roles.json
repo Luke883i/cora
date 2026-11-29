@@ -1577,6 +1577,20 @@
         "PRODUCT_CONTRACT"
       ],
       "rationale": "Backward AND-DoD for PR99 exact source-target integration; independent runtime and release remain external."
+    },
+    {
+      "pattern": ".cora/assurance/convergence-source-reference.json",
+      "roles": [
+        "ARTIFACT_INDEX"
+      ],
+      "rationale": "Preserved source-only historical reticular proposal, not a second graph engine or product acceptance authority."
+    },
+    {
+      "pattern": ".cora/assurance/convergence-issue-register.csv",
+      "roles": [
+        "ARTIFACT_INDEX"
+      ],
+      "rationale": "Traceability table for 109 historical issue records and action owners; not a runtime or human attestation."
     }
   ]
 }
