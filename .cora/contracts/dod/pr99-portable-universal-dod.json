@@ -2180,5 +2180,278 @@
     "nonpromotion": "Model, local tests, source digest, and GitHub CI are not human approval, runtime proof or signed release",
     "roadmap": "NO_NEW_ROADMAP: reuse src/cora/continuous.py and target canonical roadmap",
     "rollback": "Revert semantic commits on the unmerged PR branch; no merge or deployment authorized"
+  },
+    "enforced_method_extension": {
+    "schema": "cora-enforced-host-gate-extension/1",
+    "status": "SOURCE_GATE_CANDIDATE_NOT_HOST_ENFORCEMENT",
+    "authority": "NONE",
+    "abstract_dod": "A configured CORA Host must apply relevant method and evidence controls to every authorized development action, reject missing proof and never self-certify merge or release.",
+    "global_engineering_dod": "G_CORA_ENFORCED = G_SOURCE_ENFORCEMENT AND I_RUNTIME_INTEGRATION AND I_EXTERNAL_AUTHORITY; one unresolved necessary leaf blocks acceptance",
+    "nodes": [
+      {
+        "id": "L_METHOD_OPT_IN",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "src/cora/guard.py",
+        "success_metric": "Explicit --require-method-plan installation, legacy path unchanged",
+        "negative_oracle": "Withhold L_METHOD_OPT_IN and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_SOURCE_IDENTITY",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "src/cora/guard_runtime.py",
+        "success_metric": "Read original Git BASE and candidate HEAD, refuse dirty working tree",
+        "negative_oracle": "Withhold L_SOURCE_IDENTITY and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_A0_OBSERVABLE",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "src/cora/guard_runtime.py",
+        "success_metric": "Commit closed actors, goal, behavior, positive and negative oracle descriptions and rollback",
+        "negative_oracle": "Withhold L_A0_OBSERVABLE and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_DIFF_BINDING",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "src/cora/guard_runtime.py",
+        "success_metric": "Plan changed_paths matches actual Git diff excluding plan file",
+        "negative_oracle": "Withhold L_DIFF_BINDING and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_NEGATIVE_ORACLE",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "src/cora/guard_runtime.py",
+        "success_metric": "Empty, missing or forged negative oracle rejected",
+        "negative_oracle": "Withhold L_NEGATIVE_ORACLE and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_NO_SELF_APPROVAL",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "src/cora/guard_runtime.py",
+        "success_metric": "Reject anything other than PROPOSED_UNVERIFIED and authorization NONE",
+        "negative_oracle": "Withhold L_NO_SELF_APPROVAL and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_SOURCE_MUTATION",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "tests/test_change_transform_and_guard.py",
+        "success_metric": "Physical guard bypass must be detected by independent failure oracle",
+        "negative_oracle": "Withhold L_SOURCE_MUTATION and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_LEGACY_COMPATIBILITY",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "tests/test_change_transform_and_guard.py",
+        "success_metric": "Original guard-install, guard-check and product regression tests remain green",
+        "negative_oracle": "Withhold L_LEGACY_COMPATIBILITY and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_SOURCE_ROLLBACK",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "docs/AGENT_ADOPTION.md",
+        "success_metric": "Revert bounded commits and revalidate baseline, no hidden destructive effect",
+        "negative_oracle": "Withhold L_SOURCE_ROLLBACK and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_ACTUAL_TARGET_TESTS",
+        "scope": "TARGET_RUNTIME",
+        "depends_on": [],
+        "owner": "EXTERNAL_TARGET_OWNER",
+        "success_metric": "Approved target runner logs native positive and negative oracles on exact Git",
+        "negative_oracle": "Withhold L_ACTUAL_TARGET_TESTS and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_HOST_PREWRITE_DISPATCH",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner": "EXTERNAL_TARGET_OWNER",
+        "success_metric": "Host independently confirms method invocation before agent writes",
+        "negative_oracle": "Withhold L_HOST_PREWRITE_DISPATCH and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_REQUIRED_CI_STATUS",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner": "EXTERNAL_TARGET_OWNER",
+        "success_metric": "GitHub administrator requires exact guard job status before merge",
+        "negative_oracle": "Withhold L_REQUIRED_CI_STATUS and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_PROTECTED_POLICY_BASE",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner": "EXTERNAL_TARGET_OWNER",
+        "success_metric": "Host protects verifier and policy from same-PR self-suppression",
+        "negative_oracle": "Withhold L_PROTECTED_POLICY_BASE and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_INDEPENDENT_REVIEW",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner": "EXTERNAL_TARGET_OWNER",
+        "success_metric": "Independent qualified reviewer signs off after observing failures and limitations",
+        "negative_oracle": "Withhold L_INDEPENDENT_REVIEW and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_OWNER_ACCEPTANCE",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner": "EXTERNAL_TARGET_OWNER",
+        "success_metric": "Human owner accepts outcome, separate from any release authority",
+        "negative_oracle": "Withhold L_OWNER_ACCEPTANCE and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "I_INTENT_CONTRACT",
+        "scope": "SOURCE",
+        "depends_on": [
+          "L_METHOD_OPT_IN",
+          "L_SOURCE_IDENTITY",
+          "L_A0_OBSERVABLE",
+          "L_DIFF_BINDING",
+          "L_NEGATIVE_ORACLE"
+        ]
+      },
+      {
+        "id": "I_SOURCE_ENFORCEMENT",
+        "scope": "SOURCE",
+        "depends_on": [
+          "L_NO_SELF_APPROVAL",
+          "L_SOURCE_MUTATION",
+          "L_LEGACY_COMPATIBILITY",
+          "L_SOURCE_ROLLBACK"
+        ]
+      },
+      {
+        "id": "G_SOURCE_ENFORCEMENT",
+        "scope": "SOURCE",
+        "depends_on": [
+          "I_INTENT_CONTRACT",
+          "I_SOURCE_ENFORCEMENT"
+        ]
+      },
+      {
+        "id": "I_RUNTIME_INTEGRATION",
+        "scope": "TARGET_RUNTIME",
+        "depends_on": [
+          "L_ACTUAL_TARGET_TESTS",
+          "L_HOST_PREWRITE_DISPATCH"
+        ]
+      },
+      {
+        "id": "I_EXTERNAL_AUTHORITY",
+        "scope": "EXTERNAL",
+        "depends_on": [
+          "L_REQUIRED_CI_STATUS",
+          "L_PROTECTED_POLICY_BASE",
+          "L_INDEPENDENT_REVIEW",
+          "L_OWNER_ACCEPTANCE"
+        ]
+      },
+      {
+        "id": "G_CORA_ENFORCED",
+        "scope": "EXTERNAL",
+        "depends_on": [
+          "G_SOURCE_ENFORCEMENT",
+          "I_RUNTIME_INTEGRATION",
+          "I_EXTERNAL_AUTHORITY"
+        ]
+      }
+    ],
+    "source_leaf_ids": [
+      "L_METHOD_OPT_IN",
+      "L_SOURCE_IDENTITY",
+      "L_A0_OBSERVABLE",
+      "L_DIFF_BINDING",
+      "L_NEGATIVE_ORACLE",
+      "L_NO_SELF_APPROVAL",
+      "L_SOURCE_MUTATION",
+      "L_LEGACY_COMPATIBILITY",
+      "L_SOURCE_ROLLBACK"
+    ],
+    "runtime_leaf_ids": [
+      "L_ACTUAL_TARGET_TESTS",
+      "L_HOST_PREWRITE_DISPATCH"
+    ],
+    "external_leaf_ids": [
+      "L_REQUIRED_CI_STATUS",
+      "L_PROTECTED_POLICY_BASE",
+      "L_INDEPENDENT_REVIEW",
+      "L_OWNER_ACCEPTANCE"
+    ],
+    "intermediate_dod": [
+      "I_INTENT_CONTRACT",
+      "I_SOURCE_ENFORCEMENT",
+      "G_SOURCE_ENFORCEMENT",
+      "I_RUNTIME_INTEGRATION",
+      "I_EXTERNAL_AUTHORITY",
+      "G_CORA_ENFORCED"
+    ],
+    "existing_owners": {
+      "graph": "src/cora/reticulum.py",
+      "guard_installer": "src/cora/guard.py",
+      "gate": "src/cora/guard_runtime.py",
+      "cli": "src/cora/cli.py",
+      "roadmap": "src/cora/continuous.py",
+      "method": "docs/AGENT_ADOPTION.md"
+    },
+    "checklists": {
+      "design": [
+        "Pin target BASE and HEAD, permissions and owner",
+        "Inspect target AGENTS.md, users and consumer graph",
+        "Derive A0, negative oracle and smallest reversible slice",
+        "Design semantically stable names and existing-owner reuse"
+      ],
+      "implement": [
+        "Opt in to required source plan on approved target",
+        "Commit closed exact-diff A0/DoD plan without PASS",
+        "Run original Git guard and real target tests in authorized runner",
+        "Falsify missing plan, stale SHA, forged approval and physical bypass"
+      ],
+      "reconcile": [
+        "Read back Git blob/tree/commit and PR SHA",
+        "Invalidate changed evidence with original reticulum",
+        "Preserve unresolved runtime and external leaves",
+        "Replan after survivors without fixed PR count"
+      ],
+      "accept": [
+        "Host administrator must enforce required CI check and protected policy",
+        "Separate Host pre-write interceptor must be observed for before-write claim",
+        "Independent reviewer and owner must approve",
+        "No implicit merge, deployment or release"
+      ]
+    },
+    "success_metrics": {
+      "source": "Native positive and negative Git fixture tests pass, physical source mutant detected",
+      "host_required_check": "BLOCKED_EXTERNAL until real protected required CI status observed",
+      "host_prewrite": "BLOCKED_EXTERNAL until configured Host independently proves before-write hook",
+      "target_native": "NOT_RUN until approved runner executes target tests",
+      "authority": "0 source claims promoted to human acceptance"
+    },
+    "nonpromotion": "Git-committed plan is UNVERIFIED_SOURCE_CLAIM: it does not demonstrate actual Host interception, native tests, human review, or required checks.",
+    "roadmap": "NO_NEW_ROADMAP: reuse src/cora/continuous.py and target canonical roadmap",
+    "rollback": "Revert semantic PR105 commits; revalidate original guard and all targeted source oracles; no authorization to merge or deploy"
   }
 }
