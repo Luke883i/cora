@@ -507,3 +507,59 @@ replayed or that target-native and external DoDs have passed. GitHub protected
 branch, independent reviewer, source authenticity and release acceptance
 remain qualified separately. No merge, deployment or Project installation is
 authorized by this documentation.
+
+
+## Opt-in CORA method premerge gate (source-only boundary)
+
+An authorized user may install the **existing** standalone architecture guard
+with an additional fail-closed method-plan check:
+
+```console
+cora guard-install TARGET_REPO --product app=src=src --require-method-plan
+```
+
+This creates only the original `.cora/policy.json`, `.cora/verify.py` and
+`.github/workflows/cora-architecture-guard.yml`. It does not overwrite an
+existing installation or automatically activate required GitHub branch checks.
+Without this explicit flag, the original local guard remains compatible.
+
+For each change, the target agent must propose and commit
+`cora.agent-plan.json` with **exactly** these fields (not a self-attestation):
+
+```json
+{
+  "schema": "cora-agent-method-plan/1",
+  "base_commit": "<original target BASE SHA>",
+  "goal": "Change the observable behavior required by an authorized user",
+  "actors": ["user", "developer"],
+  "observable_behavior": "The target produces its required new observable result",
+  "negative_oracle": "A native regression test fails on the prior wrong behavior",
+  "target_native_oracle": "Execute target-owned tests on an approved runner",
+  "rollback": "Revert the bounded source slice and its versioned plan",
+  "changed_paths": ["src/app.py"],
+  "evidence_state": "PROPOSED_UNVERIFIED",
+  "authorization": "NONE"
+}
+```
+
+The unchanged standalone host entrypoint `python .cora/verify.py --repo .
+--base BASE` checks committed Git content, exact changed-path coverage,
+A0/oracles, stale BASE and unauthorized PASS claims. It never executes the
+proposed native tests or intercepts an agent's pre-write actions. Its success is
+only `PASS_SCOPED`, with `COMMITTED_PLAN_UNVERIFIED` and
+`authorization=NONE`. Absent/malformed plans fail closed.
+
+**Enforcement must be configured outside the PR:** the GitHub administrator
+must protect the baseline policy and require the guard check; an independently
+available Host hook must invoke CORA before each write if pre-write
+enforcement is required. The target's actual tests, reviewer, acceptance and
+release remain separate. Neither a Project prompt nor a ZIP nor a source
+receipt can supply those host guarantees automatically.
+
+The canonical `enforced_method_extension` in the original portable-universal
+DoD contract contains 15 local obligations (nine source, two runtime/Host,
+four external), six aggregations and one AND root. It reuses
+`src/cora/reticulum.py` and `src/cora/continuous.py`: no additional
+kernel, roadmap, signer or approval authority. Reconcile the original SHA and
+DoD after every slice. Rollback is to revert only the semantic feature commits,
+never to silently merge or release.
