@@ -688,6 +688,15 @@ class ProgressiveDocumentationTests(unittest.TestCase):
                 "a file owned by the target repo", "an unverified external plugin",
             ),
         )
+        # The fixed first-scan budget must accommodate *all* semantically
+        # equivalent CTO paraphrases, not just the unmodified first sentence.
+        first_scan = root.split("## First five minutes", 1)[0]
+        worst_benign_intro = max(
+            len(first_scan.split()) + len(phrase.split()) - len(cto_intro.split())
+            for phrase in catalog[0]
+        )
+        self.assertLessEqual(worst_benign_intro, 380,
+                             "a correct editorial paraphrase exceeds the intro budget")
         fingerprint = set()
         stream = hashlib.sha256()
         totals = {"local": 0, "global": 0, "benign": 0, "adversarial": 0}
