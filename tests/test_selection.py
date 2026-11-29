@@ -242,6 +242,42 @@ class CiSchedulingSourceContract(unittest.TestCase):
                 or 'if: false' in primary or '|| true' in primary):
             errors.append('semantic-lattice:original-oracles-bypassed')
         one = workflows.get('ci-one-run-integrated.yml', '')
+        # Integrated-source executes original Git history plus full source-
+        # only cross-repository pilots; the Python 3.11 job was cancelled at
+        # the original 50-minute job budget, not by a failed source oracle.
+        # Preserve a finite runtime cap without waiving original checks.
+        integrated_parts = one.split('  integrated-source:\n', 1)
+        integrated = (integrated_parts[1].split('  pr36-native-owner:\n', 1)[0]
+                      if len(integrated_parts) == 2 else '')
+        integrated_timeout = __import__('re').search(
+            r'(?m)^    timeout-minutes: (\d+)\s*$', integrated)
+        if not integrated_timeout or not 70 <= int(integrated_timeout.group(1)) <= 90:
+            errors.append('integrated-source:bounded-job-timeout')
+        original_integrated_oracles = (
+            "python-version: ['3.11', '3.13']",
+            'fail-fast: false',
+            'Exact original candidate HEAD',
+            'PR37 original-Git, 10k DoD mutants',
+            'PR38 305 Git-commit units',
+            'PR39 four-gate DoD',
+            'PR50 portable reticular source contract and real negative target fixtures',
+            'PR50 real public Git target source-only replay (Teddy and NILO)',
+            'git clone --quiet https://github.com/Luke883i/teddy.git',
+            'git clone --quiet https://github.com/Luke883i/NILO.git',
+            'git clone --quiet https://github.com/Luke883i/lumen.git',
+            '--portable-parse-js',
+            'cora verify-process "/tmp/cora-pr50/$target.json"',
+            "assert r['governed_status']=='BLOCKED_EXTERNAL'",
+            "assert r['gold']['native_witnesses_bound']==0",
+            "assert r['gold']['authorization']=='NONE'",
+            'Preserve local source evidence without claiming independent attestation',
+            'if: always()',
+        )
+        if (any(marker not in integrated for marker in original_integrated_oracles)
+                or integrated.count('--portable-parse-js') != 2
+                or 'continue-on-error: true' in integrated
+                or 'if: false' in integrated or '|| true' in integrated):
+            errors.append('integrated-source:critical-oracle-bypass')
         parts = one.split('  pr36-native-owner:\n', 1)
         block = parts[1].split('  diagnose-comprehensive:\n', 1)[0] if len(parts) == 2 else ''
         required = ('cora verify-process /tmp/cora-one-run.json --repo . --one-run --atlas-json /tmp/cora-one-run-atlas.json --atlas-html /tmp/cora-one-run.html',
