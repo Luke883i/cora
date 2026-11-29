@@ -681,16 +681,32 @@ class EngineeringKnowledgeClosureTests(unittest.TestCase):
             index = changed["engine_source_universe"]
             self.assertEqual(index["source_oid_identity"], "REFUTED")
             self.assertEqual(index["source_byte_identity"], "REFUTED")
-            self.assertEqual(index["changed_blobs"], baseline["changed_blobs"] + 1)
+            # Count *distinct paths* changed since the historical BASE, not
+            # physical mutations made since the intermediate HEAD. A source
+            # module already different at HEAD remains one CHANGED_BLOB after
+            # a further physical mutation; the fresh committed OID is the
+            # independent witness that the second mutation really happened.
+            target = "src/cora/reticulum.py"
+            before = next(row for row in baseline["rows"] if row["path"] == target)
+            after = next(row for row in index["rows"] if row["path"] == target)
+            self.assertIsNotNone(before["before_oid"])
+            self.assertIsNotNone(before["after_oid"])
+            self.assertEqual(after["before_oid"], before["before_oid"])
+            self.assertNotEqual(after["after_oid"], before["after_oid"])
+            self.assertEqual(after["after_oid"],
+                             git(clone, "rev-parse", "HEAD:" + target))
+            self.assertEqual(after["difference"], "CHANGED_BLOB")
+            prior_changed = target in baseline["content_byte_different_paths"]
+            self.assertEqual(index["changed_blobs"],
+                             baseline["changed_blobs"] + int(not prior_changed))
             self.assertEqual(index["identical_blobs"] + index["changed_blobs"]
                              + index["added_blobs"], index["denominator"])
             self.assertEqual(index["content_readback_paths"],
                              index["denominator"] - index["added_blobs"])
             self.assertEqual(index["content_byte_equal_paths"],
-                             index["denominator"] - len(changed_paths) - 1)
+                             baseline["content_byte_equal_paths"] - int(not prior_changed))
             self.assertEqual(index["content_byte_different_paths"],
-                             sorted((set(changed_paths) - {"src/cora/foreign_pilot.py", "src/cora/process_bounds.py"})
-                                    | {"src/cora/reticulum.py"}))
+                             sorted(set(baseline["content_byte_different_paths"]) | {target}))
             self.assertEqual(index["exact_content_parity"],
                              "REFUTED_SOURCE_CONTENT_PARITY")
             self.assertEqual(index["full_runtime_behavior_equivalence"],
