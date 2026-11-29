@@ -365,5 +365,49 @@ class ConvergenceTest(unittest.TestCase):
             self.assertEqual(json.loads(out.read_text())["external_approval"], "BLOCKED_EXTERNAL")
 
 
+
+
+class ReticularScopeBoundaryTests(unittest.TestCase):
+    """H2: unknown scopes and explicitly necessary orphan obligations fail closed.
+
+    Optional partial cuts are preserved because a SOURCE goal may be a valid
+    subset of a governed graph. No engine/model receipt can approve EXTERNAL.
+    """
+
+    def test_misspelled_external_scope_is_not_model_eligible(self):
+        nodes = [
+            {"id": "SOURCE_CHECK", "depends_on": [], "scope": "SOURCE"},
+            {"id": "HUMAN_APPROVAL", "depends_on": [], "scope": "EXTERANL"},
+            {"id": "PRODUCT_GOAL", "depends_on": ["SOURCE_CHECK", "HUMAN_APPROVAL"], "scope": "GLOBAL"},
+        ]
+        with self.assertRaisesRegex(ValueError, "unknown reticular scope"):
+            ordered_cut(nodes, "PRODUCT_GOAL")
+        with self.assertRaisesRegex(ValueError, "unknown reticular scope"):
+            assess_cut(nodes, "PRODUCT_GOAL", {"SOURCE_CHECK": MODEL})
+
+    def test_necessary_unreachable_external_obligation_is_refused(self):
+        nodes = [
+            {"id": "SOURCE_GOAL", "depends_on": [], "scope": "SOURCE"},
+            {"id": "REVIEW_REQUIRED", "depends_on": [], "scope": "EXTERNAL"},
+        ]
+        self.assertEqual(ordered_cut(nodes, "SOURCE_GOAL"), ["SOURCE_GOAL"])
+        with self.assertRaisesRegex(ValueError, "unreachable required reticular node"):
+            ordered_cut(nodes, "SOURCE_GOAL", require_all_nodes=True)
+        with self.assertRaisesRegex(ValueError, "unreachable required reticular node"):
+            assess_cut(nodes, "SOURCE_GOAL", {"SOURCE_GOAL": MODEL}, require_all_nodes=True)
+
+    def test_existing_profile_scope_vocabulary_and_external_boundary(self):
+        import json
+        contract=json.loads((ROOT/'.cora/contracts/dod/post94-cli-behavior-dod.json').read_text())
+        all_scopes=sorted({n.get('scope') for n in contract['nodes'] if n.get('scope')})
+        for scope in all_scopes:
+            with self.subTest(scope=scope):
+                nodes=[{"id":"SOURCE", "depends_on":[], "scope":scope}]
+                self.assertEqual(ordered_cut(nodes,"SOURCE"),["SOURCE"])
+        result=assess_cut([{"id":"REVIEW", "depends_on":[], "scope":"EXTERNAL"}],
+                          'REVIEW', {"REVIEW":MODEL})
+        self.assertEqual(result['status'], 'BLOCKED_EXTERNAL')
+        self.assertEqual(result['authorization'], 'NONE')
+
 if __name__ == "__main__":
     unittest.main()

@@ -87,4 +87,61 @@ class GitBatchFalsification(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gs.snapshot(self.repo, self.sha)
 
+
+
+class AggregateGitSnapshotBudgetTests(unittest.TestCase):
+    """H3: a real Git tree with bounded blobs but unbounded aggregate content."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.t = tempfile.TemporaryDirectory()
+        cls.repo = Path(cls.t.name)
+        run(cls.repo, 'init', '-q')
+        run(cls.repo, 'config', 'user.name', 'Aggregate Git Fixture')
+        run(cls.repo, 'config', 'user.email', 'snapshot@invalid.example')
+        cls.revisions={}
+        for index in range(128):
+            payload=(f'record-{index:03d}-'.encode() * 3277)[:32768]
+            (cls.repo/f'record-{index:03d}.bin').write_bytes(payload)
+            if index+1 in (8,64,128):
+                run(cls.repo,'add','-A')
+                run(cls.repo,'commit','-qm',f'{index+1} real source blobs')
+                cls.revisions[index+1]=run(cls.repo,'rev-parse','HEAD').decode().strip()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.t.cleanup()
+
+    def test_genuine_git_8_64_128_unique_blobs_have_aggregate_budget(self):
+        import tracemalloc
+        cap=300*1024
+        first=gs.snapshot(self.repo,self.revisions[8], max_total_bytes=cap)
+        self.assertEqual(len(first['records']), 8)
+        for size in (64,128):
+            with self.subTest(blob_count=size):
+                with patch.object(gs, '_read_objects', wraps=gs._read_objects) as loaded:
+                    tracemalloc.start()
+                    try:
+                        with self.assertRaisesRegex(ValueError,'aggregate Git snapshot byte budget exceeded'):
+                            gs.snapshot(self.repo,self.revisions[size], max_total_bytes=cap)
+                        _,peak=tracemalloc.get_traced_memory()
+                    finally:
+                        tracemalloc.stop()
+                    self.assertLess(peak, 2*1024*1024)
+                    loaded.assert_not_called()
+
+    def test_object_count_bound_is_enforced_before_loading(self):
+        with patch.object(gs,'_read_objects', wraps=gs._read_objects) as loaded:
+            with self.assertRaisesRegex(ValueError,'Git snapshot object-count budget exceeded'):
+                gs.snapshot(self.repo,self.revisions[64],max_objects=16)
+            loaded.assert_not_called()
+
+    def test_invalid_aggregate_limits_are_rejected_before_git_calls(self):
+        for kwargs in ({'max_total_bytes':0},{'max_total_bytes':True},
+                       {'max_objects':0},{'max_objects':True}):
+            with self.subTest(kwargs=kwargs), patch.object(gs,'git') as call:
+                with self.assertRaisesRegex(ValueError,'invalid Git snapshot aggregate bound'):
+                    gs.snapshot(self.repo,self.revisions[8],**kwargs)
+                call.assert_not_called()
+
 if __name__ == '__main__': unittest.main()
