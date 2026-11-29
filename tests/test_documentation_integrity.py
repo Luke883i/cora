@@ -43,6 +43,30 @@ class DocumentationDoDTests(unittest.TestCase):
         self.assertEqual(registry["authority"],
                          "MAINTAINER_DECLARATION_NOT_INDEPENDENT_ATTESTATION")
 
+    def test_current_dod_history_evidence_keeps_operational_narrative_unversioned(self):
+        """A historical Git link is allowed; numbered PR prose is not.
+
+        This challenges the actual CURRENT DoD owner, rather than disabling
+        the repository-wide Markdown census to make a workflow green.
+        """
+        path = "docs/DOCUMENTATION_DOD.md"
+        content = (ROOT / path).read_text("utf-8")
+        self.assertEqual(doc.check_current_contract(path, content), [])
+        historical_link = (
+            "[4,800-character historical prompt snapshot]"
+            "(https://github.com/Luke883i/cora/pull/91)"
+        )
+        self.assertIn(historical_link, content)
+        self.assertNotIn("PR91 4,800-character snapshot", content)
+        unsafe = content.replace(historical_link, "PR91 4,800-character snapshot", 1)
+        self.assertNotEqual(unsafe, content)
+        self.assertIn("standalone-pr-narrative:" + path,
+                      doc.check_current_contract(path, unsafe))
+        # URLs may preserve provenance without recreating dated authority in
+        # the instructional prose. The markdown link is neither a test nor
+        # proof of acceptance.
+        self.assertEqual(doc.check_current_contract(path, content), [])
+
     def test_contract_path_index_counts_bind_to_registry(self):
         index=(ROOT/'docs/INDEX.md').read_text('utf-8')
         registry=json.loads((ROOT/'.cora/contracts/index.json').read_text('utf-8'))
