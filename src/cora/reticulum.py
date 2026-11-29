@@ -10,14 +10,27 @@ from .evidence import domain_hash, valid_path
 
 MAX_NODES = 1024
 MAX_WITNESSES = 2048
+# The generic kernel recognizes existing node-scope vocabularies. Profile
+# owners retain stricter per-profile rules and any independent trust oracle.
+# An omitted scope remains valid for legacy topology-only graphs; a supplied
+# misspelled scope cannot silently become a model-eligible SOURCE witness.
+NODE_SCOPES = frozenset({
+    "SOURCE", "EXTERNAL", "TARGET_RUNTIME", "TARGET_RUNTIME_SCOPED",
+    "SOURCE_PRIOR_UNVERIFIED", "GLOBAL", "LOCAL", "INTERMEDIATE",
+    "INTERNAL_DOD", "MIXED", "SOURCE_AND_BOUNDED_TARGET",
+    "SOURCE_AND_TARGET", "SOURCE_AND_RUNTIME", "LOCAL_SOURCE_AND_RUNTIME",
+    "AND_SOURCE_TARGET_EXTERNAL", "BEHAVIOR", "MODEL",
+})
 MODEL = "MODEL_ELIGIBLE_UNATTESTED"
 BLOCKED = "BLOCKED_UNOBSERVED"
 EXTERNAL = "BLOCKED_EXTERNAL"
 REFUTED = "REFUTED"
 
 
-def ordered_cut(nodes: list[dict], goal: str) -> list[str]:
+def ordered_cut(nodes: list[dict], goal: str, *, require_all_nodes: bool = False) -> list[str]:
     """Deterministic non-compensatory reverse-derivation; no orphan promotion."""
+    if type(require_all_nodes) is not bool:
+        raise ValueError("invalid reticular completeness requirement")
     if not isinstance(nodes, list) or not 1 <= len(nodes) <= MAX_NODES:
         raise ValueError("bounded reticular nodes required")
     index = {}
@@ -27,6 +40,9 @@ def ordered_cut(nodes: list[dict], goal: str) -> list[str]:
         key, deps = node.get("id"), node.get("depends_on")
         if not isinstance(key, str) or not key or key in index:
             raise ValueError("duplicate/invalid reticular identity")
+        if "scope" in node and (not isinstance(node["scope"], str)
+                                or node["scope"] not in NODE_SCOPES):
+            raise ValueError("unknown reticular scope")
         if (not isinstance(deps, list) or len(deps) > MAX_NODES or
             any(not isinstance(d, str) or not d for d in deps) or
             len(set(deps)) != len(deps)):
@@ -49,12 +65,15 @@ def ordered_cut(nodes: list[dict], goal: str) -> list[str]:
         seen.add(key)
         order.append(key)
     visit(goal)
+    if require_all_nodes and len(order) != len(index):
+        raise ValueError("unreachable required reticular node")
     return order
 
 
-def assess_cut(nodes: list[dict], goal: str, observations: dict[str, str]) -> dict:
+def assess_cut(nodes: list[dict], goal: str, observations: dict[str, str], *,
+               require_all_nodes: bool = False) -> dict:
     """Finite model claims never become real-world PASS or external authority."""
-    order = ordered_cut(nodes, goal)
+    order = ordered_cut(nodes, goal, require_all_nodes=require_all_nodes)
     by_id = {n["id"]: n for n in nodes}
     leaves = {k for k in order if not by_id[k]["depends_on"]}
     if not isinstance(observations, dict) or any(k not in leaves or

@@ -25,7 +25,7 @@ def copy_fixture(dst: Path) -> None:
         (dst / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / path, dst / path)
     for path in ("docs/documentation-registry.json", ".cora/contracts/dod/documentation-dod.json",
-                 ".cora/contracts/index.json",
+                 ".cora/contracts/index.json", ".cora/assurance/capability-atlas.json",
                  "src/cora/cli.py"):
         (dst / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / path, dst / path)
@@ -47,6 +47,24 @@ class DocumentationDoDTests(unittest.TestCase):
         index=(ROOT/'docs/INDEX.md').read_text('utf-8')
         registry=json.loads((ROOT/'.cora/contracts/index.json').read_text('utf-8'))
         self.assertEqual(doc.contract_path_cardinality_issues(index,registry),[])
+
+    def test_assurance_contract_bindings_are_not_all_assurance_files(self):
+        index=(ROOT/'docs/INDEX.md').read_text('utf-8')
+        registry=json.loads((ROOT/'.cora/contracts/index.json').read_text('utf-8'))
+        atlas=json.loads((ROOT/'.cora/assurance/capability-atlas.json').read_text('utf-8'))
+        self.assertEqual(doc.assurance_inventory_scope_issues(index,registry,atlas),[])
+        self.assertEqual(len([row for row in registry['bindings'] if row['scope']=='INTERNAL_ASSURANCE']),2)
+        self.assertEqual(len(atlas['repository_surfaces']['assurance_records']),6)
+        mutations=(('**2 contract bindings**','**6 contract bindings**'),
+                   ('**6 assurance files**','**2 assurance files**'),
+                   ('not conflicting counts or proof of external acceptance','independently accepted'),
+                   ('`INTERNAL_ASSURANCE`','`SOURCE`'))
+        for original,forged in mutations:
+            with self.subTest(original=original):
+                self.assertIn(original,index)
+                modified=index.replace(original,forged,1)
+                self.assertIn('assurance-inventory-scope-drift',
+                              doc.assurance_inventory_scope_issues(modified,registry,atlas))
 
     def test_reviewed_dod_added_exactly_once_without_weakening_census(self):
         registry = json.loads((ROOT / '.cora/contracts/index.json').read_text('utf-8'))

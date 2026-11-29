@@ -1525,5 +1525,933 @@
     "nonpromotion": "SOURCE tests, finite mutations, Git hashes and CI green are neither independent target acceptance nor human approval.",
     "roadmap": "NONE_NEW: reuse src/cora/continuous.py and the target canonical roadmap",
     "rollback": "Revert these semantic commits on the PR branch; do not merge or deploy implicitly."
+  },
+  "main_hardening_extension": {
+    "schema": "cora-main-hardened-reticulum/1",
+    "authority": "NONE",
+    "installation_claim": "SOURCE_CONTRACT_CANDIDATE_REQUIRES_HEAD_CI_NOT_PRODUCT_ACCEPTED",
+    "original_audit_baseline": {
+      "repo": "Luke883i/cora",
+      "main_merge_commit": "d8c9a1b7e573aceb5cd45739b7faa4719a938969",
+      "git_tree": "bc568e5e64173af2b8bc6c317696448619639f24",
+      "evidence": "CORA_MAIN_AUDIT_EVIDENCE.zip (historical source evidence only)"
+    },
+    "a0": {
+      "actors": [
+        "beginner",
+        "coding agent",
+        "source owner",
+        "target owner",
+        "independent reviewer",
+        "release manager"
+      ],
+      "behavior": "Smallest reversible source change from actual Git and explicit target outcome",
+      "state_data": "versioned original source and target SHA, DoD status by scope",
+      "exclusions": [
+        "implicit approval",
+        "merge",
+        "release",
+        "second reticulum",
+        "parallel roadmap"
+      ],
+      "effects": "source-scoped proposal and native tests; no unapproved target writes",
+      "acceptance": "independent target-runtime and host gates remain required"
+    },
+    "abstract_dod": "Converge from an authorized beginner outcome through actual as-is, smallest reusable reversible change, independent negative oracle and exact Git evidence without dropping any target-runtime, protected-host or reviewer requirement.",
+    "global_engineering_dod": {
+      "root": "G_GOVERNED_PRODUCT",
+      "required_and": [
+        "G_SOURCE_ASSURANCE",
+        "G_TARGET_BEHAVIOR",
+        "G_HOST_AUTHORITY"
+      ],
+      "no_compensating_pass": true,
+      "source_evidence_is_not_runtime_or_external_acceptance": true,
+      "all_28_nodes_required_for_full_graph": true
+    },
+    "intermediate_dod": {
+      "G_SOURCE_ASSURANCE": {
+        "scope": "SOURCE",
+        "requires": [
+          "G_RETICULAR_INTEGRITY",
+          "G_GIT_RESOURCE_CONTROL",
+          "G_CI_REPRODUCIBILITY",
+          "G_DOCUMENTATION_TRUTH",
+          "G_SOURCE_TRACEABILITY"
+        ]
+      },
+      "G_TARGET_BEHAVIOR": {
+        "scope": "TARGET_RUNTIME",
+        "requires": [
+          "L_GOLD_TARGET_TESTS",
+          "L_REAL_CONSUMERS",
+          "L_OBSERVABLE_PRODUCT_OUTCOME"
+        ]
+      },
+      "G_HOST_AUTHORITY": {
+        "scope": "EXTERNAL",
+        "requires": [
+          "L_PROTECTED_MAIN",
+          "L_INDEPENDENT_REVIEW",
+          "L_TRUSTED_RELEASE",
+          "L_BEGINNER_ACCEPTANCE"
+        ]
+      },
+      "G_RETICULAR_INTEGRITY": {
+        "scope": "SOURCE",
+        "requires": [
+          "L_TYPED_SCOPE",
+          "L_REQUIRED_NODE_COVERAGE",
+          "L_MODEL_FALSIFICATION"
+        ]
+      },
+      "G_GIT_RESOURCE_CONTROL": {
+        "scope": "SOURCE",
+        "requires": [
+          "L_INCREMENTAL_GIT_OUTPUT",
+          "L_AGGREGATE_SNAPSHOT_MEMORY"
+        ]
+      },
+      "G_CI_REPRODUCIBILITY": {
+        "scope": "SOURCE",
+        "requires": [
+          "L_EXACT_HEAD_CI",
+          "L_BOUNDED_JOB_BUDGET",
+          "L_CI_MARGINAL_COST"
+        ]
+      },
+      "G_DOCUMENTATION_TRUTH": {
+        "scope": "SOURCE",
+        "requires": [
+          "L_DOCUMENTED_INVENTORY_MATCH",
+          "L_DOCUMENTATION_LINKS"
+        ]
+      },
+      "G_SOURCE_TRACEABILITY": {
+        "scope": "SOURCE",
+        "requires": [
+          "L_MERGED_PR_TRACE",
+          "L_GOLD_SOURCE_LINK"
+        ]
+      }
+    },
+    "nodes": [
+      {
+        "id": "G_GOVERNED_PRODUCT",
+        "scope": "GLOBAL",
+        "depends_on": [
+          "G_SOURCE_ASSURANCE",
+          "G_TARGET_BEHAVIOR",
+          "G_HOST_AUTHORITY"
+        ]
+      },
+      {
+        "id": "G_SOURCE_ASSURANCE",
+        "scope": "SOURCE",
+        "depends_on": [
+          "G_RETICULAR_INTEGRITY",
+          "G_GIT_RESOURCE_CONTROL",
+          "G_CI_REPRODUCIBILITY",
+          "G_DOCUMENTATION_TRUTH",
+          "G_SOURCE_TRACEABILITY"
+        ]
+      },
+      {
+        "id": "G_TARGET_BEHAVIOR",
+        "scope": "TARGET_RUNTIME",
+        "depends_on": [
+          "L_GOLD_TARGET_TESTS",
+          "L_REAL_CONSUMERS",
+          "L_OBSERVABLE_PRODUCT_OUTCOME"
+        ]
+      },
+      {
+        "id": "G_HOST_AUTHORITY",
+        "scope": "EXTERNAL",
+        "depends_on": [
+          "L_PROTECTED_MAIN",
+          "L_INDEPENDENT_REVIEW",
+          "L_TRUSTED_RELEASE",
+          "L_BEGINNER_ACCEPTANCE"
+        ]
+      },
+      {
+        "id": "G_RETICULAR_INTEGRITY",
+        "scope": "SOURCE",
+        "depends_on": [
+          "L_TYPED_SCOPE",
+          "L_REQUIRED_NODE_COVERAGE",
+          "L_MODEL_FALSIFICATION"
+        ]
+      },
+      {
+        "id": "G_GIT_RESOURCE_CONTROL",
+        "scope": "SOURCE",
+        "depends_on": [
+          "L_INCREMENTAL_GIT_OUTPUT",
+          "L_AGGREGATE_SNAPSHOT_MEMORY"
+        ]
+      },
+      {
+        "id": "G_CI_REPRODUCIBILITY",
+        "scope": "SOURCE",
+        "depends_on": [
+          "L_EXACT_HEAD_CI",
+          "L_BOUNDED_JOB_BUDGET",
+          "L_CI_MARGINAL_COST"
+        ]
+      },
+      {
+        "id": "G_DOCUMENTATION_TRUTH",
+        "scope": "SOURCE",
+        "depends_on": [
+          "L_DOCUMENTED_INVENTORY_MATCH",
+          "L_DOCUMENTATION_LINKS"
+        ]
+      },
+      {
+        "id": "G_SOURCE_TRACEABILITY",
+        "scope": "SOURCE",
+        "depends_on": [
+          "L_MERGED_PR_TRACE",
+          "L_GOLD_SOURCE_LINK"
+        ]
+      },
+      {
+        "id": "L_TYPED_SCOPE",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner_action": "H2",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "SOURCE",
+        "self_certification_prohibited": false,
+        "positive_metric_ref": "H2.positive_metric",
+        "negative_oracle_ref": "H2.falsifier",
+        "rollback_ref": "H2.rollback"
+      },
+      {
+        "id": "L_REQUIRED_NODE_COVERAGE",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner_action": "H2",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "SOURCE",
+        "self_certification_prohibited": false,
+        "positive_metric_ref": "H2.positive_metric",
+        "negative_oracle_ref": "H2.falsifier",
+        "rollback_ref": "H2.rollback"
+      },
+      {
+        "id": "L_MODEL_FALSIFICATION",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner_action": "H2",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "SOURCE",
+        "self_certification_prohibited": false,
+        "positive_metric_ref": "H2.positive_metric",
+        "negative_oracle_ref": "H2.falsifier",
+        "rollback_ref": "H2.rollback"
+      },
+      {
+        "id": "L_INCREMENTAL_GIT_OUTPUT",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner_action": "H3",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "SOURCE",
+        "self_certification_prohibited": false,
+        "positive_metric_ref": "H3.positive_metric",
+        "negative_oracle_ref": "H3.falsifier",
+        "rollback_ref": "H3.rollback"
+      },
+      {
+        "id": "L_AGGREGATE_SNAPSHOT_MEMORY",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner_action": "H3",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "SOURCE",
+        "self_certification_prohibited": false,
+        "positive_metric_ref": "H3.positive_metric",
+        "negative_oracle_ref": "H3.falsifier",
+        "rollback_ref": "H3.rollback"
+      },
+      {
+        "id": "L_EXACT_HEAD_CI",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner_action": "H4",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "SOURCE",
+        "self_certification_prohibited": false,
+        "positive_metric_ref": "H4.positive_metric",
+        "negative_oracle_ref": "H4.falsifier",
+        "rollback_ref": "H4.rollback"
+      },
+      {
+        "id": "L_BOUNDED_JOB_BUDGET",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner_action": "H4",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "SOURCE",
+        "self_certification_prohibited": false,
+        "positive_metric_ref": "H4.positive_metric",
+        "negative_oracle_ref": "H4.falsifier",
+        "rollback_ref": "H4.rollback"
+      },
+      {
+        "id": "L_CI_MARGINAL_COST",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner_action": "H4",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "SOURCE",
+        "self_certification_prohibited": false,
+        "positive_metric_ref": "H4.positive_metric",
+        "negative_oracle_ref": "H4.falsifier",
+        "rollback_ref": "H4.rollback"
+      },
+      {
+        "id": "L_DOCUMENTED_INVENTORY_MATCH",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner_action": "H5",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "SOURCE",
+        "self_certification_prohibited": false,
+        "positive_metric_ref": "H5.positive_metric",
+        "negative_oracle_ref": "H5.falsifier",
+        "rollback_ref": "H5.rollback"
+      },
+      {
+        "id": "L_DOCUMENTATION_LINKS",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner_action": "H5",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "SOURCE",
+        "self_certification_prohibited": false,
+        "positive_metric_ref": "H5.positive_metric",
+        "negative_oracle_ref": "H5.falsifier",
+        "rollback_ref": "H5.rollback"
+      },
+      {
+        "id": "L_BEGINNER_ACCEPTANCE",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner_action": "H5",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "EXTERNAL",
+        "self_certification_prohibited": true,
+        "positive_metric_ref": "H5.positive_metric",
+        "negative_oracle_ref": "H5.falsifier",
+        "rollback_ref": "H5.rollback"
+      },
+      {
+        "id": "L_MERGED_PR_TRACE",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner_action": "H8",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "SOURCE",
+        "self_certification_prohibited": false,
+        "positive_metric_ref": "H8.positive_metric",
+        "negative_oracle_ref": "H8.falsifier",
+        "rollback_ref": "H8.rollback"
+      },
+      {
+        "id": "L_GOLD_SOURCE_LINK",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner_action": "H6",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "SOURCE",
+        "self_certification_prohibited": false,
+        "positive_metric_ref": "H6.positive_metric",
+        "negative_oracle_ref": "H6.falsifier",
+        "rollback_ref": "H6.rollback"
+      },
+      {
+        "id": "L_GOLD_TARGET_TESTS",
+        "scope": "TARGET_RUNTIME",
+        "depends_on": [],
+        "owner_action": "H6",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "TARGET_RUNTIME",
+        "self_certification_prohibited": true,
+        "positive_metric_ref": "H6.positive_metric",
+        "negative_oracle_ref": "H6.falsifier",
+        "rollback_ref": "H6.rollback"
+      },
+      {
+        "id": "L_REAL_CONSUMERS",
+        "scope": "TARGET_RUNTIME",
+        "depends_on": [],
+        "owner_action": "H6",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "TARGET_RUNTIME",
+        "self_certification_prohibited": true,
+        "positive_metric_ref": "H6.positive_metric",
+        "negative_oracle_ref": "H6.falsifier",
+        "rollback_ref": "H6.rollback"
+      },
+      {
+        "id": "L_OBSERVABLE_PRODUCT_OUTCOME",
+        "scope": "TARGET_RUNTIME",
+        "depends_on": [],
+        "owner_action": "H8",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "TARGET_RUNTIME",
+        "self_certification_prohibited": true,
+        "positive_metric_ref": "H8.positive_metric",
+        "negative_oracle_ref": "H8.falsifier",
+        "rollback_ref": "H8.rollback"
+      },
+      {
+        "id": "L_PROTECTED_MAIN",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner_action": "H1",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "EXTERNAL",
+        "self_certification_prohibited": true,
+        "positive_metric_ref": "H1.positive_metric",
+        "negative_oracle_ref": "H1.falsifier",
+        "rollback_ref": "H1.rollback"
+      },
+      {
+        "id": "L_INDEPENDENT_REVIEW",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner_action": "H1",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "EXTERNAL",
+        "self_certification_prohibited": true,
+        "positive_metric_ref": "H1.positive_metric",
+        "negative_oracle_ref": "H1.falsifier",
+        "rollback_ref": "H1.rollback"
+      },
+      {
+        "id": "L_TRUSTED_RELEASE",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner_action": "H7",
+        "evidence_state": "REQUIRES_EXACT_CANDIDATE_SHA_TEST_OR_EXTERNAL_APPROVAL",
+        "assurance_level": "EXTERNAL",
+        "self_certification_prohibited": true,
+        "positive_metric_ref": "H7.positive_metric",
+        "negative_oracle_ref": "H7.falsifier",
+        "rollback_ref": "H7.rollback"
+      }
+    ],
+    "actions": [
+      {
+        "id": "H1",
+        "outcome": "Host-enforced protected main and reviewer",
+        "priority": "P0_EXTERNAL",
+        "findings": [
+          "F01",
+          "F02"
+        ],
+        "positive_metric": "Read back effective GitHub branch rules, independent review and required checks on exact SHA",
+        "falsifier": "Counterexample: unreviewed push or forged approval must be rejected by host controls",
+        "rollback": "Human owner may reverse GitHub policy, never agent self-approval",
+        "owner_refs": "GOVERNANCE.md; GitHub branch rules"
+      },
+      {
+        "id": "H2",
+        "outcome": "Typed reticular scope and complete required cut",
+        "priority": "P1_LOCAL",
+        "findings": [
+          "F03",
+          "F04",
+          "F27",
+          "F30"
+        ],
+        "positive_metric": "Reject EXTERANL and explicitly required orphan; preserve valid legacy scopes and 2000 independent AND-model checks",
+        "falsifier": "Disable scope guard or remove necessary external dependency; reject physical lesions",
+        "rollback": "Revert src/cora/reticulum.py and rerun native owner tests",
+        "owner_refs": "src/cora/reticulum.py"
+      },
+      {
+        "id": "H3",
+        "outcome": "Aggregately bounded Git snapshot",
+        "priority": "P1_LOCAL",
+        "findings": [
+          "F05"
+        ],
+        "positive_metric": "8 blobs accepted under 300 KiB; 64 and 128 rejected before read; tracemalloc peak under 2 MiB; finite object limit",
+        "falsifier": "Physically disable aggregate check and show 64-blobs input bypasses limit",
+        "rollback": "Revert original Git snapshot owner changes",
+        "owner_refs": "src/cora/git_snapshot.py"
+      },
+      {
+        "id": "H4",
+        "outcome": "Finite required CI critical path",
+        "priority": "P1_LOCAL",
+        "findings": [
+          "F06",
+          "F07",
+          "F08",
+          "F17",
+          "F28",
+          "F31"
+        ],
+        "positive_metric": "Original Git required checks pass at exact candidate HEAD, budget and no bypass; time consumption reported",
+        "falsifier": "Disable DOCX or public-target replay and test rejects; cancelled job stays NOT_RUN",
+        "rollback": "Revert CI-only changes preserving original required oracles",
+        "owner_refs": ".github/workflows/ci-one-run-integrated.yml; tests/test_selection.py"
+      },
+      {
+        "id": "H5",
+        "outcome": "Readable, inventory-consistent documentation",
+        "priority": "P2_SUPPORTING",
+        "findings": [
+          "F13",
+          "F14",
+          "F15",
+          "F16",
+          "F18",
+          "F25",
+          "F29",
+          "F33"
+        ],
+        "positive_metric": "2 INTERNAL_ASSURANCE bindings distinguished from 6 assurance source files; no broken local links; novice usability separately external",
+        "falsifier": "Change counts or acceptance disclaimer; original documentation verifier detects alteration",
+        "rollback": "Revert documentation and verifier changes; preserve existing reader anchors",
+        "owner_refs": "docs/INDEX.md; tools/verify_documentation.py"
+      },
+      {
+        "id": "H6",
+        "outcome": "Target-native Gold consumer qualification",
+        "priority": "P1_TARGET",
+        "findings": [
+          "F10",
+          "F11",
+          "F12",
+          "F21",
+          "F22"
+        ],
+        "positive_metric": "Positive and negative target-owned tests on pinned real target SHA; consumer topology and independent effects observed",
+        "falsifier": "Remove native witness, forge outcome or skip consumer, and no product PASS is allowed",
+        "rollback": "Revert only opted-in target profile; target owns tests",
+        "owner_refs": "src/cora/native_gold.py"
+      },
+      {
+        "id": "H7",
+        "outcome": "Independent supply-chain and release authority",
+        "priority": "P0_EXTERNAL",
+        "findings": [
+          "F09",
+          "F20",
+          "F26",
+          "F34"
+        ],
+        "positive_metric": "Human review, issuer-bound provenance and explicit release approval read back independently",
+        "falsifier": "Forge signature/issuer/host policy and ensure rejection",
+        "rollback": "Human owner cancels release candidate and revokes compromised provenance",
+        "owner_refs": "docs/RELEASE.md"
+      },
+      {
+        "id": "H8",
+        "outcome": "Controlled comparative effectiveness benchmark",
+        "priority": "P2_EXPERIMENTAL",
+        "findings": [
+          "F19",
+          "F23",
+          "F24",
+          "F32"
+        ],
+        "positive_metric": "Matched tasks and oracles; compare strict AND and naive baselines for false PASS, quality, walltime and reuse cost",
+        "falsifier": "Reverse benchmark oracle or inject hidden bad fix; judge remains independent",
+        "rollback": "Revert benchmark only, preserve raw data and baseline",
+        "owner_refs": "docs/CONTINUOUS_DEVELOPMENT.md"
+      }
+    ],
+    "traced_findings": [
+      "F01",
+      "F02",
+      "F03",
+      "F04",
+      "F05",
+      "F06",
+      "F07",
+      "F08",
+      "F09",
+      "F10",
+      "F11",
+      "F12",
+      "F13",
+      "F14",
+      "F15",
+      "F16",
+      "F17",
+      "F18",
+      "F19",
+      "F20",
+      "F21",
+      "F22",
+      "F23",
+      "F24",
+      "F25",
+      "F26",
+      "F27",
+      "F28",
+      "F29",
+      "F30",
+      "F31",
+      "F32",
+      "F33",
+      "F34"
+    ],
+    "traced_golds": [
+      "GOLD01",
+      "GOLD02",
+      "GOLD03",
+      "GOLD04",
+      "GOLD05",
+      "GOLD06",
+      "GOLD07",
+      "GOLD08",
+      "GOLD09",
+      "GOLD10",
+      "GOLD11",
+      "GOLD12"
+    ],
+    "source_owners": {
+      "reticular_validation": "src/cora/reticulum.py",
+      "snapshot_budget": "src/cora/git_snapshot.py",
+      "ci_critical_path": ".github/workflows/ci-one-run-integrated.yml",
+      "documentation": "docs/INDEX.md",
+      "documentation_oracle": "tools/verify_documentation.py",
+      "test_reticular": "tests/test_reticular_convergence.py",
+      "test_git_snapshot": "tests/test_git_object_batching.py",
+      "test_contract": "tests/test_continuous_convergence_contract.py"
+    },
+    "metrics": {
+      "source_model_equivalence": "2000/2000 finite valid cases against independently specified strict AND; not product PASS",
+      "scope_validation": "zero unknown typed scopes accepted; legacy vocabulary preserved",
+      "required_completeness": "100% explicitly necessary nodes reachable, optional partial cuts retained",
+      "git_snapshot": "8 real Git blobs accepted under 300 KiB; 64/128 refused before read and under 2 MiB traced memory; object-count bound",
+      "physical_source_mutation": "two real guard lesions killed, zero survivors in finite campaign",
+      "documentation": "two contract-path bindings versus six source-assurance files clearly distinguished; counterexamples rejected",
+      "ci": "no cancelled/failed mandatory GitHub check at original PR SHA; no skipped required oracle",
+      "target": "original target native positive/negative and actual consumers at target SHA",
+      "external": "protected branch, independent reviewer, issuer-bound provenance and explicit release gate"
+    },
+    "checklists": {
+      "before": [
+        "A0 observable outcomes plus negative oracle",
+        "Pin real SOURCE and TARGET BASE/HEAD",
+        "Inspect AGENTS.md, history, owners and consumers",
+        "Choose smallest reversible slice with lasting semantic names"
+      ],
+      "red": [
+        "Preregister independent expected failure",
+        "Run target-native negative test and preserve failure exit",
+        "Keep all mandatory external obligations explicit"
+      ],
+      "green": [
+        "Change only original owners",
+        "Run original regression and physical mutant killer",
+        "Read back Git blob/tree/commit and original CI results"
+      ],
+      "reconcile": [
+        "Invalidate impacted witnesses when SHA changes",
+        "Rederive complete original AND cut without fixed number of PRs",
+        "Log survivors and distinguish global blockage from next safe local step",
+        "Rollback scope remains explicit"
+      ]
+    },
+    "external_leaves": [
+      "L_BEGINNER_ACCEPTANCE",
+      "L_PROTECTED_MAIN",
+      "L_INDEPENDENT_REVIEW",
+      "L_TRUSTED_RELEASE"
+    ],
+    "unknown_runtime_leaves": [
+      "L_GOLD_TARGET_TESTS",
+      "L_REAL_CONSUMERS",
+      "L_OBSERVABLE_PRODUCT_OUTCOME"
+    ],
+    "known_audit_correction": "F13 is an ambiguity between 2 INTERNAL_ASSURANCE bindings and 6 atlas assurance files, not incorrect counts.",
+    "nonpromotion": "Model, local tests, source digest, and GitHub CI are not human approval, runtime proof or signed release",
+    "roadmap": "NO_NEW_ROADMAP: reuse src/cora/continuous.py and target canonical roadmap",
+    "rollback": "Revert semantic commits on the unmerged PR branch; no merge or deployment authorized"
+  },
+    "enforced_method_extension": {
+    "schema": "cora-enforced-host-gate-extension/1",
+    "status": "SOURCE_GATE_CANDIDATE_NOT_HOST_ENFORCEMENT",
+    "authority": "NONE",
+    "abstract_dod": "A configured CORA Host must apply relevant method and evidence controls to every authorized development action, reject missing proof and never self-certify merge or release.",
+    "global_engineering_dod": "G_CORA_ENFORCED = G_SOURCE_ENFORCEMENT AND I_RUNTIME_INTEGRATION AND I_EXTERNAL_AUTHORITY; one unresolved necessary leaf blocks acceptance",
+    "nodes": [
+      {
+        "id": "L_METHOD_OPT_IN",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "src/cora/guard.py",
+        "success_metric": "Explicit --require-method-plan installation, legacy path unchanged",
+        "negative_oracle": "Withhold L_METHOD_OPT_IN and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_SOURCE_IDENTITY",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "src/cora/guard_runtime.py",
+        "success_metric": "Read original Git BASE and candidate HEAD, refuse dirty working tree",
+        "negative_oracle": "Withhold L_SOURCE_IDENTITY and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_A0_OBSERVABLE",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "src/cora/guard_runtime.py",
+        "success_metric": "Commit closed actors, goal, behavior, positive and negative oracle descriptions and rollback",
+        "negative_oracle": "Withhold L_A0_OBSERVABLE and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_DIFF_BINDING",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "src/cora/guard_runtime.py",
+        "success_metric": "Plan changed_paths matches actual Git diff excluding plan file",
+        "negative_oracle": "Withhold L_DIFF_BINDING and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_NEGATIVE_ORACLE",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "src/cora/guard_runtime.py",
+        "success_metric": "Empty, missing or forged negative oracle rejected",
+        "negative_oracle": "Withhold L_NEGATIVE_ORACLE and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_NO_SELF_APPROVAL",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "src/cora/guard_runtime.py",
+        "success_metric": "Reject anything other than PROPOSED_UNVERIFIED and authorization NONE",
+        "negative_oracle": "Withhold L_NO_SELF_APPROVAL and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_SOURCE_MUTATION",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "tests/test_change_transform_and_guard.py",
+        "success_metric": "Physical guard bypass must be detected by independent failure oracle",
+        "negative_oracle": "Withhold L_SOURCE_MUTATION and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_LEGACY_COMPATIBILITY",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "tests/test_change_transform_and_guard.py",
+        "success_metric": "Original guard-install, guard-check and product regression tests remain green",
+        "negative_oracle": "Withhold L_LEGACY_COMPATIBILITY and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_SOURCE_ROLLBACK",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "owner": "docs/AGENT_ADOPTION.md",
+        "success_metric": "Revert bounded commits and revalidate baseline, no hidden destructive effect",
+        "negative_oracle": "Withhold L_SOURCE_ROLLBACK and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_ACTUAL_TARGET_TESTS",
+        "scope": "TARGET_RUNTIME",
+        "depends_on": [],
+        "owner": "EXTERNAL_TARGET_OWNER",
+        "success_metric": "Approved target runner logs native positive and negative oracles on exact Git",
+        "negative_oracle": "Withhold L_ACTUAL_TARGET_TESTS and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_HOST_PREWRITE_DISPATCH",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner": "EXTERNAL_TARGET_OWNER",
+        "success_metric": "Host independently confirms method invocation before agent writes",
+        "negative_oracle": "Withhold L_HOST_PREWRITE_DISPATCH and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_REQUIRED_CI_STATUS",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner": "EXTERNAL_TARGET_OWNER",
+        "success_metric": "GitHub administrator requires exact guard job status before merge",
+        "negative_oracle": "Withhold L_REQUIRED_CI_STATUS and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_PROTECTED_POLICY_BASE",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner": "EXTERNAL_TARGET_OWNER",
+        "success_metric": "Host protects verifier and policy from same-PR self-suppression",
+        "negative_oracle": "Withhold L_PROTECTED_POLICY_BASE and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_INDEPENDENT_REVIEW",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner": "EXTERNAL_TARGET_OWNER",
+        "success_metric": "Independent qualified reviewer signs off after observing failures and limitations",
+        "negative_oracle": "Withhold L_INDEPENDENT_REVIEW and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "L_OWNER_ACCEPTANCE",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "owner": "EXTERNAL_TARGET_OWNER",
+        "success_metric": "Human owner accepts outcome, separate from any release authority",
+        "negative_oracle": "Withhold L_OWNER_ACCEPTANCE and verify global non-compensatory AND never becomes PASS",
+        "rollback": "Revert candidate commits and reassess on original Git HEAD; external approval never delegated"
+      },
+      {
+        "id": "I_INTENT_CONTRACT",
+        "scope": "SOURCE",
+        "depends_on": [
+          "L_METHOD_OPT_IN",
+          "L_SOURCE_IDENTITY",
+          "L_A0_OBSERVABLE",
+          "L_DIFF_BINDING",
+          "L_NEGATIVE_ORACLE"
+        ]
+      },
+      {
+        "id": "I_SOURCE_ENFORCEMENT",
+        "scope": "SOURCE",
+        "depends_on": [
+          "L_NO_SELF_APPROVAL",
+          "L_SOURCE_MUTATION",
+          "L_LEGACY_COMPATIBILITY",
+          "L_SOURCE_ROLLBACK"
+        ]
+      },
+      {
+        "id": "G_SOURCE_ENFORCEMENT",
+        "scope": "SOURCE",
+        "depends_on": [
+          "I_INTENT_CONTRACT",
+          "I_SOURCE_ENFORCEMENT"
+        ]
+      },
+      {
+        "id": "I_RUNTIME_INTEGRATION",
+        "scope": "TARGET_RUNTIME",
+        "depends_on": [
+          "L_ACTUAL_TARGET_TESTS",
+          "L_HOST_PREWRITE_DISPATCH"
+        ]
+      },
+      {
+        "id": "I_EXTERNAL_AUTHORITY",
+        "scope": "EXTERNAL",
+        "depends_on": [
+          "L_REQUIRED_CI_STATUS",
+          "L_PROTECTED_POLICY_BASE",
+          "L_INDEPENDENT_REVIEW",
+          "L_OWNER_ACCEPTANCE"
+        ]
+      },
+      {
+        "id": "G_CORA_ENFORCED",
+        "scope": "EXTERNAL",
+        "depends_on": [
+          "G_SOURCE_ENFORCEMENT",
+          "I_RUNTIME_INTEGRATION",
+          "I_EXTERNAL_AUTHORITY"
+        ]
+      }
+    ],
+    "source_leaf_ids": [
+      "L_METHOD_OPT_IN",
+      "L_SOURCE_IDENTITY",
+      "L_A0_OBSERVABLE",
+      "L_DIFF_BINDING",
+      "L_NEGATIVE_ORACLE",
+      "L_NO_SELF_APPROVAL",
+      "L_SOURCE_MUTATION",
+      "L_LEGACY_COMPATIBILITY",
+      "L_SOURCE_ROLLBACK"
+    ],
+    "runtime_leaf_ids": [
+      "L_ACTUAL_TARGET_TESTS",
+      "L_HOST_PREWRITE_DISPATCH"
+    ],
+    "external_leaf_ids": [
+      "L_REQUIRED_CI_STATUS",
+      "L_PROTECTED_POLICY_BASE",
+      "L_INDEPENDENT_REVIEW",
+      "L_OWNER_ACCEPTANCE"
+    ],
+    "intermediate_dod": [
+      "I_INTENT_CONTRACT",
+      "I_SOURCE_ENFORCEMENT",
+      "G_SOURCE_ENFORCEMENT",
+      "I_RUNTIME_INTEGRATION",
+      "I_EXTERNAL_AUTHORITY",
+      "G_CORA_ENFORCED"
+    ],
+    "existing_owners": {
+      "graph": "src/cora/reticulum.py",
+      "guard_installer": "src/cora/guard.py",
+      "gate": "src/cora/guard_runtime.py",
+      "cli": "src/cora/cli.py",
+      "roadmap": "src/cora/continuous.py",
+      "method": "docs/AGENT_ADOPTION.md"
+    },
+    "checklists": {
+      "design": [
+        "Pin target BASE and HEAD, permissions and owner",
+        "Inspect target AGENTS.md, users and consumer graph",
+        "Derive A0, negative oracle and smallest reversible slice",
+        "Design semantically stable names and existing-owner reuse"
+      ],
+      "implement": [
+        "Opt in to required source plan on approved target",
+        "Commit closed exact-diff A0/DoD plan without PASS",
+        "Run original Git guard and real target tests in authorized runner",
+        "Falsify missing plan, stale SHA, forged approval and physical bypass"
+      ],
+      "reconcile": [
+        "Read back Git blob/tree/commit and PR SHA",
+        "Invalidate changed evidence with original reticulum",
+        "Preserve unresolved runtime and external leaves",
+        "Replan after survivors without fixed PR count"
+      ],
+      "accept": [
+        "Host administrator must enforce required CI check and protected policy",
+        "Separate Host pre-write interceptor must be observed for before-write claim",
+        "Independent reviewer and owner must approve",
+        "No implicit merge, deployment or release"
+      ]
+    },
+    "success_metrics": {
+      "source": "Native positive and negative Git fixture tests pass, physical source mutant detected",
+      "host_required_check": "BLOCKED_EXTERNAL until real protected required CI status observed",
+      "host_prewrite": "BLOCKED_EXTERNAL until configured Host independently proves before-write hook",
+      "target_native": "NOT_RUN until approved runner executes target tests",
+      "authority": "0 source claims promoted to human acceptance"
+    },
+    "nonpromotion": "Git-committed plan is UNVERIFIED_SOURCE_CLAIM: it does not demonstrate actual Host interception, native tests, human review, or required checks.",
+    "roadmap": "NO_NEW_ROADMAP: reuse src/cora/continuous.py and target canonical roadmap",
+    "rollback": "Revert semantic PR105 commits; revalidate original guard and all targeted source oracles; no authorization to merge or deploy"
   }
 }

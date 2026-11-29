@@ -79,4 +79,187 @@ class ConvergenceOwnerTests(unittest.TestCase):
                                  'docs':'NOT_INVALIDATED_REQUIRES_REVALIDATION',
                                  'human':'BLOCKED_EXTERNAL'})
 
+
+
+class GovernedHardeningDoDTests(unittest.TestCase):
+    """H1-H8: finite source contract, never independent target acceptance."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.contract=json.loads(OWNER.read_text())['main_hardening_extension']
+
+    def validate(self, contract):
+        if contract['schema']!='cora-main-hardened-reticulum/1' or contract['authority']!='NONE':
+            raise ValueError('source-only contract authority')
+        nodes=contract['nodes']
+        order=ordered_cut(nodes,'G_GOVERNED_PRODUCT',require_all_nodes=True)
+        by={n['id']:n for n in nodes}
+        if len(order)!=28 or len([n for n in nodes if not n['depends_on']])!=19:
+            raise ValueError('DoD cardinality incomplete')
+        if by['G_GOVERNED_PRODUCT']['depends_on']!=[
+            'G_SOURCE_ASSURANCE','G_TARGET_BEHAVIOR','G_HOST_AUTHORITY']:
+            raise ValueError('noncompensatory global AND altered')
+        if any(by[n]['scope']!='EXTERNAL' for n in contract['external_leaves']):
+            raise ValueError('external oracle relabeled')
+        if set(by[n]['scope'] for n in ordered_cut(nodes,'G_SOURCE_ASSURANCE')) & {'EXTERNAL'}:
+            raise ValueError('source proof erroneously depends on human approval')
+        if any(by[n]['scope']!='TARGET_RUNTIME' for n in contract['unknown_runtime_leaves']):
+            raise ValueError('target-owned oracle promotion')
+        if set(contract['traced_findings'])!={f'F{i:02d}' for i in range(1,35)}:
+            raise ValueError('finding absorption incomplete')
+        if set(contract['traced_golds'])!={f'GOLD{i:02d}' for i in range(1,13)}:
+            raise ValueError('gold reticular mapping incomplete')
+        actions=contract['actions']
+        if set(a['id'] for a in actions)!={f'H{i}' for i in range(1,9)} or len(actions)!=8:
+            raise ValueError('original owner actions not covered')
+        if sorted(f for a in actions for f in a['findings'])!=sorted(contract['traced_findings']):
+            raise ValueError('finding references not bijective')
+        action_index={a['id']:a for a in actions}
+        if not all(n.get('owner_action') in action_index and
+                   n.get('positive_metric_ref')==n['owner_action']+'.positive_metric' and
+                   n.get('negative_oracle_ref')==n['owner_action']+'.falsifier' and
+                   n.get('rollback_ref')==n['owner_action']+'.rollback' and
+                   all(action_index[n['owner_action']].get(k) for k in
+                       ('positive_metric','falsifier','rollback'))
+                   for n in nodes if not n['depends_on']):
+            raise ValueError('local metric, oracle or rollback missing')
+        if len(contract['checklists'])!=4 or len(contract['metrics'])<8:
+            raise ValueError('DoD checklist and measurable contract missing')
+        if 'NO_NEW_ROADMAP' not in contract['roadmap'] or 'src/cora/reticulum.py'!=contract['source_owners']['reticular_validation']:
+            raise ValueError('second kernel/roadmap introduced')
+        if 'SOURCE_CONTRACT' not in contract['installation_claim']:
+            raise ValueError('self-approved product claim')
+        return order
+
+    def test_machine_derivation_complete_and_reusable(self):
+        contract=self.contract
+        self.assertEqual(len(self.validate(contract)),28)
+        source=ordered_cut(contract['nodes'],'G_SOURCE_ASSURANCE')
+        self.assertEqual(set(contract['external_leaves']) & set(source),set())
+        self.assertEqual(len(contract['intermediate_dod']),8)
+        all_leaves={n['id'] for n in contract['nodes'] if not n['depends_on']}
+        hypothetical={n:MODEL for n in all_leaves if n not in contract['external_leaves']}
+        model=assess_cut(contract['nodes'],'G_GOVERNED_PRODUCT',hypothetical,
+                         require_all_nodes=True)
+        self.assertIn(model['status'],(EXTERNAL,'BLOCKED_UNOBSERVED'))
+        self.assertIn('L_INDEPENDENT_REVIEW',model['blocked_leaves'])
+        self.assertEqual(model['authorization'],'NONE')
+        self.assertEqual(model['states']['L_INDEPENDENT_REVIEW'],EXTERNAL)
+        self.assertEqual(assess_cut(contract['nodes'],'G_SOURCE_ASSURANCE',
+                                    {k:MODEL for k in all_leaves if k in source})['status'],MODEL)
+        hypothetical['L_TYPED_SCOPE']=REFUTED
+        self.assertEqual(assess_cut(contract['nodes'],'G_GOVERNED_PRODUCT',hypothetical,
+                                    require_all_nodes=True)['status'],REFUTED)
+
+    def test_physical_contract_mutations_cannot_self_certify(self):
+        cases=(
+            ('remove-source-dependency',lambda x:x['nodes'][0]['depends_on'].remove('G_SOURCE_ASSURANCE')),
+            ('orphan-human-acceptance',lambda x: next(n for n in x['nodes'] if n['id']=='G_HOST_AUTHORITY')['depends_on'].remove('L_BEGINNER_ACCEPTANCE')),
+            ('scope-typo',lambda x:next(n for n in x['nodes'] if n['id']=='L_INDEPENDENT_REVIEW').update(scope='EXTERANL')),
+            ('external-relabeled-source',lambda x:next(n for n in x['nodes'] if n['id']=='L_PROTECTED_MAIN').update(scope='SOURCE')),
+            ('runtime-relabeled',lambda x:next(n for n in x['nodes'] if n['id']=='L_GOLD_TARGET_TESTS').update(scope='SOURCE')),
+            ('false-authority',lambda x:x.update(authority='SELF_APPROVED')),
+            ('missing-finding',lambda x:x['traced_findings'].pop()),
+            ('missing-gold',lambda x:x['traced_golds'].pop()),
+            ('duplicate-ownership',lambda x:x['actions'][0]['findings'].append(x['actions'][1]['findings'][0])),
+            ('missing-negative-oracle',lambda x:next(n for n in x['nodes'] if n['id']=='L_AGGREGATE_SNAPSHOT_MEMORY').pop('negative_oracle_ref')),
+            ('missing-rollback',lambda x:next(n for n in x['nodes'] if n['id']=='L_TYPED_SCOPE').pop('rollback_ref')),
+            ('new-parallel-roadmap',lambda x:x.update(roadmap='NEW_PARALLEL_ROADMAP')),
+            ('self-accepted',lambda x:x.update(installation_claim='PRODUCT_ACCEPTED')),
+        )
+        for title,change in cases:
+            with self.subTest(title=title):
+                mutated=copy.deepcopy(self.contract)
+                change(mutated)
+                with self.assertRaises((ValueError,KeyError)):
+                    self.validate(mutated)
+        self.assertEqual(len(cases),13)
+
+
+
+class EnforcedMethodDoDTests(unittest.TestCase):
+    """Mechanical source cut does not impersonate target runtime or human authority."""
+    @classmethod
+    def setUpClass(cls):
+        cls.extension=json.loads(OWNER.read_text())['enforced_method_extension']
+
+    def validate(self, contract):
+        if (contract.get('schema')!='cora-enforced-host-gate-extension/1' or
+            contract.get('status')!='SOURCE_GATE_CANDIDATE_NOT_HOST_ENFORCEMENT' or
+            contract.get('authority')!='NONE' or
+            'UNVERIFIED_SOURCE_CLAIM' not in contract.get('nonpromotion','') or
+            'NO_NEW_ROADMAP' not in contract.get('roadmap','')):
+            raise ValueError('untrusted contract promoted')
+        nodes=contract['nodes']
+        ordered=ordered_cut(nodes,'G_CORA_ENFORCED',require_all_nodes=True)
+        by={n['id']:n for n in nodes}
+        if len(ordered)!=21 or len(by)!=21:
+            raise ValueError('missing AND-DoD nodes')
+        if (by['G_CORA_ENFORCED']['depends_on']!=[
+            'G_SOURCE_ENFORCEMENT','I_RUNTIME_INTEGRATION','I_EXTERNAL_AUTHORITY'] or
+            by['G_SOURCE_ENFORCEMENT']['depends_on']!=['I_INTENT_CONTRACT','I_SOURCE_ENFORCEMENT']):
+            raise ValueError('broken global AND')
+        if not (len(contract['source_leaf_ids'])==9 and len(contract['runtime_leaf_ids'])==2
+                and len(contract['external_leaf_ids'])==4 and len(contract['intermediate_dod'])==6):
+            raise ValueError('missing local obligation')
+        leaves={n['id'] for n in nodes if not n['depends_on']}
+        if leaves!=set(contract['source_leaf_ids']+contract['runtime_leaf_ids']+contract['external_leaf_ids']):
+            raise ValueError('untraced DoD leaf')
+        if any(by[i]['scope']!='SOURCE' for i in contract['source_leaf_ids']):
+            raise ValueError('wrong source scope')
+        if any(by[i]['scope']!='EXTERNAL' for i in contract['external_leaf_ids']+['L_HOST_PREWRITE_DISPATCH']):
+            raise ValueError('host authority promoted')
+        if by['L_ACTUAL_TARGET_TESTS']['scope']!='TARGET_RUNTIME':
+            raise ValueError('native target proof promoted')
+        if any(not all(n.get(k) for k in ('owner','success_metric','negative_oracle','rollback'))
+               for n in nodes if not n['depends_on']):
+            raise ValueError('unfalsifiable local leaf')
+        owners=contract['existing_owners']
+        if (owners['graph']!='src/cora/reticulum.py' or
+            owners['guard_installer']!='src/cora/guard.py' or
+            owners['gate']!='src/cora/guard_runtime.py' or
+            owners['roadmap']!='src/cora/continuous.py' or len(contract['checklists'])!=4):
+            raise ValueError('competing kernel or incomplete checklist')
+        return ordered
+
+    def test_source_cut_does_not_authorize_external_integration(self):
+        x=self.extension
+        self.assertEqual(len(self.validate(x)),21)
+        source=set(ordered_cut(x['nodes'],'G_SOURCE_ENFORCEMENT'))
+        self.assertFalse(source & set(x['external_leaf_ids']+x['runtime_leaf_ids']))
+        model={i:MODEL for i in x['source_leaf_ids']+x['runtime_leaf_ids']}
+        result=assess_cut(x['nodes'],'G_CORA_ENFORCED',model,require_all_nodes=True)
+        self.assertEqual(result['status'],EXTERNAL)
+        self.assertEqual(result['authorization'],'NONE')
+        self.assertIn('L_REQUIRED_CI_STATUS',result['blocked_leaves'])
+        self.assertIn('L_HOST_PREWRITE_DISPATCH',result['blocked_leaves'])
+        model['L_DIFF_BINDING']=REFUTED
+        self.assertEqual(assess_cut(x['nodes'],'G_CORA_ENFORCED',model,
+                                    require_all_nodes=True)['status'],REFUTED)
+
+    def test_finite_contract_mutations_are_detected(self):
+        lesions=(
+          lambda x:x['nodes'][-1]['depends_on'].remove('I_EXTERNAL_AUTHORITY'),
+          lambda x:x['nodes'][-1]['depends_on'].remove('I_RUNTIME_INTEGRATION'),
+          lambda x:x.update(authority='SELF_APPROVED'),
+          lambda x:next(n for n in x['nodes'] if n['id']=='L_REQUIRED_CI_STATUS').update(scope='EXTERANL'),
+          lambda x:next(n for n in x['nodes'] if n['id']=='L_HOST_PREWRITE_DISPATCH').update(scope='SOURCE'),
+          lambda x:x['source_leaf_ids'].remove('L_DIFF_BINDING'),
+          lambda x:next(n for n in x['nodes'] if n['id']=='L_NEGATIVE_ORACLE').pop('negative_oracle'),
+          lambda x:next(n for n in x['nodes'] if n['id']=='L_METHOD_OPT_IN').pop('rollback'),
+          lambda x:x['existing_owners'].update(graph='src/cora/another_graph.py'),
+          lambda x:x.update(status='PRODUCT_ACCEPTED'),
+          lambda x:x.update(nonpromotion='PASS'),
+          lambda x:x['nodes'][-2]['depends_on'].remove('L_INDEPENDENT_REVIEW'),
+        )
+        self.validate(self.extension)
+        for i,lesion in enumerate(lesions):
+            with self.subTest(mutation=i):
+                changed=copy.deepcopy(self.extension)
+                lesion(changed)
+                with self.assertRaises((ValueError,KeyError)):
+                    self.validate(changed)
+        self.assertEqual(len(lesions),12)
+
+
 if __name__=='__main__':unittest.main()

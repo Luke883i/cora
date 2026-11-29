@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 import json
+import os
 import sys
 import subprocess
 from pathlib import Path
@@ -697,7 +698,11 @@ def main(argv: list[str] | None = None) -> int:
                                        approval=args.approve,test_command=shlex.split(args.test_command))
             code = 0
         elif args.cmd == 'guard-install':
-            result = install_guard(args.repo,args.product)
+            method_opt_in = os.environ.get('CORA_REQUIRE_METHOD_PLAN')
+            if method_opt_in not in (None, 'SOURCE_PLAN_REQUIRED'):
+                raise ValueError('invalid explicit method plan opt-in')
+            result = install_guard(args.repo,args.product,
+                                   require_method_plan=method_opt_in == 'SOURCE_PLAN_REQUIRED')
             code = 0
         elif args.cmd == 'guard-check':
             result = verify_local_guard(args.repo,args.base)

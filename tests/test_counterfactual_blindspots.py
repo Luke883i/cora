@@ -226,6 +226,32 @@ class P3NativeCounterfactualTests(unittest.TestCase):
 
 
 
+    def test_legacy_model_scope_preserves_external_review_boundary(self):
+        # MODEL is a historically valid *scope* for finite observations,
+        # distinct from the MODEL_ELIGIBLE_UNATTESTED result status. A new
+        # scope allowlist must not break the original P3 native counterfactual.
+        from cora.reticulum import ordered_cut, assess_cut, MODEL, EXTERNAL
+        nodes = [
+            {'id': 'GOAL', 'scope': 'EXTERNAL',
+             'depends_on': ['FINITE_OBSERVATION', 'INDEPENDENT_REVIEW']},
+            {'id': 'FINITE_OBSERVATION', 'scope': 'MODEL', 'depends_on': []},
+            {'id': 'INDEPENDENT_REVIEW', 'scope': 'EXTERNAL', 'depends_on': []},
+        ]
+        observed = assess_cut(nodes, 'GOAL', {
+            'FINITE_OBSERVATION': MODEL,
+            'INDEPENDENT_REVIEW': MODEL,
+        }, require_all_nodes=True)
+        self.assertEqual(observed['states']['FINITE_OBSERVATION'], MODEL)
+        self.assertEqual(observed['states']['INDEPENDENT_REVIEW'], EXTERNAL)
+        self.assertEqual(observed['status'], EXTERNAL)
+        self.assertEqual(observed['authorization'], 'NONE')
+        for invalid_scope in ('EXTERANL', 'MODLE', 'PASS_SCOPED'):
+            with self.subTest(scope=invalid_scope):
+                corrupted = [dict(node) for node in nodes]
+                corrupted[1]['scope'] = invalid_scope
+                with self.assertRaisesRegex(ValueError, 'unknown reticular scope'):
+                    ordered_cut(corrupted, 'GOAL', require_all_nodes=True)
+
     def test_global_and_intermediate_dods_never_self_promote(self):
         a = self.run_revision(self.repo, self.base)
         b = self.run_revision(self.repo, self.head)

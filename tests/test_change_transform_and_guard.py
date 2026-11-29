@@ -220,6 +220,132 @@ class LocalGuardFixtures(unittest.TestCase):
             with self.assertRaises(ValueError):install_guard(x,['a=apps=apps','b=apps/b=b'])
 
 
+
+class EnforcedMethodGuardFixtures(unittest.TestCase):
+    """Host-side source gate: physical original-Git fixtures, never Host approval."""
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.repo=Path(self.temp.name)
+        g(self.repo,'init','-q')
+        g(self.repo,'config','user.name','Independent Fixture')
+        g(self.repo,'config','user.email','fixture@invalid.example')
+        (self.repo/'src').mkdir()
+        (self.repo/'src/main.py').write_text('VALUE=1\n')
+        g(self.repo,'add','.')
+        g(self.repo,'commit','-qm','initial source')
+        install_guard(self.repo,['app=src=src'],require_method_plan=True)
+        g(self.repo,'add','.')
+        g(self.repo,'commit','-qm','install governed source gate')
+        self.base=g(self.repo,'rev-parse','HEAD')
+
+    def plan(self, **changes):
+        data={'schema':'cora-agent-method-plan/1','base_commit':self.base,
+              'goal':'Correctly update the observable application value',
+              'actors':['developer','user'],
+              'observable_behavior':'Application returns the updated deterministic value',
+              'negative_oracle':'Regression test detects the old wrong value',
+              'target_native_oracle':'Run original target native tests on approved runner',
+              'rollback':'Revert the bounded source change and its plan',
+              'changed_paths':['src/main.py'],
+              'evidence_state':'PROPOSED_UNVERIFIED','authorization':'NONE'}
+        data.update(changes)
+        return data
+
+    def change(self, plan=None, *, invalid_json=False):
+        (self.repo/'src/main.py').write_text('VALUE=2\n')
+        if invalid_json:
+            (self.repo/'cora.agent-plan.json').write_text('not-json {')
+        elif plan is not None:
+            (self.repo/'cora.agent-plan.json').write_text(json.dumps(plan,sort_keys=True)+'\n')
+        g(self.repo,'add','.')
+        g(self.repo,'commit','-qm','candidate source and method plan')
+        return verify(self.repo,self.base)
+
+    def test_required_method_gate_accepts_only_a_source_plan(self):
+        report=self.change(self.plan())
+        self.assertEqual(report['status'],'PASS_SCOPED',report['violations'])
+        self.assertEqual(report['method_evidence'],'COMMITTED_PLAN_UNVERIFIED')
+        self.assertEqual(report['authorization'],'NONE')
+        host=subprocess.run(['python',str(self.repo/'.cora/verify.py'),
+                             '--repo',str(self.repo),'--base',self.base],capture_output=True)
+        self.assertEqual(host.returncode,0,host.stderr)
+
+    def test_missing_and_forged_method_plans_fail_closed(self):
+        cases=(
+            ('absent',None,False,'method_plan_missing'),
+            ('stale-base',self.plan(base_commit='f'*40),False,'method_plan_stale_base'),
+            ('wrong-diff',self.plan(changed_paths=['not-changed.py']),False,'method_plan_diff_mismatch'),
+            ('fake-pass',self.plan(authorization='MERGE',evidence_state='PASS_SCOPED'),False,'method_authority_forbidden'),
+            ('missing-negative',self.plan(negative_oracle=''),False,'method_plan_invalid'),
+            ('missing-actor',self.plan(actors=[]),False,'method_plan_invalid'),
+            ('unknown-authority',dict(self.plan(),approved_by='agent'),False,'method_plan_invalid'),
+            ('malformed-json',None,True,'method_plan_invalid'),
+        )
+        self.assertEqual(len(cases),8)
+        for label,plan,invalid_json,expected in cases:
+            with self.subTest(case=label):
+                g(self.repo,'reset','--hard',self.base)
+                (self.repo/'cora.agent-plan.json').unlink(missing_ok=True)
+                report=self.change(plan,invalid_json=invalid_json)
+                self.assertEqual(report['status'],'BLOCKED')
+                self.assertIn(expected,{v['kind'] for v in report['violations']})
+                self.assertEqual(report['method_evidence'],'BLOCKED_MISSING_OR_INVALID_PLAN')
+                self.assertEqual(report['authorization'],'NONE')
+
+    def test_physical_guard_bypass_is_killed_by_independent_oracle(self):
+        import importlib.util
+        baseline=self.change(None)
+        self.assertEqual(baseline['status'],'BLOCKED')
+        source=Path(__file__).resolve().parents[1]/'src/cora/guard_runtime.py'
+        text=source.read_text()
+        anchor="if doc.get('method_gate') == METHOD_GATE:"
+        self.assertEqual(text.count(anchor),1)
+        mutant=self.repo.parent/'mutated_guard_runtime.py'
+        mutant.write_text(text.replace(anchor,'if False:',1))
+        spec=importlib.util.spec_from_file_location('mutated_guard',mutant)
+        module=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        altered=module.verify(self.repo,self.base)
+        self.assertEqual(altered['status'],'PASS_SCOPED','physical guard mutant must actually bypass')
+        self.assertNotEqual(altered['status'],baseline['status'])
+
+    def test_host_policy_self_downgrade_and_legacy_compatibility(self):
+        from cora.guard_runtime import METHOD_GATE
+        self.assertEqual(METHOD_GATE,'COMMITTED_SOURCE_PLAN_REQUIRED')
+        self.change(self.plan())
+        policy=self.repo/'.cora/policy.json'
+        doc=json.loads(policy.read_text())
+        doc['method_gate']='NOT_CONFIGURED'
+        policy.write_text(json.dumps(doc))
+        g(self.repo,'add','.')
+        g(self.repo,'commit','-qm','attempt policy downgrade')
+        with self.assertRaisesRegex(ValueError,'invalid required agent method gate'):
+            verify(self.repo,self.base)
+
+
+
+    def test_cli_host_opt_in_does_not_change_original_help_contract(self):
+        import os
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as folder:
+            repo=Path(folder)
+            g(repo,'init','-q')
+            g(repo,'config','user.name','Fixture')
+            g(repo,'config','user.email','fixture@invalid.example')
+            (repo/'src').mkdir()
+            (repo/'src/app.py').write_text('VALUE=1\n')
+            g(repo,'add','.')
+            g(repo,'commit','-qm','base')
+            with patch.dict(os.environ, {'CORA_REQUIRE_METHOD_PLAN':'SOURCE_PLAN_REQUIRED'}):
+                self.assertEqual(main(['guard-install',str(repo),'--product','app=src=src']),0)
+            self.assertEqual(json.loads((repo/'.cora/policy.json').read_text())['method_gate'],
+                             'COMMITTED_SOURCE_PLAN_REQUIRED')
+        with patch.dict(os.environ, {'CORA_REQUIRE_METHOD_PLAN':'untrusted'},clear=False):
+            with self.assertRaises(ValueError):
+                install_guard(self.repo,['app=src=src'],require_method_plan='untrusted')
+
+
 class StressRules(unittest.TestCase):
     def test_oracle_edge_states(self):
         for n in range(1<<16):

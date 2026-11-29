@@ -681,21 +681,90 @@ class EngineeringKnowledgeClosureTests(unittest.TestCase):
             index = changed["engine_source_universe"]
             self.assertEqual(index["source_oid_identity"], "REFUTED")
             self.assertEqual(index["source_byte_identity"], "REFUTED")
-            self.assertEqual(index["changed_blobs"], baseline["changed_blobs"] + 1)
+            # Count *distinct paths* changed since the historical BASE, not
+            # physical mutations made since the intermediate HEAD. A source
+            # module already different at HEAD remains one CHANGED_BLOB after
+            # a further physical mutation; the fresh committed OID is the
+            # independent witness that the second mutation really happened.
+            target = "src/cora/reticulum.py"
+            before = next(row for row in baseline["rows"] if row["path"] == target)
+            after = next(row for row in index["rows"] if row["path"] == target)
+            self.assertIsNotNone(before["before_oid"])
+            self.assertIsNotNone(before["after_oid"])
+            self.assertEqual(after["before_oid"], before["before_oid"])
+            self.assertNotEqual(after["after_oid"], before["after_oid"])
+            self.assertEqual(after["after_oid"],
+                             git(clone, "rev-parse", "HEAD:" + target))
+            self.assertEqual(after["difference"], "CHANGED_BLOB")
+            prior_changed = target in baseline["content_byte_different_paths"]
+            self.assertEqual(index["changed_blobs"],
+                             baseline["changed_blobs"] + int(not prior_changed))
             self.assertEqual(index["identical_blobs"] + index["changed_blobs"]
                              + index["added_blobs"], index["denominator"])
             self.assertEqual(index["content_readback_paths"],
                              index["denominator"] - index["added_blobs"])
             self.assertEqual(index["content_byte_equal_paths"],
-                             index["denominator"] - len(changed_paths) - 1)
+                             baseline["content_byte_equal_paths"] - int(not prior_changed))
             self.assertEqual(index["content_byte_different_paths"],
-                             sorted((set(changed_paths) - {"src/cora/foreign_pilot.py", "src/cora/process_bounds.py"})
-                                    | {"src/cora/reticulum.py"}))
+                             sorted(set(baseline["content_byte_different_paths"]) | {target}))
             self.assertEqual(index["exact_content_parity"],
                              "REFUTED_SOURCE_CONTENT_PARITY")
             self.assertEqual(index["full_runtime_behavior_equivalence"],
                              "NOT_ATTESTED")
             self.assertTrue(ekc.verify_report(clone, changed))
+
+    def test_repeated_physical_mutations_preserve_distinct_path_denominator(self):
+        # Original Git object OIDs prove new mutations even when a path is
+        # already changed relative to BASE. The previous CI oracle used
+        # changed_blobs+1 unconditionally and failed on PR105's reticulum edit.
+        with tempfile.TemporaryDirectory(prefix="cora-changed-path-oracle-") as folder:
+            repo = Path(folder) / "source"
+            repo.mkdir()
+            git(repo, "init", "-q")
+            git(repo, "config", "user.name", "Independent fixture")
+            git(repo, "config", "user.email", "fixture@example.invalid")
+            engine = repo / "src" / "cora"
+            engine.mkdir(parents=True)
+            (engine / "cli.py").write_text("def main(): return 0\n", "utf-8")
+            (engine / "reticulum.py").write_text("VALUE = 1\n", "utf-8")
+            (engine / "stable.py").write_text("VALUE = 1\n", "utf-8")
+            git(repo, "add", ".")
+            git(repo, "commit", "-qm", "original-base")
+            base = git(repo, "rev-parse", "HEAD")
+            (engine / "reticulum.py").write_text("VALUE = 2\n", "utf-8")
+            git(repo, "add", ".")
+            git(repo, "commit", "-qm", "prior legitimate change")
+            first = ekc.git_engine_source_universe(repo, base, "HEAD")
+            first_row = next(r for r in first["rows"]
+                             if r["path"] == "src/cora/reticulum.py")
+            self.assertEqual(first["changed_blobs"], 1)
+            (engine / "reticulum.py").write_text("VALUE = 3\n", "utf-8")
+            git(repo, "add", ".")
+            git(repo, "commit", "-qm", "further physical source lesion")
+            second = ekc.git_engine_source_universe(repo, base, "HEAD")
+            second_row = next(r for r in second["rows"]
+                              if r["path"] == "src/cora/reticulum.py")
+            self.assertEqual(second["changed_blobs"], 1)
+            self.assertEqual(second["content_byte_equal_paths"],
+                             first["content_byte_equal_paths"])
+            self.assertEqual(second["content_byte_different_paths"],
+                             first["content_byte_different_paths"])
+            self.assertNotEqual(first_row["after_oid"], second_row["after_oid"])
+            self.assertEqual(second_row["after_oid"],
+                             git(repo, "rev-parse", "HEAD:src/cora/reticulum.py"))
+            # In contrast a previously identical module *must* increase
+            # the number of distinct changed paths by exactly one.
+            (engine / "stable.py").write_text("VALUE = 2\n", "utf-8")
+            git(repo, "add", ".")
+            git(repo, "commit", "-qm", "newly changed stable path")
+            third = ekc.git_engine_source_universe(repo, base, "HEAD")
+            self.assertEqual(third["changed_blobs"], 2)
+            self.assertEqual(third["content_byte_equal_paths"],
+                             second["content_byte_equal_paths"] - 1)
+            self.assertEqual(third["content_byte_different_paths"],
+                             ["src/cora/reticulum.py", "src/cora/stable.py"])
+            self.assertEqual(third["added_blobs"], 0)
+            self.assertEqual(third["removed_blobs"], 0)
 
     def test_added_module_has_no_before_bytes_and_does_not_mask_mutant(self):
         # Counterexample to the prior test oracle: a newly tracked module
