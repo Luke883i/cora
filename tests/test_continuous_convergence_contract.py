@@ -79,4 +79,101 @@ class ConvergenceOwnerTests(unittest.TestCase):
                                  'docs':'NOT_INVALIDATED_REQUIRES_REVALIDATION',
                                  'human':'BLOCKED_EXTERNAL'})
 
+
+
+class GovernedHardeningDoDTests(unittest.TestCase):
+    """H1-H8: finite source contract, never independent target acceptance."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.contract=json.loads(OWNER.read_text())['main_hardening_extension']
+
+    def validate(self, contract):
+        if contract['schema']!='cora-main-hardened-reticulum/1' or contract['authority']!='NONE':
+            raise ValueError('source-only contract authority')
+        nodes=contract['nodes']
+        order=ordered_cut(nodes,'G_GOVERNED_PRODUCT',require_all_nodes=True)
+        by={n['id']:n for n in nodes}
+        if len(order)!=28 or len([n for n in nodes if not n['depends_on']])!=19:
+            raise ValueError('DoD cardinality incomplete')
+        if by['G_GOVERNED_PRODUCT']['depends_on']!=[
+            'G_SOURCE_ASSURANCE','G_TARGET_BEHAVIOR','G_HOST_AUTHORITY']:
+            raise ValueError('noncompensatory global AND altered')
+        if any(by[n]['scope']!='EXTERNAL' for n in contract['external_leaves']):
+            raise ValueError('external oracle relabeled')
+        if set(by[n]['scope'] for n in ordered_cut(nodes,'G_SOURCE_ASSURANCE')) & {'EXTERNAL'}:
+            raise ValueError('source proof erroneously depends on human approval')
+        if any(by[n]['scope']!='TARGET_RUNTIME' for n in contract['unknown_runtime_leaves']):
+            raise ValueError('target-owned oracle promotion')
+        if set(contract['traced_findings'])!={f'F{i:02d}' for i in range(1,35)}:
+            raise ValueError('finding absorption incomplete')
+        if set(contract['traced_golds'])!={f'GOLD{i:02d}' for i in range(1,13)}:
+            raise ValueError('gold reticular mapping incomplete')
+        actions=contract['actions']
+        if set(a['id'] for a in actions)!={f'H{i}' for i in range(1,9)} or len(actions)!=8:
+            raise ValueError('original owner actions not covered')
+        if sorted(f for a in actions for f in a['findings'])!=sorted(contract['traced_findings']):
+            raise ValueError('finding references not bijective')
+        action_index={a['id']:a for a in actions}
+        if not all(n.get('owner_action') in action_index and
+                   n.get('positive_metric_ref')==n['owner_action']+'.positive_metric' and
+                   n.get('negative_oracle_ref')==n['owner_action']+'.falsifier' and
+                   n.get('rollback_ref')==n['owner_action']+'.rollback' and
+                   all(action_index[n['owner_action']].get(k) for k in
+                       ('positive_metric','falsifier','rollback'))
+                   for n in nodes if not n['depends_on']):
+            raise ValueError('local metric, oracle or rollback missing')
+        if len(contract['checklists'])!=4 or len(contract['metrics'])<8:
+            raise ValueError('DoD checklist and measurable contract missing')
+        if 'NO_NEW_ROADMAP' not in contract['roadmap'] or 'src/cora/reticulum.py'!=contract['source_owners']['reticular_validation']:
+            raise ValueError('second kernel/roadmap introduced')
+        if 'SOURCE_CONTRACT' not in contract['installation_claim']:
+            raise ValueError('self-approved product claim')
+        return order
+
+    def test_machine_derivation_complete_and_reusable(self):
+        contract=self.contract
+        self.assertEqual(len(self.validate(contract)),28)
+        source=ordered_cut(contract['nodes'],'G_SOURCE_ASSURANCE')
+        self.assertEqual(set(contract['external_leaves']) & set(source),set())
+        self.assertEqual(len(contract['intermediate_dod']),8)
+        all_leaves={n['id'] for n in contract['nodes'] if not n['depends_on']}
+        hypothetical={n:MODEL for n in all_leaves if n not in contract['external_leaves']}
+        model=assess_cut(contract['nodes'],'G_GOVERNED_PRODUCT',hypothetical,
+                         require_all_nodes=True)
+        self.assertIn(model['status'],(EXTERNAL,'BLOCKED_UNOBSERVED'))
+        self.assertIn('L_INDEPENDENT_REVIEW',model['blocked_leaves'])
+        self.assertEqual(model['authorization'],'NONE')
+        self.assertEqual(model['states']['L_INDEPENDENT_REVIEW'],EXTERNAL)
+        self.assertEqual(assess_cut(contract['nodes'],'G_SOURCE_ASSURANCE',
+                                    {k:MODEL for k in all_leaves if k in source})['status'],MODEL)
+        hypothetical['L_TYPED_SCOPE']=REFUTED
+        self.assertEqual(assess_cut(contract['nodes'],'G_GOVERNED_PRODUCT',hypothetical,
+                                    require_all_nodes=True)['status'],REFUTED)
+
+    def test_physical_contract_mutations_cannot_self_certify(self):
+        cases=(
+            ('remove-source-dependency',lambda x:x['nodes'][0]['depends_on'].remove('G_SOURCE_ASSURANCE')),
+            ('orphan-human-acceptance',lambda x: next(n for n in x['nodes'] if n['id']=='G_HOST_AUTHORITY')['depends_on'].remove('L_BEGINNER_ACCEPTANCE')),
+            ('scope-typo',lambda x:next(n for n in x['nodes'] if n['id']=='L_INDEPENDENT_REVIEW').update(scope='EXTERANL')),
+            ('external-relabeled-source',lambda x:next(n for n in x['nodes'] if n['id']=='L_PROTECTED_MAIN').update(scope='SOURCE')),
+            ('runtime-relabeled',lambda x:next(n for n in x['nodes'] if n['id']=='L_GOLD_TARGET_TESTS').update(scope='SOURCE')),
+            ('false-authority',lambda x:x.update(authority='SELF_APPROVED')),
+            ('missing-finding',lambda x:x['traced_findings'].pop()),
+            ('missing-gold',lambda x:x['traced_golds'].pop()),
+            ('duplicate-ownership',lambda x:x['actions'][0]['findings'].append(x['actions'][1]['findings'][0])),
+            ('missing-negative-oracle',lambda x:next(n for n in x['nodes'] if n['id']=='L_AGGREGATE_SNAPSHOT_MEMORY').pop('negative_oracle_ref')),
+            ('missing-rollback',lambda x:next(n for n in x['nodes'] if n['id']=='L_TYPED_SCOPE').pop('rollback_ref')),
+            ('new-parallel-roadmap',lambda x:x.update(roadmap='NEW_PARALLEL_ROADMAP')),
+            ('self-accepted',lambda x:x.update(installation_claim='PRODUCT_ACCEPTED')),
+        )
+        for title,change in cases:
+            with self.subTest(title=title):
+                mutated=copy.deepcopy(self.contract)
+                change(mutated)
+                with self.assertRaises((ValueError,KeyError)):
+                    self.validate(mutated)
+        self.assertEqual(len(cases),13)
+
+
 if __name__=='__main__':unittest.main()

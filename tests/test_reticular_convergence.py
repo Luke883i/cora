@@ -396,6 +396,30 @@ class ReticularScopeBoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unreachable required reticular node"):
             assess_cut(nodes, "SOURCE_GOAL", {"SOURCE_GOAL": MODEL}, require_all_nodes=True)
 
+    def test_physical_scope_guard_lesion_is_killed(self):
+        import os
+        import shutil
+        import sys
+        original=(ROOT/'src/cora/reticulum.py').read_text('utf-8')
+        anchor='or node["scope"] not in NODE_SCOPES'
+        self.assertEqual(original.count(anchor),1)
+        with tempfile.TemporaryDirectory() as folder:
+            package=Path(folder)/'cora';package.mkdir()
+            (package/'__init__.py').write_text('')
+            for path in ('audit.py','evidence.py'):
+                shutil.copy2(ROOT/'src/cora'/path,package/path)
+            (package/'reticulum.py').write_text(original.replace(anchor,'or False',1))
+            code=("from cora.reticulum import ordered_cut\n"
+                  "nodes=[{'id':'HUMAN','depends_on':[],'scope':'EXTERANL'}]\n"
+                  "try: ordered_cut(nodes,'HUMAN')\n"
+                  "except ValueError: pass\n"
+                  "else: raise AssertionError('physical scope mutant survived')\n")
+            proc=subprocess.run([sys.executable,'-c',code],cwd=folder,
+                                env={**os.environ,'PYTHONPATH':folder},
+                                text=True,capture_output=True,timeout=8)
+            self.assertNotEqual(proc.returncode,0)
+            self.assertIn('physical scope mutant survived',proc.stderr)
+
     def test_existing_profile_scope_vocabulary_and_external_boundary(self):
         import json
         contract=json.loads((ROOT/'.cora/contracts/dod/post94-cli-behavior-dod.json').read_text())

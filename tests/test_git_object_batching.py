@@ -136,6 +136,31 @@ class AggregateGitSnapshotBudgetTests(unittest.TestCase):
                 gs.snapshot(self.repo,self.revisions[64],max_objects=16)
             loaded.assert_not_called()
 
+    def test_physical_aggregate_budget_guard_lesion_is_killed(self):
+        import os
+        import shutil
+        import sys
+        original=(Path(gs.__file__)).read_text('utf-8')
+        anchor='if sum(sizes[oid] for oid in content_ids) > max_total_bytes:'
+        self.assertEqual(original.count(anchor),1)
+        with tempfile.TemporaryDirectory() as folder:
+            package=Path(folder)/'cora';package.mkdir()
+            (package/'__init__.py').write_text('')
+            for file in ('audit.py','evidence.py'):
+                shutil.copy2(Path(gs.__file__).parent/file,package/file)
+            (package/'git_snapshot.py').write_text(original.replace(anchor,'if False:',1))
+            code=("from pathlib import Path\n"
+                  "from cora.git_snapshot import snapshot\n"
+                  "repo=Path(__import__('sys').argv[1]);sha=__import__('sys').argv[2]\n"
+                  "try: snapshot(repo,sha,max_total_bytes=300*1024)\n"
+                  "except ValueError: pass\n"
+                  "else: raise AssertionError('physical aggregate budget mutant survived')\n")
+            proc=subprocess.run([sys.executable,'-c',code,str(self.repo),self.revisions[64]],
+                                cwd=folder,env={**os.environ,'PYTHONPATH':folder},
+                                text=True,capture_output=True,timeout=12)
+            self.assertNotEqual(proc.returncode,0)
+            self.assertIn('physical aggregate budget mutant survived',proc.stderr)
+
     def test_invalid_aggregate_limits_are_rejected_before_git_calls(self):
         for kwargs in ({'max_total_bytes':0},{'max_total_bytes':True},
                        {'max_objects':0},{'max_objects':True}):
