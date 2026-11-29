@@ -433,7 +433,7 @@ class ProgressiveDocumentationTests(unittest.TestCase):
         self.assertIn("tests or counterexamples", intro)
         self.assertIn("the work still needed", intro)
         # Editorial budgets are review proxies, never evidence of comprehension.
-        self.assertLessEqual(len(self.readme.split()), 2100)
+        self.assertLessEqual(len(self.readme.split()), 2350)
         self.assertLessEqual(len(release.split()), 1900)
         self.assertLessEqual(len(arch.split()), 2800)
         self.assertNotIn("## PR32 —", release)
@@ -739,6 +739,33 @@ class ProgressiveDocumentationTests(unittest.TestCase):
               json.dumps({"seed": 20261109, "vectors": 100, "accepted": 20,
                           "rejected": 80, "sha256": stream.hexdigest(),
                           "independent_humans": 0}, sort_keys=True))
+
+    def test_readme_local_advantage_is_scoped_and_metric_falsifiable(self):
+        """Counterexamples falsify metrics, replay and external limits independently."""
+        verify = DOC.verify_readme_local_advantage
+        self.assertEqual(verify(self.readme), [])
+        negatives = (
+            ("**80/80** | **0/80**", "**80/80** | **80/80**", "forgeries"),
+            ("**80/80** | **0/80**", "**79/80** | **0/80**", "forgeries"),
+            ("**20/20** | **20/20**", "**20/20** | **19/20**", "benign"),
+            ("Markdown **link-only checker**", "unspecified comparator", "comparator"),
+            ("100 alternative bundles of seven complete Markdown texts",
+             "unbounded independent product experiments", "sample"),
+            ("six additional *satellite-only* false claims evade CORA's README-specific oracle",
+             "no known survivors", "survivors"),
+            ("not superiority over CI with domain tests or human code review",
+             "superiority over all mature processes", "scope"),
+            ("Human acceptance and target-native behavior remain unproven",
+             "Human acceptance and target-native behavior are certified", "external"),
+            ("test_100_complete_cross_document_value_mutations",
+             "test_nonexistent_claim", "replay"),
+        )
+        for old, new, reason in negatives:
+            with self.subTest(reason=reason):
+                mutant = mutation(self.readme, old, new)
+                self.assertIn("readme-local-advantage-" + reason, verify(mutant))
+        self.assertLessEqual(len(self.readme.split()), 2350)
+        self.assertLess(len(self.readme.encode("utf-8")), 22000)
 
     def test_100_complete_cross_document_value_mutations(self):
         """Eight false-promotion families and two benign families, ten full bundles each.

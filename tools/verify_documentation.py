@@ -293,6 +293,32 @@ def verify_readme_multiscale_contract(readme: str) -> list[str]:
     return sorted(errors)
 
 
+def verify_readme_local_advantage(readme: str) -> list[str]:
+    """Source-level check of the explicitly bounded, externally unproven claim.
+
+    It does not establish that the referenced test executed on this SHA. The
+    experiment and original Git / CI receipts remain independent obligations.
+    """
+    heading = "## Local advantage — a bounded, reproducible comparison"
+    sections = readme.split(heading)
+    if len(sections) != 2:
+        return ["readme-local-advantage-absent-or-duplicated"]
+    body = sections[1].split("\n## ", 1)[0]
+    must_have = {
+        "comparator": "Markdown **link-only checker**",
+        "sample": "100 alternative bundles of seven complete Markdown texts",
+        "forgeries": "| **80 false promotions:** rejected | **80/80** | **0/80** |",
+        "benign": "| **20 meaning-preserving variants:** accepted | **20/20** | **20/20** |",
+        "replay": "python -m unittest -q tests.test_reader_navigation.ProgressiveDocumentationTests.test_100_complete_cross_document_value_mutations",
+        "survivors": "six additional *satellite-only* false claims evade CORA's README-specific oracle",
+        "scope": "not superiority over CI with domain tests or human code review",
+        "external": "Human acceptance and target-native behavior remain unproven",
+        "owner": "docs/DOCUMENTATION_DOD.md#bounded-local-value-demonstration",
+    }
+    return ["readme-local-advantage-" + key
+            for key, phrase in must_have.items() if phrase not in body]
+
+
 def verify_readme_semantics(readme: str, *, root: Path | None = None) -> list[str]:
     """Finite editorial claims and navigation; not open-world language understanding.
 
@@ -311,6 +337,7 @@ def verify_readme_semantics(readme: str, *, root: Path | None = None) -> list[st
     if len(positions) != len(README_SECTION_ORDER) or positions != sorted(positions):
         errors.append("readme-semantic-progression")
     errors.extend(verify_readme_multiscale_contract(readme))
+    errors.extend(verify_readme_local_advantage(readme))
     errors.extend(verify_readme_frontier_contract(readme))
     if "**CORA (Continuous Ontological Repository Assurance)**" in readme:
         errors.append("readme-semantic-duplicated-product-name")
@@ -322,7 +349,7 @@ def verify_readme_semantics(readme: str, *, root: Path | None = None) -> list[st
         errors.append("readme-semantic-unclosed-code-fence")
     if not re.search(r"(?<!\d)71 declared CLI commands(?!\d)", readme):
         errors.append("readme-semantic-cli-count")
-    if len(readme.split()) > 2100:
+    if len(readme.split()) > 2350:
         errors.append("cto-readme-overlong")
     if "CORA is not an eleventh engineering method" not in readme:
         errors.append("cto-method-positioning-missing")
