@@ -561,6 +561,24 @@ PROJECT_ADAPTER_V2_FORBIDDEN = (
 )
 
 
+# Distinct, source-only newcomer obligations. These are not an observed host
+# permission grant or a behavioral trial with a real novice.
+PROJECT_ADAPTER_NOVICE_CLAUSES = (
+    ("N1", "CREATE or EXISTING target", "at most one essential question"),
+    ("N2", "check actual GitHub read/write", "copy-only packet and NOT_RUN"),
+    ("N3", "CREATE -> BUILD -> VERIFY -> OPERATE -> MAINTAIN -> EVOLVE -> RETIRE",
+     "security, backup and rollback"),
+    ("N4", "beginner next action and expert details", "real artifacts or a blocker"),
+    ("N5", "issues, CI, runtime, consumers, Git HEAD", "never invent automatic maintenance"),
+)
+PROJECT_ADAPTER_NOVICE_FORBIDDEN = (
+    r"beginner needs no product acceptance tests",
+    r"project prompt grants GitHub write access",
+    r"all maintenance runs without a runner",
+    r"vai avanti authorizes automatic production deployment",
+    r"CI green means unattended release approval",
+)
+
 def verify_project_adapter_prompt(guide: str) -> list[str]:
     """Bounded paste-ready instruction grammar; never a model-behavior verdict."""
     errors: list[str] = []
@@ -574,7 +592,7 @@ def verify_project_adapter_prompt(guide: str) -> list[str]:
     if not m or scope.count("```text\n") != 1:
         return ["project-adapter-canonical-fence"]
     prompt = m.group(1)
-    if not (1000 <= len(prompt) <= 4800):
+    if not (1000 <= len(prompt) <= 6200):
         errors.append("project-adapter-context-budget")
     if not prompt.startswith(
             "CORA LOCAL PROJECT ADAPTER — BETA v2 (METHOD_ONLY BY DEFAULT)"):
@@ -613,6 +631,19 @@ def verify_project_adapter_prompt(guide: str) -> list[str]:
     for idx, pattern in enumerate(PROJECT_ADAPTER_V2_FORBIDDEN, 1):
         if re.search(pattern, prompt, re.I):
             errors.append("project-adapter-contradiction:P%02d" % idx)
+    novice = re.findall(r"(?m)^(N[0-9]) \| ([^\n]+)$", prompt)
+    if ("BEGINNER LIFECYCLE + HOST CAPABILITIES (one method; no second engine)"
+            not in prompt or [name for name, _ in novice] != [
+                name for name, *_ in PROJECT_ADAPTER_NOVICE_CLAUSES]):
+        errors.append("project-adapter-novice-sequence")
+    indexed_novice = {name: body for name, body in novice}
+    for name, first, second in PROJECT_ADAPTER_NOVICE_CLAUSES:
+        body = indexed_novice.get(name, "")
+        if first not in body or second not in body:
+            errors.append("project-adapter-novice-obligation:" + name)
+    for idx, pattern in enumerate(PROJECT_ADAPTER_NOVICE_FORBIDDEN, 1):
+        if re.search(pattern, prompt, re.I):
+            errors.append("project-adapter-novice-contradiction:N%d" % idx)
     packet = guide.split("**Task packet forwarded to the separate coding agent", 1)
     required_packet = (
         "```yaml", "target_repo:", "base_sha:", "head_sha:", "goal:",
