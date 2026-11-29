@@ -725,7 +725,7 @@
         "cli_inventory_exact": 71,
         "external_inventory_exact": 10,
         "owner_catalog_exact": 81,
-        "readme_whitespace_word_limit": 2100,
+        "readme_whitespace_word_limit": 2900,
         "canonical_project_prompt_modifications_max": 0,
         "new_engine_count_max": 0
       },

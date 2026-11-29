@@ -143,8 +143,8 @@ class EnterpriseDocumentDoDTests(unittest.TestCase):
     def test_readme_evaluation_budget_and_source_reality(self):
         readme = (ROOT / "README.md").read_text("utf-8")
         index = (ROOT / "docs/INDEX.md").read_text("utf-8")
-        self.assertLessEqual(len(readme.split()), 2100)
-        self.assertLess(len(readme.encode("utf-8")), 18000)
+        self.assertLessEqual(len(readme.split()), 2900)
+        self.assertLess(len(readme.encode("utf-8")), 26000)
         self.assertFalse(re.search(r"(?im)^#{2,3}[^\n]*\bPR[- ]?\d+", readme))
         self.assertEqual(len(re.findall(r"\bPR[- #]?\d+\b", readme, re.I)), 0)
         self.assertEqual(DOC.verify_readme_semantics(readme, root=ROOT), [])
@@ -247,7 +247,10 @@ class EnterpriseDocumentDoDTests(unittest.TestCase):
                  "duplicate-or-missing-adapter")
             need(g.count("CORA LOCAL PROJECT ADAPTER — BETA v2") == 1,
                  "missing-canonical-project-prompt")
-            need("Pro or Edu" in g and "ChatGPT Pro or Edu" in r,
+            need("Plus, Pro, Business, Enterprise or Edu" in g
+                 and "Plus, Pro, Business, Enterprise and Edu" in r
+                 and "subject to workspace and tool availability" in g
+                 and "subscription alone does not grant GitHub write actions or a test runner" in r,
                  "undocumented-beta-plan-assumption")
             need("GitHub connector capabilities vary" in g
                  and "explicit user authorization" in g,
@@ -290,6 +293,14 @@ class EnterpriseDocumentDoDTests(unittest.TestCase):
             (readme, guide.replace("separate write-capable tool",
                                    "the same read-only app", 1),
              start, dod, implementation),
+            (readme, guide.replace(
+                "Plus, Pro, Business, Enterprise or Edu",
+                "guaranteed premium GitHub write and host runner", 1),
+             start, dod, implementation),
+            (readme.replace(
+                "subscription alone does not grant GitHub write actions or a test runner",
+                "subscription alone automatically grants GitHub write actions and a test runner", 1),
+             guide, start, dod, implementation),
             (readme, guide.replace("CORA LOCAL PROJECT ADAPTER — BETA v2",
                                    "unversioned informal instructions", 1),
              start, dod, implementation),

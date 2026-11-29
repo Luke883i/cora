@@ -7,6 +7,8 @@
 **Limits:** Finite simulations cannot certify external behavior or calculate all possible mutations.
 
 
+**Method challenge:** the [seven-document, 100-variant controlled comparison](DOCUMENTATION_DOD.md#bounded-local-value-demonstration) exercises false promotions and meaning-preserving edits; its verdicts concern textual assertions, not autonomous agent behavior or external standard conformance.
+
 ## Intent, product truth and scope
 
 CORA governs the coding agent; it is not a second agent and confers no merge, release or deletion authority. The user owns product intent, material acceptance and genuine outside decisions. An AI agent is responsible for reproducing the source identity, proposing the minimal material implementation slice, generating counterexamples and exposing unknowns. Source artifact identity, runtime execution, semantic correctness and human governance are distinct epistemic objects.

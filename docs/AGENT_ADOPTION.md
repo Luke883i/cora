@@ -9,6 +9,8 @@
 
 CORA **governs evidence and review** for a coding assistant; it does not write product code or authorize merging. A GitHub URL is a reading location, not an installation or a protected policy. Start with the [product README](../README.md), [agent rules](../AGENTS.md) and [method](AI_CODE_ASSURANCE.md).
 
+**Before reusing this prompt:** [the bounded value demonstration](DOCUMENTATION_DOD.md#bounded-local-value-demonstration) separates an agent's reported completion, link-only validation, semantic-source rejection and actual target-native observations. This document owns adoption instructions, not a second product promise.
+
 ## 1. Prepare the two repositories
 
 Give the assistant access to a local CORA installation and a separate **target** checkout. Install CORA from an authorized clone using Python 3.11+:
@@ -162,7 +164,7 @@ do not paste an additional competing instruction.
 
 ### Beginner setup: understand, modify, prove
 
-1. **ChatGPT access:** the documented *Project beta recipe* assumes **Pro or Edu**, subject to workspace and tool availability; this is **not** a platform-wide Project minimum or proof of GitHub, code-execution or write entitlements. The local CORA Python CLI does **not** require ChatGPT.
+1. **ChatGPT access:** the documented *Project beta recipe* works with Projects available on **Plus, Pro, Business, Enterprise or Edu**, subject to workspace and tool availability; this is **not** a platform-wide Project minimum or proof of GitHub, code-execution or write entitlements. The local CORA Python CLI does **not** require ChatGPT.
 2. **Authorize reading:** connect GitHub in ChatGPT, allow read access to [Luke883i/cora](https://github.com/Luke883i/cora) and the intended target repository, and confirm both are selectable. Never grant blanket repository access just for the tutorial.
 3. **Authorize writing separately:** to implement a feature, the operator needs a **separate write-capable tool** with explicit permission on their own target repository, e.g. an authorized Codex environment or suitable GitHub write actions. **GitHub connector capabilities vary**: a read-only integration cannot write; an integration offering write actions still requires actual delegated permissions and explicit user authorization. Connection alone never authorizes a commit, push or PR. Do not infer tool support from a plan label. See [OpenAI's GitHub connection instructions](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt).
 4. **Create a ChatGPT Project:** paste the canonical prompt below, name the target and goal, and distinguish observation from execution. A Project chat is not a CORA subprocess or an independently authenticated reviewer.
