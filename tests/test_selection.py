@@ -216,6 +216,31 @@ class CiSchedulingSourceContract(unittest.TestCase):
         if ("coverage run --branch --source=src/cora -m unittest discover -s tests -q"
                 not in semantic or "python-version: ['3.11', '3.13']" not in semantic):
             errors.append('semantic-lattice:missing-native-suite')
+        # The full source suite, two original-Git paper campaigns and 162
+        # physical DOCX lesions share one Python matrix job. A 50-minute job
+        # budget cancelled the 3.13 candidate at its last source oracle.
+        # Increase the bounded budget, but never omit or soften the oracles.
+        semantic_parts = semantic.split('  semantic-lattice:\n', 1)
+        primary = (semantic_parts[1].split('  diagnostic-unit-discovery:\n', 1)[0]
+                   if len(semantic_parts) == 2 else '')
+        budget = __import__('re').search(r'(?m)^    timeout-minutes: (\d+)\s*$', primary)
+        if (not budget or not 70 <= int(budget.group(1)) <= 90):
+            errors.append('semantic-lattice:bounded-runtime-budget')
+        required_scoped_oracles = (
+            'C6-C7 full unit regression with measured branch coverage',
+            'Rebuild byte-pinned observer paper and replay 147 Word / 10k model faults',
+            'Rebuild scientific paper and falsify 162 physical DOCX faults on exact HEAD',
+            "assert audit['negative_physical_docx_mutations']==162",
+            "audit['negatives_rejected']==162",
+            "assert audit['survivors']==[] and audit['false_positives']==[]",
+            'Archive evidence with explicit limitations',
+            'if: always()',
+            'test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"',
+        )
+        if (any(term not in primary for term in required_scoped_oracles)
+                or 'continue-on-error: true' in primary
+                or 'if: false' in primary or '|| true' in primary):
+            errors.append('semantic-lattice:original-oracles-bypassed')
         one = workflows.get('ci-one-run-integrated.yml', '')
         parts = one.split('  pr36-native-owner:\n', 1)
         block = parts[1].split('  diagnose-comprehensive:\n', 1)[0] if len(parts) == 2 else ''
@@ -319,6 +344,42 @@ class CiSchedulingSourceContract(unittest.TestCase):
                 changed[path] = base[path].replace(old, altered, 1)
                 self.assertTrue(self._issues(changed))
         self.assertEqual(len(mutants), 13)
+
+    def test_semantic_lattice_runtime_budget_and_oracle_mutations(self):
+        original = self._workflow_sources()
+        source = original['ci-semantic-lattice.yml']
+        # Independent negative controls: a raised timeout is not permission to
+        # hide a timeout, skip physical lesions or forge source acceptance.
+        alterations = (
+            ('    timeout-minutes: 75', '    timeout-minutes: 50',
+             'semantic-lattice:bounded-runtime-budget'),
+            ('    timeout-minutes: 75', '    timeout-minutes: 121',
+             'semantic-lattice:bounded-runtime-budget'),
+            ('Rebuild scientific paper and falsify 162 physical DOCX faults on exact HEAD',
+             'Paper review skipped', 'semantic-lattice:original-oracles-bypassed'),
+            ("assert audit['negative_physical_docx_mutations']==162",
+             "assert audit['negative_physical_docx_mutations']==0",
+             'semantic-lattice:original-oracles-bypassed'),
+            ('Rebuild byte-pinned observer paper and replay 147 Word / 10k model faults',
+             'Paper replay skipped', 'semantic-lattice:original-oracles-bypassed'),
+            ('    timeout-minutes: 75',
+             '    timeout-minutes: 75\n    continue-on-error: true',
+             'semantic-lattice:original-oracles-bypassed'),
+            ('    timeout-minutes: 75',
+             '    timeout-minutes: 75\n    if: false',
+             'semantic-lattice:original-oracles-bypassed'),
+            ("assert audit['survivors']==[] and audit['false_positives']==[]",
+             'print("falsifier passed")',
+             'semantic-lattice:original-oracles-bypassed'),
+        )
+        self.assertEqual(self._issues(original), [])
+        for old, replacement, expected in alterations:
+            with self.subTest(mutated=old):
+                self.assertIn(old, source)
+                changed = dict(original)
+                changed['ci-semantic-lattice.yml'] = source.replace(old, replacement, 1)
+                self.assertIn(expected, self._issues(changed))
+        self.assertEqual(len(alterations), 8)
 
     def test_source_cost_metrics_not_claimed_as_runner_benchmark(self):
         paths = self._workflow_sources()
