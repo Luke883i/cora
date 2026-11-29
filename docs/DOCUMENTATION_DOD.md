@@ -73,7 +73,7 @@ The [machine contract](../.cora/contracts/dod/documentation-dod.json) defines 28
 
 **Open external leaves:** E01 an unfamiliar novice completes an independent product task; E02 a maintained target passes native positive/negative, rollback and maintenance oracles; E03 real host permissions, independent reviewer and authorized protected merge/release. The Git source tests cannot satisfy these leaves. Real ChatGPT Project behavior and connected tools vary by environment.
 
-**Rollback:** revert post-106 source changes on the proposal branch, retaining historical Git records, original Project P01–P25, native target tests and the earlier PR91 4,800-character snapshot as *historical*, while treating the new 6,200-character prompt ceiling as an explicitly scoped candidate guardrail.
+**Rollback:** revert post-106 source changes on the proposal branch, retaining historical Git records, original Project P01–P25, native target tests and the earlier [4,800-character historical prompt snapshot](https://github.com/Luke883i/cora/pull/91) as *historical*, while treating the new 6,200-character prompt ceiling as an explicitly scoped candidate guardrail.
 
 ## Bounded local value demonstration
 
