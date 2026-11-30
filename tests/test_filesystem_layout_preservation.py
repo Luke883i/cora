@@ -260,6 +260,64 @@ class LayoutSimplificationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,diagnostic):
                     LAYOUT.check(local,mutant)
 
+    def test_post106_prompt_dod_extension_preserves_original_git_contract(self):
+        """Historical layout is immutable; only typed, non-authorizing addenda survive."""
+        historical = LAYOUT._json(ROOT, LAYOUT.THEMATIC_BASE,
+                                  "cora.documentation-dod.json")
+        path = ".cora/contracts/dod/documentation-dod.json"
+        current = LAYOUT._json(ROOT, self.head, path)
+        self.assertIn("project_prompt_post106", current)
+        verify = LAYOUT._validate_current_documentation_dod
+        verify(historical, current)
+        # Earlier README-only evolution must remain admissible as historical
+        # source, not be retroactively required to contain the new extension.
+        before_project = copy.deepcopy(current)
+        del before_project["project_prompt_post106"]
+        verify(historical, before_project)
+
+        def mutate(kind):
+            item = copy.deepcopy(current)
+            project = item["project_prompt_post106"]
+            if kind == "rogue-top-level":
+                item["reviewer_approval"] = "AUTOMATIC"
+            elif kind == "alter-historical":
+                item["baseline_sha"] = "forged"
+            elif kind == "approve-readme":
+                item["readme_refactor"]["accepted"] = "PASS_SCOPED"
+            elif kind == "approve-project":
+                project["authority"] = "AUTO_MERGE"
+            elif kind == "invent-model-runs":
+                project["metrics"]["model_invocations"] = 100000
+            elif kind == "erase-product":
+                project["nodes"] = [n for n in project["nodes"]
+                                    if n["id"] != "L01_PRODUCT"]
+            elif kind == "weaken-source-and":
+                next(n for n in project["nodes"]
+                     if n["id"] == "I_INTENT")["depends_on"].remove("L05_LIFECYCLE")
+            elif kind == "promote-external":
+                next(n for n in project["nodes"]
+                     if n["id"] == "E02_REAL_TARGET")["status"] = "PASS_SCOPED"
+            elif kind == "break-consumer-owner":
+                project["files"]["tests"] = "tests/false_positive.py"
+            elif kind == "erase-boundary":
+                project["nonpromotion"] = "All acceptance is automatic."
+            elif kind == "erase-actor":
+                project["a0"]["actors"] = ""
+            else:
+                raise AssertionError(kind)
+            return item
+        for kind in ("rogue-top-level", "alter-historical", "approve-readme",
+                     "approve-project", "invent-model-runs", "erase-product",
+                     "weaken-source-and", "promote-external",
+                     "break-consumer-owner", "erase-boundary", "erase-actor"):
+            with self.subTest(counterexample=kind):
+                message = ("unauthorized postmigration README DoD evolution"
+                           if kind in ("rogue-top-level", "alter-historical",
+                                       "approve-readme")
+                           else "unauthorized postmigration Project adapter DoD evolution")
+                with self.assertRaisesRegex(ValueError, message):
+                    verify(historical, mutate(kind))
+
     def test_05_link_and_atlas_integrity_also_existing_verifier(self):
         from cora.artifact_roles import artifact_audit
         from cora.git_snapshot import snapshot
