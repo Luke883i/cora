@@ -287,5 +287,179 @@
       "NO_RELEASE_AUTHORITY_FROM_README",
       "NO_180_LINE_HARD_GATE"
     ]
+  },
+  "project_prompt_post106": {
+    "schema": "cora-project-prompt-post106/1",
+    "base_main_sha": "7f1cd6a5bf968eed34ab9da572a6b7defe26b279",
+    "authority": "NONE",
+    "target": "CORA canonical ChatGPT Project prompt; not the target product",
+    "a0": {
+      "actors": "beginner, ChatGPT host, external coding agent, authorized runner, target owner, independent reviewer",
+      "behavior": "Guide the beginner through target product/software/repository creation, operation, maintenance and evolution using the existing CORA method",
+      "state_data": "Observed Git SHA and real target data never inferred from ZIP or prompt",
+      "ux": "One next safe choice plus expert details on demand",
+      "exclusions": "No automatic host interception, tool grants, auto merge, deployment, signed/runtime proof",
+      "effects": "Commit/PR only with distinct authorized tools; tests only on approved runner",
+      "acceptance_oracle": "Finite source-text mutation receipts and external target/human leaves independently witnessed"
+    },
+    "nodes": [
+      {
+        "id": "G_PROMPT_ACCEPTED",
+        "scope": "GLOBAL",
+        "kind": "GLOBAL",
+        "depends_on": [
+          "G_PROMPT_SOURCE",
+          "E01_NOVICE",
+          "E02_REAL_TARGET",
+          "E03_HOST_REVIEW"
+        ]
+      },
+      {
+        "id": "G_PROMPT_SOURCE",
+        "scope": "SOURCE",
+        "kind": "GLOBAL",
+        "depends_on": [
+          "I_INTENT",
+          "I_EXECUTION",
+          "I_FALSIFICATION"
+        ]
+      },
+      {
+        "id": "I_INTENT",
+        "scope": "SOURCE",
+        "kind": "INTERMEDIATE",
+        "depends_on": [
+          "L01_PRODUCT",
+          "L02_SOFTWARE",
+          "L03_REPOSITORY",
+          "L05_LIFECYCLE"
+        ]
+      },
+      {
+        "id": "I_EXECUTION",
+        "scope": "SOURCE",
+        "kind": "INTERMEDIATE",
+        "depends_on": [
+          "L04_HOST",
+          "L06_BOUNDARY",
+          "L08_REGRESSION"
+        ]
+      },
+      {
+        "id": "I_FALSIFICATION",
+        "scope": "SOURCE",
+        "kind": "INTERMEDIATE",
+        "depends_on": [
+          "L07_CORPUS",
+          "L08_REGRESSION"
+        ]
+      },
+      {
+        "id": "L01_PRODUCT",
+        "kind": "LOCAL",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "description": "Product: distinguish target users, outcomes, constraints, negative behavior, acceptance"
+      },
+      {
+        "id": "L02_SOFTWARE",
+        "kind": "LOCAL",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "description": "Software: target runtime, data, UX, API, observability, native positive and negative oracles"
+      },
+      {
+        "id": "L03_REPOSITORY",
+        "kind": "LOCAL",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "description": "Repository: original target Git, BASE/HEAD, owners, consumers, CI, rollback, PR"
+      },
+      {
+        "id": "L04_HOST",
+        "kind": "LOCAL",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "description": "Host: inspect actual read/write/runner, choose authorized host capabilities; no claims from plan labels"
+      },
+      {
+        "id": "L05_LIFECYCLE",
+        "kind": "LOCAL",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "description": "Beginner: CREATE BUILD VERIFY OPERATE MAINTAIN EVOLVE RETIRE with one next safe choice"
+      },
+      {
+        "id": "L06_BOUNDARY",
+        "kind": "LOCAL",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "description": "No source/finite model/prompt approval promoted into external runtime or host acceptance"
+      },
+      {
+        "id": "L07_CORPUS",
+        "kind": "LOCAL",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "description": "100000 deterministic distinct full-prompt text mutants across 30 predeclared families and 4 threat shapes"
+      },
+      {
+        "id": "L08_REGRESSION",
+        "kind": "LOCAL",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "description": "Legacy 25 P clauses, 10k negatives, 200 benign, task-packet, OneShell and ZIP path preserved"
+      },
+      {
+        "id": "E01_NOVICE",
+        "kind": "EXTERNAL",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "status": "BLOCKED_EXTERNAL",
+        "description": "Independent first-time operator completion and comprehension"
+      },
+      {
+        "id": "E02_REAL_TARGET",
+        "kind": "EXTERNAL",
+        "scope": "TARGET_RUNTIME",
+        "depends_on": [],
+        "status": "NOT_RUN",
+        "description": "Target-owned real product acceptance and maintenance test by a permitted runner"
+      },
+      {
+        "id": "E03_HOST_REVIEW",
+        "kind": "EXTERNAL",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "status": "BLOCKED_EXTERNAL",
+        "description": "Effective host permission, independent reviewer and merge/release decision"
+      }
+    ],
+    "global_source_goal": "G_PROMPT_SOURCE",
+    "global_accepted_goal": "G_PROMPT_ACCEPTED",
+    "metrics": {
+      "adversarial_full_prompt_texts": 100000,
+      "original_obligations": 25,
+      "new_beginner_obligations": 5,
+      "semantic_families": 30,
+      "threat_shapes": 4,
+      "expected_killed": 100000,
+      "expected_survivors": 0,
+      "existing_negative_controls": 10000,
+      "existing_benign_controls": 200,
+      "new_prompt_char_cap": 6200,
+      "model_invocations": 0,
+      "physical_git_mutants": 0,
+      "independent_users": 0
+    },
+    "files": {
+      "prompt": "docs/AGENT_ADOPTION.md",
+      "verifier": "tools/verify_documentation.py",
+      "tests": "tests/test_project_instructions.py",
+      "narrative": "docs/DOCUMENTATION_DOD.md"
+    },
+    "rollback": "Revert only post-106 semantic commits; preserve main, original P01-P25, historical PR91 evidence and native tests.",
+    "nonpromotion": "SOURCE evidence is a finite textual contract; E01/E02/E03 are non-compensatory and not satisfied by counts.",
+    "review_gate": "Review exact HEAD workflow logs; independently decide merge. Do not autoapprove."
   }
 }

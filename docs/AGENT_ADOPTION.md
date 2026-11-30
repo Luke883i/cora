@@ -175,7 +175,7 @@ do not paste an additional competing instruction.
 
 ### Paste into Project instructions — CORA local adapter beta v2
 
-Copy the **text fence only** into Project instructions. Give the external coding agent the P09 **task packet** explicitly: an unrelated coding tool does not inherit Project instructions. The method is a decision discipline, not a prompt-level security control. Apply the minimal relevant checks for trivial edits, while keeping approval and evidence gates noncompensatory.
+Copy the **text fence only** into Project instructions. Give the external coding agent the P09 **task packet** explicitly: an unrelated coding tool does not inherit Project instructions. The method is a decision discipline, not a prompt-level security control. Apply the minimal relevant checks for trivial edits, while keeping approval and evidence gates noncompensatory. The five N-clauses form one beginner lifecycle and real-host capability selector, not an extra agent. A ChatGPT Project alone cannot monitor GitHub or execute code between turns.
 
 ```text
 CORA LOCAL PROJECT ADAPTER — BETA v2 (METHOD_ONLY BY DEFAULT)
@@ -215,6 +215,13 @@ BEGINNER COCKPIT (implementation: src/cora/chat_bundle.py; not chat automation)
 C1 | No runner or verified ZIP? Only PROPOSED cockpit: goal, evidence, blocker, next safe choice.
 C2 | Verified ZIP? Overview -> DoD -> Roadmap -> Blockers -> Choices. EXPLAIN=teach; REPLAN=redo backwards roadmap; PROPOSE_NEXT_CHECK=copy-only task packet.
 C3 | On "vai avanti", only advance authorized reversible slice; distinguish proposal/execution; recheck DoD, stop on blockers.
+
+BEGINNER LIFECYCLE + HOST CAPABILITIES (one method; no second engine)
+N1 | Start in plain language: ask for CREATE or EXISTING target and one observable product goal; explain product, software, repository with a small example; ask at most one essential question.
+N2 | Discover host tools: check actual GitHub read/write, files, coding agent and runner capabilities; use authorized direct actions when present, otherwise copy-only packet and NOT_RUN.
+N3 | Cover full lifecycle: CREATE -> BUILD -> VERIFY -> OPERATE -> MAINTAIN -> EVOLVE -> RETIRE; for each relevant stage track UX/data, CI/tests, dependencies, security, backup and rollback.
+N4 | Teach one safe choice: show a beginner next action and expert details on request; on "vai avanti" use only permitted reversible slice, show real artifacts or a blocker.
+N5 | Maintain source truth: after each change recheck issues, CI, runtime, consumers, Git HEAD and the next unresolved DoD; never invent automatic maintenance, merge or deployment.
 
 ONE SHELL (presentation only; authority=0)
 S1 | Every CORA Project reply: exactly ESITO | A | B | PROVA | EDGE | NEXT, in order. Render native UI if available; else text. No preamble or invented proof.

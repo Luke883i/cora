@@ -346,6 +346,133 @@ def _validate_current_documentation_proofs(historical:dict, current:dict,
             raise ValueError(failure)
 
 
+def _validate_post106_project_extension(project: dict) -> None:
+    """Accept one bounded current DoD addendum, never historical Git edits.
+
+    SOURCE-only semantics: no chat/model call, human approval or target run.
+    """
+    err = "unauthorized postmigration Project adapter DoD evolution"
+    keys = {"schema", "base_main_sha", "authority", "target", "a0",
+            "nodes", "global_source_goal", "global_accepted_goal", "metrics",
+            "files", "rollback", "nonpromotion", "review_gate"}
+    if not isinstance(project, dict) or set(project) != keys:
+        raise ValueError(err)
+    if (project.get("schema") != "cora-project-prompt-post106/1" or
+        project.get("base_main_sha") !=
+            "7f1cd6a5bf968eed34ab9da572a6b7defe26b279" or
+        project.get("authority") != "NONE" or
+        project.get("global_source_goal") != "G_PROMPT_SOURCE" or
+        project.get("global_accepted_goal") != "G_PROMPT_ACCEPTED" or
+        project.get("target") !=
+            "CORA canonical ChatGPT Project prompt; not the target product"):
+        raise ValueError(err)
+    a0 = project.get("a0")
+    a0_fields = {"actors", "behavior", "state_data", "ux", "exclusions",
+                 "effects", "acceptance_oracle"}
+    if (not isinstance(a0, dict) or set(a0) != a0_fields or
+        any(not isinstance(v, str) or not v.strip() for v in a0.values()) or
+        "approved runner" not in a0["effects"] or
+        "independently witnessed" not in a0["acceptance_oracle"]):
+        raise ValueError(err)
+    metrics = {
+        "adversarial_full_prompt_texts": 100000, "original_obligations": 25,
+        "new_beginner_obligations": 5, "semantic_families": 30,
+        "threat_shapes": 4, "expected_killed": 100000,
+        "expected_survivors": 0, "existing_negative_controls": 10000,
+        "existing_benign_controls": 200, "new_prompt_char_cap": 6200,
+        "model_invocations": 0, "physical_git_mutants": 0,
+        "independent_users": 0,
+    }
+    actual_metrics = project.get("metrics")
+    if (not isinstance(actual_metrics, dict) or actual_metrics != metrics or
+        any(type(v) is not int for v in actual_metrics.values())):
+        raise ValueError(err)
+    owners = {
+        "prompt": "docs/AGENT_ADOPTION.md",
+        "verifier": "tools/verify_documentation.py",
+        "tests": "tests/test_project_instructions.py",
+        "narrative": "docs/DOCUMENTATION_DOD.md",
+    }
+    if project.get("files") != owners:
+        raise ValueError(err)
+    if (not isinstance(project.get("rollback"), str) or
+        "preserve main" not in project["rollback"] or
+        not isinstance(project.get("nonpromotion"), str) or
+        "not satisfied by counts" not in project["nonpromotion"] or
+        not isinstance(project.get("review_gate"), str) or
+        "Do not autoapprove." not in project["review_gate"]):
+        raise ValueError(err)
+    expected = {
+        "G_PROMPT_ACCEPTED": ("GLOBAL", "GLOBAL", {"G_PROMPT_SOURCE", "E01_NOVICE", "E02_REAL_TARGET", "E03_HOST_REVIEW"}, None),
+        "G_PROMPT_SOURCE": ("GLOBAL", "SOURCE", {"I_INTENT", "I_EXECUTION", "I_FALSIFICATION"}, None),
+        "I_INTENT": ("INTERMEDIATE", "SOURCE", {"L01_PRODUCT", "L02_SOFTWARE", "L03_REPOSITORY", "L05_LIFECYCLE"}, None),
+        "I_EXECUTION": ("INTERMEDIATE", "SOURCE", {"L04_HOST", "L06_BOUNDARY", "L08_REGRESSION"}, None),
+        "I_FALSIFICATION": ("INTERMEDIATE", "SOURCE", {"L07_CORPUS", "L08_REGRESSION"}, None),
+        **{name: ("LOCAL", "SOURCE", set(), None) for name in (
+            "L01_PRODUCT", "L02_SOFTWARE", "L03_REPOSITORY", "L04_HOST",
+            "L05_LIFECYCLE", "L06_BOUNDARY", "L07_CORPUS", "L08_REGRESSION")},
+        "E01_NOVICE": ("EXTERNAL", "EXTERNAL", set(), "BLOCKED_EXTERNAL"),
+        "E02_REAL_TARGET": ("EXTERNAL", "TARGET_RUNTIME", set(), "NOT_RUN"),
+        "E03_HOST_REVIEW": ("EXTERNAL", "EXTERNAL", set(), "BLOCKED_EXTERNAL"),
+    }
+    nodes = project.get("nodes")
+    if not isinstance(nodes, list) or len(nodes) != len(expected):
+        raise ValueError(err)
+    found = set()
+    for node in nodes:
+        if not isinstance(node, dict) or not isinstance(node.get("id"), str):
+            raise ValueError(err)
+        name = node["id"]
+        if name not in expected or name in found:
+            raise ValueError(err)
+        found.add(name)
+        kind, scope, required, status = expected[name]
+        attributes = {"id", "kind", "scope", "depends_on"}
+        if kind in {"LOCAL", "EXTERNAL"}:
+            attributes.add("description")
+        if kind == "EXTERNAL":
+            attributes.add("status")
+        edges = node.get("depends_on")
+        if (set(node) != attributes or node.get("kind") != kind or
+            node.get("scope") != scope or not isinstance(edges, list) or
+            not all(isinstance(x, str) for x in edges) or
+            len(edges) != len(required) or set(edges) != required or
+            (kind == "EXTERNAL" and node.get("status") != status) or
+            ("description" in attributes and
+             (not isinstance(node.get("description"), str) or
+              not node["description"].strip()))):
+            raise ValueError(err)
+    if found != set(expected):
+        raise ValueError(err)
+
+
+def _validate_current_documentation_dod(historical: dict, current: dict) -> None:
+    """Do not rewrite migrated data; allow only reviewed typed addenda."""
+    err = "unauthorized postmigration README DoD evolution"
+    if not isinstance(historical, dict) or not isinstance(current, dict):
+        raise ValueError(err)
+    additions = set(current) - set(historical)
+    if (additions not in ({"readme_refactor"},
+                          {"readme_refactor", "project_prompt_post106"}) or
+        any(k not in current or current[k] != v
+            for k, v in historical.items())):
+        raise ValueError(err)
+    amendment = current["readme_refactor"]
+    if (not isinstance(amendment, dict) or
+        amendment.get("schema") != "cora-readme-semantic-refactor-dod/1" or
+        amendment.get("authority") != "NONE" or
+        amendment.get("accepted") != "BLOCKED_EXTERNAL" or
+        amendment.get("no_auto_merge") is not True or
+        amendment.get("no_auto_publish") is not True or
+        amendment.get("legacy_line_cap") != "NON_NORMATIVE_EDITORIAL_OBSERVATION" or
+        not isinstance(amendment.get("metrics"), dict) or
+        amendment["metrics"].get("scenarios") != 10000 or
+        amendment["metrics"].get("max_wrong_verdicts") != 0):
+        raise ValueError(err)
+    if "project_prompt_post106" in additions:
+        _validate_post106_project_extension(current["project_prompt_post106"])
+
+
 def _validate_theme(repo:Path,sha:str,baseline:dict,head:dict,manifest:dict)->dict:
     source_tree=_tree(repo,THEMATIC_BASE)
     ancestor=subprocess.run(["git","-C",str(repo),"merge-base","--is-ancestor",
@@ -366,23 +493,11 @@ def _validate_theme(repo:Path,sha:str,baseline:dict,head:dict,manifest:dict)->di
         if row["mode"]=="BYTE_IDENTICAL":
             if row["source_blob"]!=row["target_blob"]:
                 raise ValueError("thematic byte-identical OID changed: "+old)
-            # The PR30 migration OIDs stay fixed; only postmigration PR42's
-            # explicitly scoped extension may evolve current documentation.
+            # The historical migration OIDs stay frozen. Current addenda are
+            # admitted only through independently falsifiable typed contracts.
             if old=="cora.documentation-dod.json" and head[new]["oid"]!=row["target_blob"]:
-                historical=_json(repo,THEMATIC_BASE,old)
-                current=_json(repo,sha,new)
-                amendment=current.pop("readme_refactor",None)
-                if (current!=historical or
-                    not isinstance(amendment,dict) or
-                    amendment.get("schema")!="cora-readme-semantic-refactor-dod/1" or
-                    amendment.get("authority")!="NONE" or
-                    amendment.get("accepted")!="BLOCKED_EXTERNAL" or
-                    amendment.get("no_auto_merge") is not True or
-                    amendment.get("no_auto_publish") is not True or
-                    amendment.get("legacy_line_cap")!="NON_NORMATIVE_EDITORIAL_OBSERVATION" or
-                    amendment.get("metrics",{}).get("scenarios")!=10000 or
-                    amendment.get("metrics",{}).get("max_wrong_verdicts")!=0):
-                    raise ValueError("unauthorized postmigration README DoD evolution")
+                _validate_current_documentation_dod(
+                    _json(repo,THEMATIC_BASE,old), _json(repo,sha,new))
             exact+=1  # bytes matched on migration day, not permanently frozen
         else:
             original=_rewrite_original_json(_json(repo,THEMATIC_BASE,old))
