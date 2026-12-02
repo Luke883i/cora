@@ -2,7 +2,7 @@
   "schema": "cora-documentation-registry/1",
   "baseline_sha": "ee6da7625dae1e4101e06eb979a348610f39093b",
   "baseline_markdown_count": 43,
-  "files_expected": 48,
+  "files_expected": 49,
   "authority": "MAINTAINER_DECLARATION_NOT_INDEPENDENT_ATTESTATION",
   "documents": [
     {
@@ -359,6 +359,14 @@
     },
     {
       "path": "docs/GETTING_STARTED.md",
+      "group": "07",
+      "kind": "METHOD",
+      "status": "CURRENT",
+      "authority": "DOCUMENTED_SOURCE_SCOPE",
+      "baseline_blob": null
+    },
+    {
+      "path": "docs/project/ONESHELL_PRESENTATION.md",
       "group": "07",
       "kind": "METHOD",
       "status": "CURRENT",

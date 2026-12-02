@@ -48,8 +48,11 @@ of CORA and of your target. A later `--chat-bundle` ZIP is a different,
 operator-produced continuation artifact, not encrypted, signed or automatic chat memory.
 
 **3. Set up ChatGPT Project.** In ChatGPT, create a Project for your app.
-Paste the canonical text fence into **Project instructions**. Attach the CORA
-source ZIP if useful; connect GitHub with scoped read permission to both
+Paste the canonical text fence into **Project instructions**. Attach the
+[method guide](AGENT_ADOPTION.md) and [OneShell storyboard](project/ONESHELL_PRESENTATION.md)
+as separate Project Sources at the same revision; optionally attach the
+[verified emblem](../assets/branding/cora-oneshell.png). A link does not install a Source.
+Attach the CORA source ZIP if useful; connect GitHub with scoped read permission to both
 repositories. Pro or Edu can be an advanced-workflow recommendation, **not**
 a universal minimum for Projects or proof of connector, runner or write access.
 A separate permitted coding tool and real execution environment are required

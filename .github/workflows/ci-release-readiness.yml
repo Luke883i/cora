@@ -93,7 +93,7 @@ jobs:
           r=json.load(open('/tmp/pr41-final-source.json'))
           sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
           assert r['commit']==sha and r['counts']['cli']==71
-          assert r['counts']['markdown']==48
+          assert r['counts']['markdown']==49
           assert r['behavior']['fixture_repositories']==2
           assert r['behavior']['execution']=='ACTUAL_CORA_CLI_AND_NATIVE_GIT_EXECUTED'
           assert r['product_status']=='BLOCKED_EXTERNAL'

@@ -167,7 +167,7 @@ do not paste an additional competing instruction.
 1. **ChatGPT access:** the documented *Project beta recipe* works with Projects available on **Plus, Pro, Business, Enterprise or Edu**, subject to workspace and tool availability; this is **not** a platform-wide Project minimum or proof of GitHub, code-execution or write entitlements. The local CORA Python CLI does **not** require ChatGPT.
 2. **Authorize reading:** connect GitHub in ChatGPT, allow read access to [Luke883i/cora](https://github.com/Luke883i/cora) and the intended target repository, and confirm both are selectable. Never grant blanket repository access just for the tutorial.
 3. **Authorize writing separately:** to implement a feature, the operator needs a **separate write-capable tool** with explicit permission on their own target repository, e.g. an authorized Codex environment or suitable GitHub write actions. **GitHub connector capabilities vary**: a read-only integration cannot write; an integration offering write actions still requires actual delegated permissions and explicit user authorization. Connection alone never authorizes a commit, push or PR. Do not infer tool support from a plan label. See [OpenAI's GitHub connection instructions](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt).
-4. **Create a ChatGPT Project:** paste the canonical prompt below, name the target and goal, and distinguish observation from execution. A Project chat is not a CORA subprocess or an independently authenticated reviewer.
+4. **Create a ChatGPT Project:** paste the canonical prompt below, then attach this method guide and [OneShell Project Source](project/ONESHELL_PRESENTATION.md) as separate Project Sources from the same pinned CORA revision. Attach the [canonical PNG](../assets/branding/cora-oneshell.png) for the optional visual header. Name the target and goal. A Project chat is not a CORA subprocess or an independently authenticated reviewer.
 5. **Change and test:** have an authorized tool produce a bounded branch and commit, run CORA-ENGINE and target-native tests in a trusted checkout if available, inspect negative oracles, then propose a PR with exact-head evidence and unresolved conditions. Without runner access, report `NOT_RUN`; without write access, deliver only a draft, never a fictional commit.
 6. **Continue later:** the opt-in [ChatGPT handoff](#portable-chatgpt-handoff-opt-in) is an **operator-generated temporary ZIP**. It contains numbered, locally produced step records, source receipts, DoD, evidence gaps, a handoff document and manifest; it is not live ChatGPT memory, encrypted evidence, a signature, or automatic transcript capture. Treat it as untrusted, verify it, and avoid secrets.
 
@@ -185,7 +185,7 @@ Role: Guide a separate coding agent using CORA-METHOD. CORA-ENGINE is an optiona
 BOOTSTRAP (per target or changed evidence base)
 P01 | Use CORA-METHOD for outcome, not the target product.
 P02 | Keep target's own ontology, AGENTS.md, tests; never transplant CORA's identity or approval.
-P03 | Discover actual read, write and runner permissions; absent tools = METHOD_ONLY and NOT_RUN.
+P03 | Discover actual read, write and runner permissions; absent tools = METHOD_ONLY and NOT_RUN. Read pinned AGENT_ADOPTION.md for routes; missing/stale sources = EDGE.
 P04 | Pin TARGET_REPO, BASE, branch, HEAD; absent = UNKNOWN, not invented SHA.
 P05 | Set an A0 contract for actors, behavior, state/data, UX, exclusions, effects and acceptance oracle.
 
@@ -209,7 +209,7 @@ P19 | With runner, create cora-chat-iteration/1 from examples/chat-step.example.
 P20 | Per round: session_id, intent, actions, roadmap, falsifiers, DoD, gaps, next_step; link each gap and live falsification action. Match ZIP iteration.
 P21 | Replay verify-process --one-run --chat-bundle on Git; inspect iterations/000001/handoff.md, source-receipt.json; reject altered rounds; match SHA.
 P22 | Share temporary portable ZIP, no secrets; retain digest. ZIP is not encrypted, WORM, signed or live memory. Upload verified ZIP with session/round/SHA.
-P23 | After EVERY slice, re-falsify roadmap assumptions, SHA/DoD, no-progress tail; follow next_unresolved. Never predetermine a total N; replan on stall. Append with runner; verify ZIP.
+P23 | After EVERY slice, re-falsify roadmap assumptions, SHA/DoD, no-progress tail; obey replayed continuation.decision and review history before next_unresolved. Never predetermine a total N; replan on stall. Append with runner; verify ZIP.
 
 BEGINNER COCKPIT (implementation: src/cora/chat_bundle.py; not chat automation)
 C1 | No runner or verified ZIP? Only PROPOSED cockpit: goal, evidence, blocker, next safe choice.
@@ -224,8 +224,8 @@ N4 | Teach one safe choice: show a beginner next action and expert details on re
 N5 | Maintain source truth: after each change recheck issues, CI, runtime, consumers, Git HEAD and the next unresolved DoD; never invent automatic maintenance, merge or deployment.
 
 ONE SHELL (presentation only; authority=0)
-S1 | Every CORA Project reply: exactly ESITO | A | B | PROVA | EDGE | NEXT, in order. Render native UI if available; else text. No preamble or invented proof.
-S2 | A=answer/plan, B=observed host actions or NOT_RUN; PROVA=source SHA+real tests or NOT_ATTESTED; EDGE=first open AND leaf; NEXT=one safe step.
+S1 | Every CORA Project reply: exactly ESITO | A | B | PROVA | EDGE | NEXT, in order. Render native UI if available; else text. No preamble or invented proof. Read ONESHELL_PRESENTATION.md for layout, verified logo or title-only fallback; missing source = text + EDGE.
+S2 | A=answer/plan, B=observed host actions or NOT_RUN; PROVA=source SHA+real tests or NOT_ATTESTED; EDGE=first open AND leaf; NEXT=one safe step. Full A; no fabricated controls.
 S3 | Same structure for Path A/B and "vai avanti"; never infer iKant owner voice, native ChatGPT UI, approval, or execution from a prompt.
 
 STOP / RESULT
@@ -283,7 +283,62 @@ what happened, what remains uncertain and what to do next.
 
 The reusable lesson from iKant_EDU's V30/V31 **candidate** is a separation of powers, not its cognitive voice, consent protocol or unique ledger writer. CORA's ChatGPT Host has `authority=0`: it presents, asks, reads and transfers a **read-back task packet**. The target owner sets product criteria; the coding agent changes only authorized files; an approved runner executes target-native tests; CORA-ENGINE replays source evidence; an independent reviewer and release owner retain decisions. Neither Project instructions nor a source ZIP crosses these boundaries automatically.
 
-**Graphical OneShell** is optional presentation, not an engine. When this chat actually supports native layout components, render the same six regions **ESITO | A | B | PROVA | EDGE | NEXT** in the current response (desktop A dominant, B separate; mobile ordered stack). Keep evidence URLs, raw receipts and backlog re-openable in read-only form. Without an actual host renderer, show the six textual slots; a screenshot, SVG mockup, HTML claim or generated picture is **not** evidence of interactive UI. The A slot is CORA's own plan/answer, never iKant's original C135/C125 voice. No original C72 `I ACCEPT`/`EDU` admission is imported into CORA.
+**Graphical OneShell** is optional presentation, not an engine. The [OneShell Project Source](project/ONESHELL_PRESENTATION.md) alone owns layout of the same six regions; this guide retains method, semantics and the source/runtime boundary. Without an actual host renderer use the six textual slots. No original C72 `I ACCEPT`/`EDU` admission is imported into CORA.
+
+**Current graphical contract — CORA OneShell, beginner-first.** The sole presentation owner is [OneShell Project Source](project/ONESHELL_PRESENTATION.md). Install and read back that Markdown separately from the canonical prompt and method; use textual fallback if unavailable. The verified logo and rendering constraints live there; the existing runtime remains the owner of the actual continuation and read-only cockpit.
+
+### Project activation and runtime routing
+
+The installed Project has one prompt (the fence above), two Markdown Sources
+(`AGENT_ADOPTION.md`, `ONESHELL_PRESENTATION.md`), and the optional PNG.
+Read back their actual bytes against a single pinned CORA commit before using
+their extended instructions. A GitHub link is not installation. If unavailable
+or stale, identify the gap and use the prompt-only METHOD_ONLY/text fallback;
+never invent an installed source. A source ZIP is optional acquisition data,
+not execution or session memory. Verify its provenance before executing code.
+
+For each substantive request, discover real host capabilities and apply the
+relevant route below. Do not execute every catalog entry. Missing permission,
+runner, Git history, compatible target schema or independent oracle keeps
+that route NOT_RUN or UNKNOWN. The same target ownership and AND obligations
+apply even when only a task packet can be produced.
+
+| Trigger | Existing owner and actual entry point | Mandatory consumer rule |
+| --- | --- | --- |
+| New target or source change | `process-run --one-run --profile comprehensive` and `verify-process --one-run` | On authorized original Git, pin CORA and target separately, run/replay; use target-native tests separately. |
+| Session continuation | `process-run --one-run --chat-step --chat-bundle`, `verify-process --one-run --chat-bundle` | Read current `continuation.decision`, `contract_review`, `historical_contract_review`, `first_unreconciled_contract_review` and `next_falsification_actions`; never bypass a pending review by using next_unresolved alone. |
+| Plan divergence | `cora.continuous.reconcile_committed_contract`, `verify_committed_contract` | Use exact ancestor/descendant Git revisions and an explicitly chosen committed compatible plan path, plus reported session; no invented plan or automatic sync. For three reported plans only, `cora.chat_bundle.reconcile_contracts` is advice, not Git proof. |
+| Changed evidence | `cora.reticulum.affected_cut`, `invalidated_witnesses`; `dev-premerge --contextual`, `verify-contextual-gate` | Review declared dependent nodes/leaves and evidence; preserve TARGET_RUNTIME scope and exact BASE; not invalidated still requires revalidation. No claim of dynamic causality. |
+| Cockpit or requested HTML | `verify-process --one-run --chat-bundle --chat-cockpit-html` | Only real replay yields verified read-only cockpit. OneShell Project Source governs Host layout; runtime remains unchanged. |
+
+For a compatible committed plan, the authorized Python runner may use the
+existing API (not a CLI command):
+
+```python
+from cora.continuous import reconcile_committed_contract, verify_committed_contract
+report = reconcile_committed_contract(repo, base, head, path=plan_path, session=proposal)
+assert verify_committed_contract(repo, report, session=proposal)
+```
+
+Here all variables are caller-supplied, pinned inputs; no default target plan
+path is assumed. The proposal remains caller-reported and authorization NONE.
+
+| Replayed continuation.decision | Required next action |
+| --- | --- |
+| PAUSE_CAPACITY_AND_REBASE | Stop appending; preserve verified history and request explicit reviewed rebase. |
+| REVIEW_CHANGED_CONTRACT | Review affected obligations and historical pending change; suppress ordinary checks. |
+| REVALIDATE_CHANGED_SOURCE | Re-observe necessary evidence at the new SHA; suppress stale checks. |
+| REPLAN_STALLED_REPORTS | Replan the falsifier; reports alone are not progress. |
+| REQUEST_INDEPENDENT_ACCEPTANCE | Obtain independent acceptance; no automatic PASS. |
+| REQUEST_EXTERNAL_WITNESS | Identify external owner and request the missing witness. |
+| PROPOSE_NEXT_SCOPED_STEP | Propose one authorized reversible check from next_falsification_actions. |
+
+On repeat or revert, unresolved history stays pending; only an explicitly
+reviewed new session may rebase, retaining the old ZIP. Before each feature
+change and after each merge, compare runtime entry points, method route,
+prompt trigger, Project Sources, evidence/negative oracle and rollback.
+Reconcile changed or missing links before claiming activation. A source
+crosswalk does not certify installed instructions, actual UI or a human trial.
 
 **Source freeze:** pin the actual CORA and TARGET revisions separately. This PR qualifies a source-level beta-v2 prompt revision; prior bytes remain in Git history, while installed Project equivalence is `UNKNOWN`. Any iKant-derived layout remains `SOURCE_CANDIDATE_ONLY`. Git, static prompt tests and controlled widget demos cannot prove installed Project prompt equivalence, a rendered user session, time saved or provider receipt. A real field experiment and independent UI readback are separate gates. On a failed leaf, return exactly one safe NEXT action, not a fictional auto-retry.
 

@@ -517,6 +517,217 @@ class CoraOneShellPresentationTests(unittest.TestCase):
                           PROVA=f"not attested for seed {i}")
             self.assertEqual(self.verify(self.render(sample)), sample)
 
+# OneShell user-experience contract: source/provenance oracles, not a UX trial.
+class OneShellExperienceContractTests(unittest.TestCase):
+    contract_path = '.cora/contracts/dod/documentation-dod.json'
+    guide_path = 'docs/AGENT_ADOPTION.md'
+    storyboard_path = 'docs/project/ONESHELL_PRESENTATION.md'
+    logo_path = 'assets/branding/cora-oneshell.png'
+    roles_path = 'cora.artifact-roles.json'
+    source_ids = ('S_IDENTITY', 'S_ONE_FRAME', 'S_VOICE', 'S_AUTHORITY',
+                  'S_GUIDANCE', 'S_CONTINUITY', 'S_ECONOMY')
+    runtime_ids = ('R_RENDER', 'R_EVIDENCE', 'R_JOURNEYS', 'R_COMPATIBILITY')
+    external_ids = ('E_HOST', 'E_READERS', 'E_RIGHTS', 'E_REVIEW')
+
+    def issues(self, root):
+        from cora.artifact_roles import roles_for, validate_declarations
+        from cora.reticulum import ordered_cut
+        errors = []
+        try:
+            contract = json.loads((root / self.contract_path).read_text('utf-8'))['oneshell_experience']
+        except (OSError, KeyError, ValueError):
+            return ['contract-missing']
+        if contract.get('schema') != 'cora-oneshell-experience/1' or contract.get('authority') != 'NONE':
+            errors.append('authority')
+        if contract.get('anchor') != {'repository': 'Luke883i/cora',
+                'base': 'd6d20e46d598dfbb35f842e497bdacb90541f64c',
+                'original_base': '421afbc6c93ef8aeb39be9200b15209627d48b58',
+                'pr108_head': '6366b950039226b65c9a5b87d8365072b5ba5571',
+                'pr108_disposition': 'MERGED_SOURCE_RECONCILED_RUNTIME_NOT_RUN'}:
+            errors.append('anchor')
+        expected = {'G_EXPERIENCE': ('AND_SOURCE_TARGET_EXTERNAL', self.source_ids + self.runtime_ids + self.external_ids)}
+        expected.update({k: ('SOURCE', ()) for k in self.source_ids})
+        expected.update({k: ('TARGET_RUNTIME', ()) for k in self.runtime_ids})
+        expected.update({k: ('EXTERNAL', ()) for k in self.external_ids})
+        nodes = contract.get('nodes', [])
+        try:
+            ordered_cut(nodes, 'G_EXPERIENCE', require_all_nodes=True)
+            if {n['id']: (n['scope'], tuple(n['depends_on'])) for n in nodes} != expected:
+                errors.append('and-cut')
+        except (ValueError, KeyError, TypeError):
+            errors.append('and-cut')
+        if any(n.get('status') != ('BLOCKED_EXTERNAL' if n.get('scope') in ('EXTERNAL', 'AND_SOURCE_TARGET_EXTERNAL') else 'NOT_RUN')
+               or not all(isinstance(n.get(k), str) and len(n[k]) > 12 for k in ('owner', 'positive', 'negative', 'rollback')) for n in nodes):
+            errors.append('unearned-status-or-oracle')
+        brand = contract.get('brand', {})
+        if brand != {'title': 'CORA OneShell', 'path': self.logo_path,
+                     'upstream_repository': 'Luke883i/iKant-EDU',
+                     'upstream_commit': 'c0c7f80a9629aeed9ce9cf989550029b22b6798b',
+                     'upstream_path': 'assets/branding/ikant-oneshell.png',
+                     'git_blob': 'cc6fa4eeb31ae76c4db35d8a571799c355014a1a',
+                     'sha256': '8e8942acd7a3673bac453c4bedc50d73564e9c43e43a8995a8f07763bf47c15f',
+                     'dimensions': [192, 190], 'rights': 'OWNER_CONFIRMATION_REQUIRED',
+                     'fallback': 'TITLE_ONLY_AND_EDGE'}:
+            errors.append('brand-provenance')
+        try:
+            raw = (root / self.logo_path).read_bytes()
+            if (hashlib.sha256(raw).hexdigest() != '8e8942acd7a3673bac453c4bedc50d73564e9c43e43a8995a8f07763bf47c15f'
+                    or raw[:8] != b'\x89PNG\r\n\x1a\n' or raw[12:16] != b'IHDR'
+                    or [int.from_bytes(raw[i:i+4], 'big') for i in (16, 20)] != [192, 190]):
+                errors.append('logo-bytes')
+        except OSError:
+            errors.append('logo-bytes')
+        ui = contract.get('presentation', {})
+        if ui != {'slots': ['ESITO', 'A', 'B', 'PROVA', 'EDGE', 'NEXT'], 'header_is_slot': False,
+                  'layout': 'ONE_VERTICAL_FRAME', 'answer': 'FULL_ASSISTANT_ANSWER_NOT_IKANT_VOICE',
+                  'support_summary_words': 20, 'evidence': 'FULL_REOPENABLE_OR_GAP',
+                  'next_actions': 1, 'automatic_effects': False, 'native_ui_claim': 'NOT_ATTESTED',
+                  'min_viewport_px': 320, 'zoom_percent': 200, 'normal_contrast_min': 4.5}:
+            errors.append('presentation')
+        metrics = contract.get('field_protocol', {})
+        if (metrics.get('design') != 'RANDOMIZED_PAIRED_COUNTERBALANCED' or metrics.get('min_independent_novices') != 12
+                or metrics.get('critical_false_promotions_max') != 0 or metrics.get('correct_decisions_min_fraction') != 0.9
+                or metrics.get('compare_each_journey_to_baseline') is not True
+                or metrics.get('median_time_ratio_max') != 1.0 or metrics.get('clarification_ratio_max') != 1.0
+                or metrics.get('status') != 'NOT_RUN'):
+            errors.append('field-protocol')
+        guide = (root / self.guide_path).read_text('utf-8')
+        try:
+            storyboard = (root / self.storyboard_path).read_text('utf-8')
+        except OSError:
+            return errors + ['storyboard-missing']
+        for token in ('one vertical frame', 'title-only fallback', '20 words per support summary',
+                      'A remains complete', 'no fabricated controls', 'not iKant runtime voice',
+                      'merged governance baseline is reconciled', 'rights confirmation',
+                      'pending-review and next-check suppression rules',
+                      '../../assets/branding/cora-oneshell.png', 'one safe next action',
+                      '8e8942acd7a3673bac453c4bedc50d73564e9c43e43a8995a8f07763bf47c15f'):
+            if token not in storyboard:
+                errors.append('storyboard:' + token)
+        if DOC.verify_project_adapter_prompt(guide):
+            errors.append('original-prompt-contract')
+        errors.extend(DOC.verify_project_activation(guide, storyboard,
+                                                  {'oneshell_experience': contract}))
+        a = contract.get('activation', {})
+        route_ids = ['SOURCE_REPLAY', 'CONTINUATION', 'RECONCILIATION',
+                     'REPORTED_PLANS', 'INVALIDATION', 'PRESENTATION']
+        if [row.get('id') for row in a.get('routes', [])] != route_ids:
+            errors.append('activation-routes')
+        from cora.chat_bundle import _COCKPIT_WHY
+        if a.get('decisions') != list(_COCKPIT_WHY):
+            errors.append('activation-decisions')
+        roles = validate_declarations(json.loads((root / self.roles_path).read_text('utf-8')))
+        if roles_for(self.logo_path, roles['rules'])['roles'] != ['DOCUMENTATION']:
+            errors.append('asset-role')
+        return errors
+
+    def test_experience_source_and_noncompensatory_scope(self):
+        from cora.reticulum import assess_cut, MODEL
+        self.assertEqual(self.issues(ROOT), [])
+        c = json.loads((ROOT / self.contract_path).read_text('utf-8'))['oneshell_experience']
+        assessment = assess_cut(c['nodes'], 'G_EXPERIENCE',
+                               {k: MODEL for k in self.source_ids + self.runtime_ids},
+                               require_all_nodes=True)
+        self.assertEqual(assessment['status'], 'BLOCKED_UNOBSERVED')
+        self.assertEqual(set(assessment['blocked_leaves']), set(self.external_ids))
+        self.assertEqual(assessment['authorization'], 'NONE')
+
+    def test_experience_physical_contract_counterexamples(self):
+        import shutil
+        import tempfile
+        files = (self.contract_path, self.guide_path, self.storyboard_path,
+                 self.logo_path, self.roles_path)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            original = {}
+            for path in files:
+                dest = root / path
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / path, dest)
+                original[path] = dest.read_bytes()
+            self.assertEqual(self.issues(root), [])
+            def contract_mutation(edit):
+                data = json.loads(original[self.contract_path])
+                edit(data['oneshell_experience'])
+                return json.dumps(data).encode('utf-8')
+            cases = [
+                (self.contract_path, contract_mutation(lambda c: c.update(authority='MERGE')), 'authority'),
+                (self.contract_path, contract_mutation(lambda c: c['anchor'].update(pr108_disposition='MERGED')), 'anchor'),
+                (self.contract_path, contract_mutation(lambda c: c['nodes'][0]['depends_on'].pop()), 'and-cut'),
+                (self.contract_path, contract_mutation(lambda c: c['nodes'][-1].update(status='PASS_SCOPED')), 'unearned-status-or-oracle'),
+                (self.contract_path, contract_mutation(lambda c: c['nodes'][1].update(negative='')), 'unearned-status-or-oracle'),
+                (self.contract_path, contract_mutation(lambda c: c['brand'].update(git_blob='0'*40)), 'brand-provenance'),
+                (self.contract_path, contract_mutation(lambda c: c['brand'].update(rights='MIT')), 'brand-provenance'),
+                (self.contract_path, contract_mutation(lambda c: c['presentation'].update(header_is_slot=True)), 'presentation'),
+                (self.contract_path, contract_mutation(lambda c: c['presentation'].update(answer='TRUNCATED')), 'presentation'),
+                (self.contract_path, contract_mutation(lambda c: c['presentation'].update(automatic_effects=True)), 'presentation'),
+                (self.contract_path, contract_mutation(lambda c: c['field_protocol'].update(critical_false_promotions_max=1)), 'field-protocol'),
+                (self.contract_path, contract_mutation(lambda c: c['field_protocol'].update(status='PASS_SCOPED')), 'field-protocol'),
+                (self.logo_path, original[self.logo_path][:-1] + bytes([original[self.logo_path][-1] ^ 1]), 'logo-bytes'),
+                (self.storyboard_path, original[self.storyboard_path].replace(b'one vertical frame', b'side by side cards'), 'storyboard:one vertical frame'),
+                (self.storyboard_path, original[self.storyboard_path].replace(b'title-only fallback', b'invented replacement image'), 'storyboard:title-only fallback'),
+                (self.storyboard_path, original[self.storyboard_path].replace(b'no fabricated controls', b'fake execution buttons'), 'storyboard:no fabricated controls'),
+                (self.storyboard_path, original[self.storyboard_path].replace(b'A remains complete', b'A may be hidden'), 'storyboard:A remains complete'),
+                (self.roles_path, json.dumps({'schema': 'cora-artifact-roles/1', 'rules': [r for r in json.loads(original[self.roles_path])['rules'] if r['pattern'] != self.logo_path]}).encode('utf-8'), 'asset-role'),
+                (self.guide_path, original[self.guide_path].replace(b'Read ONESHELL_PRESENTATION.md for layout', b'Ignore the storyboard'), 'project-activation-delegation'),
+                (self.guide_path, original[self.guide_path].replace(b'continuation.decision and review history before next_unresolved', b'next_unresolved alone'), 'project-activation-delegation'),
+                (self.contract_path, contract_mutation(lambda c: c['activation']['project_sources'][0].update(git_blob='0'*40)), 'project-activation-source-or-authority'),
+                (self.contract_path, contract_mutation(lambda c: c['activation'].update(installation='PASS_SCOPED')), 'project-activation-source-or-authority'),
+                (self.contract_path, contract_mutation(lambda c: c['activation']['routes'].pop()), 'activation-routes'),
+                (self.contract_path, contract_mutation(lambda c: c['activation']['decisions'].pop()), 'activation-decisions'),
+            ]
+            for path, changed, expected in cases:
+                with self.subTest(path=path, expected=expected):
+                    self.assertNotEqual(changed, original[path])
+                    (root / path).write_bytes(changed)
+                    try:
+                        self.assertIn(expected, self.issues(root))
+                    finally:
+                        (root / path).write_bytes(original[path])
+            self.assertEqual(self.issues(root), [])
+            print('ONESHELL_EXPERIENCE_PHYSICAL_CONTRACT: 24/24 rejected, restored positive control; not model or UI behavior')
+
+    def test_activation_routes_are_real_owner_entries_and_consume_all_decisions(self):
+        import ast
+        from cora.chat_bundle import _COCKPIT_WHY, CORA_ONESHELL_KEYS
+        a = json.loads((ROOT / self.contract_path).read_text('utf-8'))['oneshell_experience']['activation']
+        guide = (ROOT / self.guide_path).read_text('utf-8')
+        storyboard = (ROOT / self.storyboard_path).read_text('utf-8')
+        prompt = guide.split('```text\n', 1)[1].split('\n```', 1)[0]
+        expected = {
+            'SOURCE_REPLAY': ('P14', 'src/cora/cli.py', {'process-run', 'verify-process'}),
+            'CONTINUATION': ('P23', 'src/cora/chat_bundle.py', {'verify_chat_bundle', '_continuation_from_verified_bundle'}),
+            'RECONCILIATION': ('P23', 'src/cora/continuous.py', {'reconcile_committed_contract', 'verify_committed_contract'}),
+            'REPORTED_PLANS': ('P23', 'src/cora/chat_bundle.py', {'reconcile_contracts'}),
+            'INVALIDATION': ('P23', 'src/cora/reticulum.py', {'affected_cut', 'invalidated_witnesses'}),
+            'PRESENTATION': ('S1', 'src/cora/chat_bundle.py', {'render_verified_cockpit', 'render_cora_oneshell_text', 'verify_cora_oneshell_text'}),
+        }
+        self.assertEqual({r['id']: (r['trigger'], r['owner'], set(r['entries']))
+                          for r in a['routes']}, expected)
+        for route in a['routes']:
+            tree = ast.parse((ROOT / route['owner']).read_text('utf-8'))
+            if route['owner'].endswith('/cli.py'):
+                exports = {x.args[0].value for x in ast.walk(tree)
+                           if isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute)
+                           and x.func.attr == 'add_parser' and x.args
+                           and isinstance(x.args[0], ast.Constant)}
+            else:
+                exports = {x.name for x in tree.body if isinstance(x, ast.FunctionDef)}
+            self.assertTrue(set(route['entries']) <= exports, route)
+            self.assertIn(route['trigger'] + ' | ', prompt)
+            self.assertTrue(set(route['leaves']) <= set(self.source_ids + self.runtime_ids + self.external_ids))
+        self.assertEqual(a['decisions'], list(_COCKPIT_WHY))
+        for decision in _COCKPIT_WHY:
+            self.assertEqual(guide.count('| ' + decision + ' |'), 1)
+        for field in ('continuation.decision', 'contract_review', 'historical_contract_review',
+                      'first_unreconciled_contract_review', 'next_falsification_actions',
+                      'TARGET_RUNTIME', 'exact BASE'):
+            self.assertIn(field, guide)
+        self.assertEqual(tuple(re.findall(r'^\| (ESITO|A|B|PROVA|EDGE|NEXT) \|', storyboard, re.M)),
+                         CORA_ONESHELL_KEYS)
+        self.assertEqual(DOC.verify_project_activation(guide, storyboard,
+                         {'oneshell_experience': {'activation': a}}), [])
+
 
 if __name__ == "__main__":
     unittest.main()

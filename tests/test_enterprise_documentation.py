@@ -23,10 +23,10 @@ class EnterpriseDocumentDoDTests(unittest.TestCase):
         actual = DOC.census_markdown(ROOT)
         self.assertEqual(actual["status"], "PASS_SCOPED", actual["errors"])
         self.assertEqual(actual["source_commit"], DOC.census_markdown(ROOT)["source_commit"])
-        self.assertEqual(actual["counts"]["markdown"], 48)
-        self.assertEqual(actual["counts"]["active"], 31)
+        self.assertEqual(actual["counts"]["markdown"], 49)
+        self.assertEqual(actual["counts"]["active"], 32)
         self.assertEqual(actual["counts"]["historical"], 17)
-        self.assertEqual(actual["counts"]["original_git_parity"], 48)
+        self.assertEqual(actual["counts"]["original_git_parity"], 49)
         self.assertEqual(actual["counts"]["broken_local_links"], 0)
         self.assertEqual(actual["counts"]["missing_current_contracts"], 0)
         self.assertEqual(actual["counts"]["active_index_only"], sum(
@@ -456,7 +456,7 @@ class FullSurfaceExecutionTests(unittest.TestCase):
         }
         self.assertEqual(counts, expected)
         self.assertEqual(len(ledger["records"]), len(paths))
-        self.assertEqual(counts["markdown"], 48)  # existing registry contract
+        self.assertEqual(counts["markdown"], 49)  # existing registry contract
         # The installed interpreter package is the runtime source of the CLI;
         # compare its shipped .py and optional ESM bytes to every original
         # Git source object, not only to the prerelease version string.

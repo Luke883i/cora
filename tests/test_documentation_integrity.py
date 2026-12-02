@@ -38,7 +38,7 @@ class DocumentationDoDTests(unittest.TestCase):
     def test_01_current_documentation_inventory_and_links(self):
         self.assertEqual(doc.verify(ROOT), [])
         registry = json.loads((ROOT / "docs/documentation-registry.json").read_text("utf-8"))
-        self.assertEqual(len(registry["documents"]), 48)
+        self.assertEqual(len(registry["documents"]), 49)
         self.assertEqual(sum(bool(x["baseline_blob"]) for x in registry["documents"]), 43)
         self.assertEqual(registry["authority"],
                          "MAINTAINER_DECLARATION_NOT_INDEPENDENT_ATTESTATION")
