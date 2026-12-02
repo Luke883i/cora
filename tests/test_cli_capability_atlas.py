@@ -115,7 +115,7 @@ class CapabilityAtlasTests(unittest.TestCase):
             ".cora/assurance/documentation-proofs.json",
         }.issubset(assurance_now))
         self.assertEqual(r["surfaces"]["assurance_records"], len(assurance_now))
-        self.assertEqual(r["surfaces"]["markdown"], 48)
+        self.assertEqual(r["surfaces"]["markdown"], 49)
         self.assertGreaterEqual(r["surfaces"]["test_modules"], 36)
         self.assertEqual(r["authorization"], "NONE")
         self.assertEqual(r["governed_status"], "BLOCKED_EXTERNAL")

@@ -65,8 +65,8 @@ jobs:
           sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
           assert j['schema']=='cora-markdown-census/1'
           assert j['source_commit']==sha and j['status']=='PASS_SCOPED', j['errors']
-          assert j['counts']['markdown']==48 and j['counts']['active']==31
-          assert j['counts']['historical']==17 and j['counts']['original_git_parity']==48
+          assert j['counts']['markdown']==49 and j['counts']['active']==32
+          assert j['counts']['historical']==17 and j['counts']['original_git_parity']==49
           assert j['counts']['broken_local_links']==0
           assert j['counts']['missing_current_contracts']==0
           assert j['external_acceptance']=='BLOCKED_EXTERNAL'
@@ -169,7 +169,7 @@ jobs:
           python tools/verify_layout_simplification.py --repo . --revision HEAD --output /tmp/cora-layout-proof.json
           python tools/verify_layout_simplification.py --repo . --revision HEAD --replay /tmp/cora-layout-proof.json > /tmp/cora-layout-replayed.json
           python -m unittest discover -s tests -p 'test_filesystem_layout_preservation.py' -v
-          python -c 'import json; x=json.load(open("/tmp/cora-layout-proof.json")); assert x["root_before"]==25 and x["root_after"]==11 and x["remaining_root_cora_json"]==2 and x["internal_contract_blobs_preserved"]==2 and x["thematic_byte_identical"]==8 and x["thematic_structural_rewrites"]==3 and x["top_level_docs_removed"]==14 and x["historical_blobs_preserved"]==14 and x["historical_records"]==17 and x["registered_markdown"]==48 and x["cli_commands"]==71 and x["dod"]["nodes"]==23 and x["authorization"]=="NONE" and x["safe_deletion"]=="NOT_AUTHORIZED"'
+          python -c 'import json; x=json.load(open("/tmp/cora-layout-proof.json")); assert x["root_before"]==25 and x["root_after"]==11 and x["remaining_root_cora_json"]==2 and x["internal_contract_blobs_preserved"]==2 and x["thematic_byte_identical"]==8 and x["thematic_structural_rewrites"]==3 and x["top_level_docs_removed"]==14 and x["historical_blobs_preserved"]==14 and x["historical_records"]==17 and x["registered_markdown"]==49 and x["cli_commands"]==71 and x["dod"]["nodes"]==23 and x["authorization"]=="NONE" and x["safe_deletion"]=="NOT_AUTHORIZED"'
       - name: Falsify ten thousand preseeded layout semantic cases twice
         run: |
           python tools/verify_layout_simplification.py --repo . --revision HEAD --stress --cases 10000 --seed 883 --output /tmp/cora-layout-stress.json

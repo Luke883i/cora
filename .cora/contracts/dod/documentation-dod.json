@@ -653,7 +653,7 @@
         "scope": "SOURCE",
         "depends_on": [],
         "status": "NOT_RUN",
-        "owner": "docs/AGENT_ADOPTION.md and asset manifest",
+        "owner": "docs/project/ONESHELL_PRESENTATION.md and asset manifest",
         "positive": "Canonical original PNG byte-identical with upstream SHA and light contrast patch; title-only fallback on missing bytes or renderer.",
         "negative": "Alter logo, digest or origin; assert no substitute logo or rendering claim.",
         "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
@@ -663,7 +663,7 @@
         "scope": "SOURCE",
         "depends_on": [],
         "status": "NOT_RUN",
-        "owner": "docs/AGENT_ADOPTION.md and chat_bundle presentation",
+        "owner": "docs/project/ONESHELL_PRESENTATION.md and chat_bundle presentation",
         "positive": "R0 header not slot; ordered six regions in one full-width frame; A dominant on mobile and desktop.",
         "negative": "Add seventh slot, side-by-side A/B or hidden answer; reject contract.",
         "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
@@ -673,7 +673,7 @@
         "scope": "SOURCE",
         "depends_on": [],
         "status": "NOT_RUN",
-        "owner": "docs/AGENT_ADOPTION.md and existing text projection",
+        "owner": "docs/project/ONESHELL_PRESENTATION.md and existing text projection",
         "positive": "Plain user language; explain jargon once; A complete; 20-word cap only for authored support summaries, raw evidence intact.",
         "negative": "Truncate A, collapse mandatory EDGE, or shorten a receipt; reject contract.",
         "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
@@ -799,6 +799,119 @@
         "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
       }
     ],
-    "next": "On the reconciled merged BASE, qualify the existing continuation and read-only reader before runtime adoption; repin on source change, with no fixed PR count."
+    "next": "On the reconciled merged BASE, qualify the existing continuation and read-only reader before runtime adoption; repin on source change, with no fixed PR count.",
+    "activation": {
+      "schema": "cora-project-activation/1",
+      "authority": "NONE",
+      "prompt_owner": "docs/AGENT_ADOPTION.md",
+      "project_sources": [
+        {
+          "path": "docs/AGENT_ADOPTION.md",
+          "git_blob": "dd4385c89f27e5fe3e29d41cab4c926b8cacb6ec",
+          "role": "METHOD_AND_ROUTING"
+        },
+        {
+          "path": "docs/project/ONESHELL_PRESENTATION.md",
+          "git_blob": "2ae8afe8450b64b2b94ec9ddb3c57ac87c129d89",
+          "role": "PRESENTATION_ONLY"
+        }
+      ],
+      "optional_image": "assets/branding/cora-oneshell.png",
+      "fallback": "METHOD_ONLY_TEXT_EDGE",
+      "installation": "NOT_ATTESTED",
+      "routes": [
+        {
+          "id": "SOURCE_REPLAY",
+          "trigger": "P14",
+          "owner": "src/cora/cli.py",
+          "entries": [
+            "process-run",
+            "verify-process"
+          ],
+          "leaves": [
+            "R_EVIDENCE",
+            "R_COMPATIBILITY"
+          ]
+        },
+        {
+          "id": "CONTINUATION",
+          "trigger": "P23",
+          "owner": "src/cora/chat_bundle.py",
+          "entries": [
+            "verify_chat_bundle",
+            "_continuation_from_verified_bundle"
+          ],
+          "leaves": [
+            "S_CONTINUITY",
+            "R_JOURNEYS"
+          ]
+        },
+        {
+          "id": "RECONCILIATION",
+          "trigger": "P23",
+          "owner": "src/cora/continuous.py",
+          "entries": [
+            "reconcile_committed_contract",
+            "verify_committed_contract"
+          ],
+          "leaves": [
+            "S_CONTINUITY",
+            "R_EVIDENCE"
+          ]
+        },
+        {
+          "id": "REPORTED_PLANS",
+          "trigger": "P23",
+          "owner": "src/cora/chat_bundle.py",
+          "entries": [
+            "reconcile_contracts"
+          ],
+          "leaves": [
+            "S_CONTINUITY",
+            "R_JOURNEYS"
+          ]
+        },
+        {
+          "id": "INVALIDATION",
+          "trigger": "P23",
+          "owner": "src/cora/reticulum.py",
+          "entries": [
+            "affected_cut",
+            "invalidated_witnesses"
+          ],
+          "leaves": [
+            "S_CONTINUITY",
+            "R_EVIDENCE"
+          ]
+        },
+        {
+          "id": "PRESENTATION",
+          "trigger": "S1",
+          "owner": "src/cora/chat_bundle.py",
+          "entries": [
+            "render_verified_cockpit",
+            "render_cora_oneshell_text",
+            "verify_cora_oneshell_text"
+          ],
+          "leaves": [
+            "S_ONE_FRAME",
+            "R_RENDER",
+            "E_HOST"
+          ]
+        }
+      ],
+      "decisions": [
+        "PAUSE_CAPACITY_AND_REBASE",
+        "REVIEW_CHANGED_CONTRACT",
+        "REVALIDATE_CHANGED_SOURCE",
+        "REPLAN_STALLED_REPORTS",
+        "REQUEST_INDEPENDENT_ACCEPTANCE",
+        "REQUEST_EXTERNAL_WITNESS",
+        "PROPOSE_NEXT_SCOPED_STEP"
+      ],
+      "feature_change_policy": "RECONCILE_RUNTIME_METHOD_PROMPT_SOURCES_ORACLE_ROLLBACK",
+      "runtime_execution": "NOT_ATTESTED",
+      "external": "BLOCKED_EXTERNAL"
+    }
   }
 }

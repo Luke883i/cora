@@ -730,7 +730,8 @@
       "docs/archive/decisions/ADR-PR07.md",
       "docs/archive/decisions/ADR-PR15.md",
       "docs/archive/dod/DOD_PR16_SEMANTIC_ASSURANCE.md",
-      "docs/archive/dod/DOD_PR17_AGENT.md"
+      "docs/archive/dod/DOD_PR17_AGENT.md",
+      "docs/project/ONESHELL_PRESENTATION.md"
     ],
     "test_modules": [
       "tests/test_agent_adversarial_coverage.py",

@@ -119,7 +119,7 @@ class LayoutSimplificationTests(unittest.TestCase):
         self.assertEqual(report["thematic_byte_identical"],8)
         self.assertEqual(report["thematic_structural_rewrites"],3)
         self.assertEqual(report["remaining_root_cora_json"],2)
-        self.assertEqual(report["registered_markdown"],48)
+        self.assertEqual(report["registered_markdown"],49)
         self.assertEqual(report["historical_records"],17)
         self.assertEqual(report["cli_commands"],71)
         self.assertEqual(report["dod"]["nodes"],23)

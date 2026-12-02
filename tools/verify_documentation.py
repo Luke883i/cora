@@ -15,7 +15,7 @@ from urllib.parse import unquote
 
 BASELINE_SHA = "ee6da7625dae1e4101e06eb979a348610f39093b"
 BASELINE_MD = 43
-EXPECTED_MD = 48
+EXPECTED_MD = 49
 EXTERNAL = {"E01", "E02", "E03"}
 SOURCE = {f"S{i:02d}" for i in range(1, 19)}
 CUTS = {
@@ -661,6 +661,38 @@ def verify_project_adapter_prompt(guide: str) -> list[str]:
             or "source-receipt.json" not in prompt
             or "authorization" not in prompt.lower()):
         errors.append("project-adapter-transfer-boundary")
+    if not all(token in prompt for token in (
+            "Read pinned AGENT_ADOPTION.md for routes",
+            "Read ONESHELL_PRESENTATION.md for layout",
+            "missing/stale sources = EDGE",
+            "continuation.decision and review history before next_unresolved")):
+        errors.append("project-activation-delegation")
+    return sorted(set(errors))
+
+
+def verify_project_activation(guide: str, storyboard: str, contract: dict) -> list[str]:
+    """Bind the two Project Sources to their declared bytes, not installed UI."""
+    errors = verify_project_adapter_prompt(guide)
+    a = contract.get("oneshell_experience", {}).get("activation", {})
+    paths = ("docs/AGENT_ADOPTION.md", "docs/project/ONESHELL_PRESENTATION.md")
+    expected = [{"path": p, "git_blob": git_blob_sha(body.encode("utf-8")), "role": role}
+                for p, body, role in zip(paths, (guide, storyboard),
+                                       ("METHOD_AND_ROUTING", "PRESENTATION_ONLY"))]
+    if (a.get("schema") != "cora-project-activation/1" or a.get("authority") != "NONE"
+            or a.get("prompt_owner") != paths[0] or a.get("project_sources") != expected
+            or a.get("optional_image") != "assets/branding/cora-oneshell.png"
+            or a.get("fallback") != "METHOD_ONLY_TEXT_EDGE"
+            or a.get("installation") != "NOT_ATTESTED"
+            or a.get("runtime_execution") != "NOT_ATTESTED"
+            or a.get("external") != "BLOCKED_EXTERNAL"
+            or a.get("feature_change_policy") !=
+                "RECONCILE_RUNTIME_METHOD_PROMPT_SOURCES_ORACLE_ROLLBACK"):
+        errors.append("project-activation-source-or-authority")
+    if ("## Rendering algorithm (Host, not a software hook)" not in storyboard
+            or "this document owns presentation only" not in storyboard
+            or "the sole presentation owner is" not in guide.lower()
+            or "CORA LOCAL PROJECT ADAPTER" in storyboard):
+        errors.append("project-activation-owner")
     return sorted(set(errors))
 
 
@@ -1038,8 +1070,13 @@ def verify(root: Path) -> list[str]:
     # Physical line count is diagnostic, not evidence of usability or accuracy.
     # PR42 replaces the former 180-line hard gate with source-bound predicates.
     errors.extend(verify_readme_semantics(readme, root=root))
-    errors.extend(verify_project_adapter_prompt(
-        (root / "docs/AGENT_ADOPTION.md").read_text("utf-8")))
+    try:
+        errors.extend(verify_project_activation(
+            (root / "docs/AGENT_ADOPTION.md").read_text("utf-8"),
+            (root / "docs/project/ONESHELL_PRESENTATION.md").read_text("utf-8"),
+            json.loads((root / ".cora/contracts/dod/documentation-dod.json").read_text("utf-8"))))
+    except (OSError, ValueError, TypeError, AttributeError):
+        errors.append("project-activation-source-unavailable")
     errors.extend(verify_project_zip_lifecycle(
         readme, (root / "docs/AGENT_ADOPTION.md").read_text("utf-8"),
         (root / "docs/GETTING_STARTED.md").read_text("utf-8")))

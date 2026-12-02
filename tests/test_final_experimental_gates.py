@@ -54,7 +54,7 @@ class FinalExperimentalClosureTests(unittest.TestCase):
     def test_02_current_git_and_document_ontology(self):
         report = final.analyze(ROOT, self.sha)
         self.assertEqual(report["commit"], self.sha)
-        self.assertEqual(report["counts"]["markdown"], 48)
+        self.assertEqual(report["counts"]["markdown"], 49)
         self.assertEqual(report["counts"]["cli"], 71)
         self.assertEqual(report["counts"]["declared_roles"],
                          report["counts"]["tracked"])

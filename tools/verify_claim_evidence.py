@@ -178,7 +178,7 @@ def _changed_source_guards(store: SourceStore, errors: list[str]) -> None:
         for pattern, label in CRITICAL:
             if re.search(pattern, body, flags=re.I):
                 errors.append("semantic-contradiction:" + label + ":" + path)
-    _ok(len(active) == 31, errors, "active-document-status-count")
+    _ok(len(active) == 32, errors, "active-document-status-count")
     _ok("not a coding agent" in readme.lower().replace("*", ""),
         errors, "readme-agent-boundary-missing")
 
@@ -270,7 +270,7 @@ def _semantic_oracles(store: SourceStore, errors: list[str]) -> None:
     registry = docs["documents"]
     seen_paths = [d["path"] for d in registry]
     current_md = {p for p in store.tree if p.endswith(".md")}
-    _ok(len(registry) == 48 and len(set(seen_paths)) == 48 and
+    _ok(len(registry) == 49 and len(set(seen_paths)) == 49 and
         set(seen_paths) == current_md,
         errors, "S07-S08:git-document-registry-mismatch")
     _ok({n["id"] for n in dod["nodes"]} ==

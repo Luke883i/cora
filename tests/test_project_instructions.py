@@ -521,6 +521,7 @@ class CoraOneShellPresentationTests(unittest.TestCase):
 class OneShellExperienceContractTests(unittest.TestCase):
     contract_path = '.cora/contracts/dod/documentation-dod.json'
     guide_path = 'docs/AGENT_ADOPTION.md'
+    storyboard_path = 'docs/project/ONESHELL_PRESENTATION.md'
     logo_path = 'assets/branding/cora-oneshell.png'
     roles_path = 'cora.artifact-roles.json'
     source_ids = ('S_IDENTITY', 'S_ONE_FRAME', 'S_VOICE', 'S_AUTHORITY',
@@ -591,16 +592,30 @@ class OneShellExperienceContractTests(unittest.TestCase):
                 or metrics.get('status') != 'NOT_RUN'):
             errors.append('field-protocol')
         guide = (root / self.guide_path).read_text('utf-8')
+        try:
+            storyboard = (root / self.storyboard_path).read_text('utf-8')
+        except OSError:
+            return errors + ['storyboard-missing']
         for token in ('one vertical frame', 'title-only fallback', '20 words per support summary',
                       'A remains complete', 'no fabricated controls', 'not iKant runtime voice',
                       'merged governance baseline is reconciled', 'rights confirmation',
                       'pending-review and next-check suppression rules',
-                      '../assets/branding/cora-oneshell.png', 'one safe next action',
+                      '../../assets/branding/cora-oneshell.png', 'one safe next action',
                       '8e8942acd7a3673bac453c4bedc50d73564e9c43e43a8995a8f07763bf47c15f'):
-            if token not in guide:
-                errors.append('guide:' + token)
+            if token not in storyboard:
+                errors.append('storyboard:' + token)
         if DOC.verify_project_adapter_prompt(guide):
             errors.append('original-prompt-contract')
+        errors.extend(DOC.verify_project_activation(guide, storyboard,
+                                                  {'oneshell_experience': contract}))
+        a = contract.get('activation', {})
+        route_ids = ['SOURCE_REPLAY', 'CONTINUATION', 'RECONCILIATION',
+                     'REPORTED_PLANS', 'INVALIDATION', 'PRESENTATION']
+        if [row.get('id') for row in a.get('routes', [])] != route_ids:
+            errors.append('activation-routes')
+        from cora.chat_bundle import _COCKPIT_WHY
+        if a.get('decisions') != list(_COCKPIT_WHY):
+            errors.append('activation-decisions')
         roles = validate_declarations(json.loads((root / self.roles_path).read_text('utf-8')))
         if roles_for(self.logo_path, roles['rules'])['roles'] != ['DOCUMENTATION']:
             errors.append('asset-role')
@@ -620,7 +635,8 @@ class OneShellExperienceContractTests(unittest.TestCase):
     def test_experience_physical_contract_counterexamples(self):
         import shutil
         import tempfile
-        files = (self.contract_path, self.guide_path, self.logo_path, self.roles_path)
+        files = (self.contract_path, self.guide_path, self.storyboard_path,
+                 self.logo_path, self.roles_path)
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             original = {}
@@ -648,11 +664,17 @@ class OneShellExperienceContractTests(unittest.TestCase):
                 (self.contract_path, contract_mutation(lambda c: c['field_protocol'].update(critical_false_promotions_max=1)), 'field-protocol'),
                 (self.contract_path, contract_mutation(lambda c: c['field_protocol'].update(status='PASS_SCOPED')), 'field-protocol'),
                 (self.logo_path, original[self.logo_path][:-1] + bytes([original[self.logo_path][-1] ^ 1]), 'logo-bytes'),
-                (self.guide_path, original[self.guide_path].replace(b'one vertical frame', b'side by side cards'), 'guide:one vertical frame'),
-                (self.guide_path, original[self.guide_path].replace(b'title-only fallback', b'invented replacement image'), 'guide:title-only fallback'),
-                (self.guide_path, original[self.guide_path].replace(b'no fabricated controls', b'fake execution buttons'), 'guide:no fabricated controls'),
-                (self.guide_path, original[self.guide_path].replace(b'A remains complete', b'A may be hidden'), 'guide:A remains complete'),
+                (self.storyboard_path, original[self.storyboard_path].replace(b'one vertical frame', b'side by side cards'), 'storyboard:one vertical frame'),
+                (self.storyboard_path, original[self.storyboard_path].replace(b'title-only fallback', b'invented replacement image'), 'storyboard:title-only fallback'),
+                (self.storyboard_path, original[self.storyboard_path].replace(b'no fabricated controls', b'fake execution buttons'), 'storyboard:no fabricated controls'),
+                (self.storyboard_path, original[self.storyboard_path].replace(b'A remains complete', b'A may be hidden'), 'storyboard:A remains complete'),
                 (self.roles_path, json.dumps({'schema': 'cora-artifact-roles/1', 'rules': [r for r in json.loads(original[self.roles_path])['rules'] if r['pattern'] != self.logo_path]}).encode('utf-8'), 'asset-role'),
+                (self.guide_path, original[self.guide_path].replace(b'Read ONESHELL_PRESENTATION.md for layout', b'Ignore the storyboard'), 'project-activation-delegation'),
+                (self.guide_path, original[self.guide_path].replace(b'continuation.decision and review history before next_unresolved', b'next_unresolved alone'), 'project-activation-delegation'),
+                (self.contract_path, contract_mutation(lambda c: c['activation']['project_sources'][0].update(git_blob='0'*40)), 'project-activation-source-or-authority'),
+                (self.contract_path, contract_mutation(lambda c: c['activation'].update(installation='PASS_SCOPED')), 'project-activation-source-or-authority'),
+                (self.contract_path, contract_mutation(lambda c: c['activation']['routes'].pop()), 'activation-routes'),
+                (self.contract_path, contract_mutation(lambda c: c['activation']['decisions'].pop()), 'activation-decisions'),
             ]
             for path, changed, expected in cases:
                 with self.subTest(path=path, expected=expected):
@@ -663,7 +685,50 @@ class OneShellExperienceContractTests(unittest.TestCase):
                     finally:
                         (root / path).write_bytes(original[path])
             self.assertEqual(self.issues(root), [])
-            print('ONESHELL_EXPERIENCE_PHYSICAL_CONTRACT: 18/18 rejected, restored positive control; not model or UI behavior')
+            print('ONESHELL_EXPERIENCE_PHYSICAL_CONTRACT: 24/24 rejected, restored positive control; not model or UI behavior')
+
+    def test_activation_routes_are_real_owner_entries_and_consume_all_decisions(self):
+        import ast
+        from cora.chat_bundle import _COCKPIT_WHY, CORA_ONESHELL_KEYS
+        a = json.loads((ROOT / self.contract_path).read_text('utf-8'))['oneshell_experience']['activation']
+        guide = (ROOT / self.guide_path).read_text('utf-8')
+        storyboard = (ROOT / self.storyboard_path).read_text('utf-8')
+        prompt = re.search(r'(?ms)^\x60\x60\x60text\n(CORA LOCAL PROJECT ADAPTER.*?)\n\x60\x60\x60
+    unittest.main()
+, guide).group(1)
+        expected = {
+            'SOURCE_REPLAY': ('P14', 'src/cora/cli.py', {'process-run', 'verify-process'}),
+            'CONTINUATION': ('P23', 'src/cora/chat_bundle.py', {'verify_chat_bundle', '_continuation_from_verified_bundle'}),
+            'RECONCILIATION': ('P23', 'src/cora/continuous.py', {'reconcile_committed_contract', 'verify_committed_contract'}),
+            'REPORTED_PLANS': ('P23', 'src/cora/chat_bundle.py', {'reconcile_contracts'}),
+            'INVALIDATION': ('P23', 'src/cora/reticulum.py', {'affected_cut', 'invalidated_witnesses'}),
+            'PRESENTATION': ('S1', 'src/cora/chat_bundle.py', {'render_verified_cockpit', 'render_cora_oneshell_text', 'verify_cora_oneshell_text'}),
+        }
+        self.assertEqual({r['id']: (r['trigger'], r['owner'], set(r['entries']))
+                          for r in a['routes']}, expected)
+        for route in a['routes']:
+            tree = ast.parse((ROOT / route['owner']).read_text('utf-8'))
+            if route['owner'].endswith('/cli.py'):
+                exports = {x.args[0].value for x in ast.walk(tree)
+                           if isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute)
+                           and x.func.attr == 'add_parser' and x.args
+                           and isinstance(x.args[0], ast.Constant)}
+            else:
+                exports = {x.name for x in tree.body if isinstance(x, ast.FunctionDef)}
+            self.assertTrue(set(route['entries']) <= exports, route)
+            self.assertIn(route['trigger'] + ' | ', prompt)
+            self.assertTrue(set(route['leaves']) <= set(self.source_ids + self.runtime_ids + self.external_ids))
+        self.assertEqual(a['decisions'], list(_COCKPIT_WHY))
+        for decision in _COCKPIT_WHY:
+            self.assertEqual(guide.count('| ' + decision + ' |'), 1)
+        for field in ('continuation.decision', 'contract_review', 'historical_contract_review',
+                      'first_unreconciled_contract_review', 'next_falsification_actions',
+                      'TARGET_RUNTIME', 'exact BASE'):
+            self.assertIn(field, guide)
+        self.assertEqual(tuple(re.findall(r'^\| (ESITO|A|B|PROVA|EDGE|NEXT) \|', storyboard, re.M)),
+                         CORA_ONESHELL_KEYS)
+        self.assertEqual(DOC.verify_project_activation(guide, storyboard,
+                         {'oneshell_experience': {'activation': a}}), [])
 
 
 if __name__ == "__main__":

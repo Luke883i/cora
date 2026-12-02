@@ -11,7 +11,7 @@ Start at the [README](../README.md): a source-scoped product promise, a bounded 
 
 ## How to navigate
 
-The [README](../README.md) is the **compressed public front door**: outcome, method, first use in ChatGPT or Python, target boundaries and evidence. Implementation and historical detail belongs in the linked guides. This file remains the **exhaustive 48-document index**, not a second landing page. Read in the order: README → user task → current method → applicable DoD and source evidence → historical ADR/audit only when needed. Links and document classifications are checked by `tools/verify_documentation.py`; navigation alone does not establish user comprehension.
+The [README](../README.md) is the **compressed public front door**: outcome, method, first use in ChatGPT or Python, target boundaries and evidence. Implementation and historical detail belongs in the linked guides. This file remains the **exhaustive 49-document index**, not a second landing page. Read in the order: README → user task → current method → applicable DoD and source evidence → historical ADR/audit only when needed. Links and document classifications are checked by `tools/verify_documentation.py`; navigation alone does not establish user comprehension.
 
 ## Choose your path
 
@@ -123,6 +123,7 @@ Machine inventory: [documentation registry](documentation-registry.json); [docum
 
 - [GETTING STARTED](GETTING_STARTED.md) — CURRENT · METHOD
 - [AGENT ADOPTION](AGENT_ADOPTION.md) — CURRENT · METHOD
+- [ONESHELL PRESENTATION](project/ONESHELL_PRESENTATION.md) — CURRENT · METHOD (Project Source, presentation only)
 - [CLI REFERENCE](CLI_REFERENCE.md) — CURRENT · REFERENCE
 - [DOCUMENTATION DOD](DOCUMENTATION_DOD.md) — CURRENT · DOD
 

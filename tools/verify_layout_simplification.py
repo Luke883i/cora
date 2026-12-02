@@ -476,8 +476,10 @@ def _validate_current_documentation_dod(historical: dict, current: dict) -> None
         # Admit only this exact non-authorizing, source-reconciled addendum.
         # Its separate experience tests own UX semantics; this historical
         # migration guard only protects the declared contract identity.
-        if domain_hash("CORA:layout-oneshell-addendum:1", current["oneshell_experience"]) != (
-                "19620a470791c428ffce89cd509c6ae683a0d697f63e3babe540b47127f7b875"):
+        if domain_hash("CORA:layout-oneshell-addendum:1", current["oneshell_experience"]) not in (
+                "19620a470791c428ffce89cd509c6ae683a0d697f63e3babe540b47127f7b875",
+                "b8975ba64752c527365bdb8f0a002207492a86ae208df3b26b5b2992c21f8b07"):
+
             raise ValueError("unauthorized postmigration OneShell experience DoD evolution")
 
 
@@ -555,6 +557,7 @@ def _validate_theme(repo:Path,sha:str,baseline:dict,head:dict,manifest:dict)->di
                             re.fullmatch(r"\.github/workflows/[^/]+\.ya?ml",p) for p in added)) or (
                         group=="assurance_records" and all(
                             re.fullmatch(r"\.cora/assurance/[^/]+\.json",p) for p in added)) or (
+                        group=="markdown" and added=={"docs/project/ONESHELL_PRESENTATION.md"}) or (
                         not added)
                     if not eligible or any(p not in head for p in added):
                         raise ValueError("thematic Git source/target identity drift: "+group)
@@ -659,7 +662,8 @@ def check(repo:Path,revision:str="HEAD")->dict:
         raise ValueError("root or active docs simplification count drift")
     reg=_json(repo,sha,"docs/documentation-registry.json")
     records={x["path"]:x for x in reg["documents"]}
-    if len(records)!=48 or len(reg["documents"])!=48:
+    expected_documents=48+int("docs/project/ONESHELL_PRESENTATION.md" in head)
+    if len(records)!=expected_documents or len(reg["documents"])!=expected_documents:
         raise ValueError("document inventory count drift")
     for row in entries:
         if row["kind"]=="HISTORICAL_MARKDOWN":
@@ -716,7 +720,7 @@ def check(repo:Path,revision:str="HEAD")->dict:
            "thematic_byte_identical":thematic["byte_identical"],
            "thematic_structural_rewrites":thematic["rewritten"],
            "remaining_root_cora_json":thematic["remaining_root"],
-           "registered_markdown":48,"historical_records":17,
+           "registered_markdown":expected_documents,"historical_records":17,
            "cli_commands":71,"dod":_dod(repo,sha),
            "seed_families":len(_preseed(repo,sha)["mutants"]),
            "link_verification":"REQUIRES_EXISTING_DOCUMENTATION_VERIFIER",

@@ -271,7 +271,7 @@ def analyze(repo: Path, revision: str = "HEAD", *, run_behavior: bool = False) -
     registry = json.loads(source(repo, sha, "docs/documentation-registry.json"))
     md = {path for path in files if path.endswith(".md")}
     documented = {r["path"] for r in registry["documents"]}
-    if md != documented or len(md) != 48:
+    if md != documented or len(md) != 49:
         raise ValueError("markdown registry is not 100 percent complete")
     roles = json.loads(source(repo, sha, "cora.artifact-roles.json"))["rules"]
     unclassified = sorted(path for path in files if not any(
