@@ -1591,6 +1591,13 @@
         "ARTIFACT_INDEX"
       ],
       "rationale": "Traceability table for 109 historical issue records and action owners; not a runtime or human attestation."
+    },
+    {
+      "pattern": "assets/branding/cora-oneshell.png",
+      "roles": [
+        "DOCUMENTATION"
+      ],
+      "rationale": "Pinned presentation emblem from iKant-EDU; no execution, approval, or implicit redistribution license."
     }
   ]
 }
