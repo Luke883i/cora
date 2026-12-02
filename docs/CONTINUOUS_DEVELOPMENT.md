@@ -594,3 +594,45 @@ receipts with independent readback; finally obtain independent studies,
 governed host review and real evidence of effort reduction. If a source gate
 fails, stop and correct that owner. If an external gate is absent, retain
 \`BLOCKED_EXTERNAL\`, not an invented PASS. Recompute after actual merge SHA.
+
+## Engineering contract reconciliation
+
+The existing chat-bundle continuation derives contract differences from replayed
+iteration bytes: intent, goal, DoD fields, roadmap ordering and references, and
+falsifier claim/method/oracle. Caller statuses do not count as contract progress.
+The current plan is compared with both the preceding round and the initial
+session benchmark. Repeating or reverting a materially changed plan does not
+acknowledge the outstanding review. Reconcile with the owner, revalidate the
+necessary evidence and explicitly start a new session when rebasing; retain the
+original archive and its independently held digest. No automatic rebase or
+acknowledgment is inferred. A repeated unchanged source revision is a source
+progress warning, not proof that no external work occurred.
+
+The narrow controlled grammar recognizes exact English/Italian preservation and
+change-permission clauses for one named subject. Other changed prose requires
+review, not an inferred semantic equivalence. Reticular impact follows declared
+prerequisites and dependent conclusions, including removed obligations in the
+old plan. It does not establish dynamic runtime causality. Runtime witnesses in
+the contextual gate must identify the exact BASE and remain runtime witnesses;
+not invalidated still means revalidation required.
+
+For a repository that explicitly stores compatible `cora-chat-iteration/1`
+plans at the same path in two commits, the existing continuous owner provides a
+read-only Python API (no new CLI command):
+
+```python
+from cora.continuous import reconcile_committed_contract, verify_committed_contract
+report = reconcile_committed_contract(repo, base, head, path="plan.json", session=proposal)
+assert verify_committed_contract(repo, report, session=proposal)
+```
+
+This opens exact ancestor/descendant Git blobs, rejects mismatches and ignores
+working-tree edits. The caller must supply the target's compatible plan and
+chat proposal; no arbitrary target roadmap translation or automatic chat access
+is claimed. A changed contract withholds ordinary next-check advice until human
+reconciliation. Old ZIP entries and DoD receipt bytes remain unchanged; the
+current continuation and HTML are derived views, not independent evidence.
+The existing native suite exercises the transition oracles and twelve physical
+source lesions with the same disposable-source mutation runner. No source
+report, test count, comparator or hash establishes independent human acceptance,
+open-domain semantics, general causal benefit or net product contraction.

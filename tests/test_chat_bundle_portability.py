@@ -488,4 +488,29 @@ class EngineeringTransitionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate_contextual(repo, base, head, contract=contract, witnesses=[dict(witness, revision=head)], intent=intent)
 
+    def test_transition_caller_reports_cannot_hide_source_stall(self):
+        for n in (1, 2, 3):
+            step = self.step(n)
+            step['dod']['nodes'][0]['evidence_refs'] = ['caller-report-' + str(n)]
+            advice = append_chat_iteration(self.bundle, repo=self.repo, step=step, receipt=self.receipt())['continuation']
+        self.assertTrue(advice['caller_only_evidence_delta'])
+        self.assertTrue(advice['repeated_no_progress_tail'])
+        self.assertEqual(advice['decision'], 'REPLAN_STALLED_REPORTS')
+        self.assertEqual(advice['next_falsification_actions'], [])
+
+    def test_transition_source_change_withholds_old_actions(self):
+        append_chat_iteration(self.bundle, repo=self.repo, step=self.step(), receipt=self.receipt())
+        report = append_chat_iteration(self.bundle, repo=self.repo, step=self.step(2), receipt=self.receipt('b'*40))
+        self.assertEqual(report['continuation']['decision'], 'REVALIDATE_CHANGED_SOURCE')
+        self.assertEqual(report['continuation']['next_falsification_actions'], [])
+        self.assertEqual(report['cockpit']['recommended'], 'REPLAN')
+
+    def test_transition_physical_source_mutations(self):
+        from cora_self_mutations import run_mutations, TRANSITION_MUTANTS
+        root = Path(__file__).resolve().parents[1]
+        result = run_mutations(root, TRANSITION_MUTANTS)
+        self.assertEqual(result['total'], 12)
+        self.assertEqual(result['result'], 'PASS_SCOPED', result)
+        self.assertEqual(result['killed'], result['total'])
+
 if __name__=='__main__': unittest.main()
