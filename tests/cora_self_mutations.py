@@ -45,6 +45,45 @@ MUTANTS = (
 )
 
 
+# Same disposable-source runner and named native oracles; the original six
+# remain the default CLI campaign. Full unit discovery runs this extension.
+TRANSITION_MUTANTS = (
+    ('semantic_polarity', 'chat_bundle.py',
+     "('preservare il comportamento di ', 'KEEP')", "('preservare il comportamento di ', 'CHANGE')",
+     'test_chat_bundle_portability.py', 'test_transition_finite_comparison'),
+    ('unknown_semantics', 'chat_bundle.py',
+     "if any(v[0] == 'UNKNOWN' for v in meanings):", 'if False:',
+     'test_chat_bundle_portability.py', 'test_transition_finite_comparison'),
+    ('strategy_oracle_loss', 'chat_bundle.py',
+     "('falsifiers', step['falsifiers'], ('claim', 'method', 'oracle'))",
+     "('falsifiers', step['falsifiers'], ('claim', 'method'))",
+     'test_chat_bundle_portability.py', 'test_transition_strategy_is_not_execution_or_progress'),
+    ('history_review_bypass', 'chat_bundle.py',
+     'elif contract_drift or first_pending is not None:', 'elif contract_drift:',
+     'test_chat_bundle_portability.py', 'test_transition_revert_does_not_clear_review'),
+    ('caller_report_stall_bypass', 'chat_bundle.py',
+     'len({r["receipt"]["commit"] for r in recent}) == 1)',
+     'len({r["source_evidence_hash"] for r in recent}) == 1)',
+     'test_chat_bundle_portability.py', 'test_transition_caller_reports_cannot_hide_source_stall'),
+    ('reticular_ancestor_loss', 'reticulum.py', '            downstream.add(key)', '            pass',
+     'test_chat_bundle_portability.py', 'test_transition_dependency_cut_and_sibling'),
+    ('reticular_sibling_overreach', 'reticulum.py', 'upstream.update(ordered_cut(nodes, key))', 'upstream.update(order)',
+     'test_chat_bundle_portability.py', 'test_transition_dependency_cut_and_sibling'),
+    ('runtime_relabel', 'reticulum.py', 'rows[-1]["scope"] = "TARGET_RUNTIME"', 'rows[-1]["scope"] = "SOURCE"',
+     'test_chat_bundle_portability.py', 'test_transition_runtime_contextual_consumer'),
+    ('runtime_base_bypass', 'continuous.py', 'if any(w.get("scope") == "TARGET_RUNTIME"',
+     'if False and any(w.get("scope") == "TARGET_RUNTIME"',
+     'test_chat_bundle_portability.py', 'test_transition_runtime_contextual_consumer'),
+    ('git_wrong_blob', 'continuous.py', 'head_blob, current = read_plan(head)', 'head_blob, current = read_plan(base)',
+     'test_chat_bundle_portability.py', 'test_transition_git_three_way_replay_and_dirty_worktree'),
+    ('cross_session_bypass', 'chat_bundle.py', "if len({step['session_id'] for step in steps}) != 1:", 'if False:',
+     'test_chat_bundle_portability.py', 'test_transition_three_way_and_unknown'),
+    ('stale_action_reuse', 'chat_bundle.py', '"REVALIDATE_CHANGED_SOURCE", "REPLAN_STALLED_REPORTS", "PAUSE_CAPACITY_AND_REBASE")',
+     '"REPLAN_STALLED_REPORTS", "PAUSE_CAPACITY_AND_REBASE")',
+     'test_chat_bundle_portability.py', 'test_transition_source_change_withholds_old_actions'),
+)
+
+
 def git(repo: Path, *args: str) -> str:
     return subprocess.check_output(['git', '-C', str(repo), *args],
                                    stderr=subprocess.STDOUT).decode().strip()
@@ -60,26 +99,22 @@ def oracle(repo: Path, pattern: str, target: str, override: Path | None = None) 
                           timeout=120, check=False)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--repo', type=Path, default=Path('.'))
-    parser.add_argument('--output', type=Path, required=True)
-    args = parser.parse_args()
-    repo = args.repo.resolve(strict=True)
+def run_mutations(repo: Path, mutants: tuple) -> dict:
+    """Execute named physical lesions in isolated source copies."""
     sha = git(repo, 'rev-parse', '--verify', 'HEAD^{commit}')
     tree = git(repo, 'rev-parse', 'HEAD^{tree}')
-    for module in {m[1] for m in MUTANTS}:
+    for module in {m[1] for m in mutants}:
         path = f'src/cora/{module}'
         assert (repo / path).read_bytes() == subprocess.check_output(
             ['git', '-C', str(repo), 'show', f'HEAD:{path}']), f'dirty source: {path}'
     baselines = {}
-    for pattern, target in sorted({(m[4], m[5]) for m in MUTANTS}):
+    for pattern, target in sorted({(m[4], m[5]) for m in mutants}):
         result = oracle(repo, pattern, target)
         if result.returncode or not re.search(r'(?m)^OK$', result.stdout):
             raise RuntimeError(f'baseline failed for {pattern}:{target}: {result.stdout[-2000:]}')
         baselines[target] = 'PASS_SCOPED'
     results = []
-    for name, module, before, after, pattern, target in MUTANTS:
+    for name, module, before, after, pattern, target in mutants:
         raw = (repo / 'src' / 'cora' / module).read_text(encoding='utf-8')
         if raw.count(before) != 1 or after == before:
             results.append({'name': name, 'result': 'INCONCLUSIVE_ANCHOR'})
@@ -108,7 +143,19 @@ def main() -> int:
               'source_identity': 'COMMITTED_GIT_BLOBS',
               'baseline': baselines, 'mutants': results,
               'killed': sum(x['result'] == 'KILLED' for x in results),
-              'total': len(MUTANTS), 'result': 'PASS_SCOPED' if passed else 'REFUTED'}
+              'total': len(mutants), 'result': 'PASS_SCOPED' if passed else 'REFUTED'}
+    return report
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--repo', type=Path, default=Path('.'))
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    repo = args.repo.resolve(strict=True)
+    report = run_mutations(repo, MUTANTS)
+    sha = report["commit"]
+    passed = report["result"] == "PASS_SCOPED"
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + '\n', encoding='utf-8')
     print(json.dumps({'commit': sha, 'result': report['result'],
