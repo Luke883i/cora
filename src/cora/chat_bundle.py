@@ -465,6 +465,13 @@ def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
     recent = []
     with zipfile.ZipFile(path) as archive:
         anchor = _strict_json(archive.read("iterations/000001/step.json"))
+        first_pending = None
+        for i in range(2, count + 1):
+            observed = _strict_json(archive.read(f"iterations/{i:06d}/step.json"))
+            review = _reconcile_steps((anchor, observed))
+            if review["review_required"]:
+                first_pending = {"iteration": i, **review}
+                break
         for i in range(max(1, count - 2), count + 1):
             prefix = f"iterations/{i:06d}"
             step = _strict_json(archive.read(prefix + "/step.json"))
@@ -493,7 +500,7 @@ def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
                         len({r["receipt"]["commit"] for r in recent}) == 1)
     if count >= MAX_ROUNDS:
         decision = "PAUSE_CAPACITY_AND_REBASE"
-    elif contract_drift or historical_review["review_required"]:
+    elif contract_drift or first_pending is not None:
         decision = "REVIEW_CHANGED_CONTRACT"
     elif changed_sha:
         decision = "REVALIDATE_CHANGED_SOURCE"
@@ -515,6 +522,8 @@ def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
             "REVALIDATE_CHANGED_SOURCE", "REPLAN_STALLED_REPORTS", "PAUSE_CAPACITY_AND_REBASE")
             else derived["next_falsification_actions"]),
         "contract_review": contract_review, "historical_contract_review": historical_review,
+        "unreconciled_contract_history": first_pending is not None,
+        "first_unreconciled_contract_review": first_pending,
         "reported_open_leaves": sum(
             1 for node in last["step"]["dod"]["nodes"]
             if not node["depends_on"] and
@@ -721,6 +730,9 @@ def _render_verified_snapshot(bundle: Path, *, expected_receipt: dict | None = N
     ) or "none selected; follow the current review decision"
     review = continuation["contract_review"]
     historical = continuation["historical_contract_review"]
+    pending = continuation["first_unreconciled_contract_review"]
+    review_leaves = sorted(set(review["review_leaves"]) | set(historical["review_leaves"])
+                           | set(pending["review_leaves"] if pending else []))
     review_text = "; ".join("/".join(c["path"]) + " (" + c["kind"] + ")"
                             for c in review["changes"]) or "none"
     # An instruction for the user to paste, not host execution or an owner.
@@ -736,7 +748,7 @@ def _render_verified_snapshot(bundle: Path, *, expected_receipt: dict | None = N
         f"{continuation['next_unresolved'] or 'NONE_REPORTED'}; "
         f"{continuation['reported_open_leaves']} caller-reported open leaves. "
         f"Decision {continuation['decision']}; review obligations "
-        f"{', '.join(historical['review_leaves']) or 'none'}. "
+        f"{', '.join(review_leaves) or 'none'}. "
         "ZIP integrity is not target attestation or release approval. "
         + shell_instruction
     )
@@ -792,7 +804,7 @@ code{{overflow-wrap:anywhere}}blockquote{{border-left:3px solid #334155;padding:
 <p><strong>Why:</strong> {h(cockpit["what_changed"])}</p>
 <p><strong>Next unresolved:</strong> {h(cockpit["next_unresolved"])}</p>
 <p><strong>Latest contract changes:</strong> {h(review_text)}</p>
-<p><strong>Baseline obligations requiring review:</strong> {h(", ".join(historical["review_leaves"]) or "none")}. Review is not revalidation or authorization.</p>
+<p><strong>Baseline obligations requiring review:</strong> {h(", ".join(review_leaves) or "none")}. Review is not revalidation or authorization.</p>
 <p><strong>Git SHA:</strong> <code>{h(receipt["commit"])}</code> |
 <strong>Session:</strong> {h(report["session_id"])} |
 <strong>Round:</strong> {h(report["iterations"])}</p>

@@ -290,6 +290,9 @@ def evaluate_contextual(repo: Path, base: str, head: str, *,
     invalidations = invalidated_witnesses(
         witnesses if witnesses is not None else [], sorted(affected),
         source_revision=after)
+    if any(w.get("scope") == "TARGET_RUNTIME" and w["previous_revision"] != before
+           for w in invalidations["witnesses"]):
+        raise ValueError("runtime witness must be bound to the exact BASE")
     effects = []
     for item in sorted(set(changed)):
         if not item.startswith(".github/workflows/") or not item.endswith((".yml", ".yaml")):
@@ -509,3 +512,53 @@ def verify_self_development_plan(repo: Path, report: dict, revision: str = 'HEAD
     if report != self_development_plan(repo, revision):
         raise ValueError('P0 plan receipt differs from committed source')
     return True
+
+
+def reconcile_committed_contract(repo: Path, base: str, head: str, *, path: str,
+                                 session: dict) -> dict:
+    """Reconcile two exact committed, caller-selected plans and a chat proposal.
+
+    This is opt-in for the existing chat-plan schema, not automatic discovery
+    of a target's ontology, native roadmap format or authorization.
+    """
+    from .chat_bundle import MAX_ENTRY_BYTES, _strict_json, reconcile_contracts
+    repo = Path(repo).resolve(strict=True)
+    if not valid_path(path) or not all(isinstance(s, str) and SHA.fullmatch(s)
+                                      for s in (base, head)):
+        raise ValueError('exact Git revisions and safe plan path required')
+    if _commit(repo, base) != base or _commit(repo, head) != head:
+        raise ValueError('plan revision identity mismatch')
+    git(repo, 'merge-base', '--is-ancestor', base, head, max_output=256, timeout=45)
+
+    def read_plan(revision):
+        entry = git(repo, '--literal-pathspecs', 'ls-tree', '-z', '--full-tree',
+                    revision, '--', path, max_output=4096, timeout=45)
+        header, sep, name = entry.partition(b'\t')
+        parts = header.split()
+        if (not sep or name != path.encode('utf-8') + b'\0' or len(parts) != 3
+                or parts[0] not in (b'100644', b'100755') or parts[1] != b'blob'):
+            raise ValueError('committed regular plan blob required')
+        oid = parts[2].decode('ascii')
+        if not SHA.fullmatch(oid):
+            raise ValueError('invalid plan blob identity')
+        return oid, _strict_json(git(repo, 'cat-file', 'blob', oid,
+                                     max_output=MAX_ENTRY_BYTES, timeout=45))
+
+    base_blob, original = read_plan(base)
+    head_blob, current = read_plan(head)
+    reconciliation = reconcile_contracts(original, current, session)
+    report = {'schema': 'cora-committed-contract-reconciliation/1', 'base': base,
+              'head': head, 'path': path, 'base_blob': base_blob, 'head_blob': head_blob,
+              'session_digest': domain_hash('CORA:reported-session-plan:1', session),
+              'reconciliation': reconciliation, 'authorization': 'NONE',
+              'proof_boundary': 'COMMITTED_PLANS_AND_REPORTED_SESSION_NOT_APPROVAL'}
+    report['digest'] = domain_hash('CORA:committed-contract-reconciliation:1', report)
+    return report
+
+
+def verify_committed_contract(repo: Path, report: dict, *, session: dict) -> bool:
+    """Reopen the original Git blobs and supplied session, not only the digest."""
+    if not isinstance(report, dict) or report.get('schema') != 'cora-committed-contract-reconciliation/1':
+        raise ValueError('invalid contract reconciliation report')
+    return report == reconcile_committed_contract(repo, report['base'], report['head'],
+                                                 path=report['path'], session=session)

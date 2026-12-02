@@ -131,7 +131,9 @@ def invalidated_witnesses(witnesses: list[dict], changed_paths: list[str],
             not isinstance(deps, list) or not 1 <= len(deps) <= 512 or
             len(set(deps)) != len(deps) or any(not valid_path(p) for p in deps) or
             w["scope"] not in ("SOURCE", "TARGET_RUNTIME", "EXTERNAL") or
-            not isinstance(w["revision"], str)):
+            not isinstance(w["revision"], str) or
+            (w["scope"] == "TARGET_RUNTIME" and (len(w["revision"]) not in (40, 64)
+             or any(c not in "0123456789abcdef" for c in w["revision"])))):
             raise ValueError("unsafe or duplicated witness dependency")
         ids.add(key)
         hit = sorted(set(deps) & changed)
@@ -141,6 +143,8 @@ def invalidated_witnesses(witnesses: list[dict], changed_paths: list[str],
         rows.append({"id": key, "state": state, "changed_dependencies": hit,
                      "previous_revision": w["revision"], "current_revision": source_revision,
                      "authenticated": False, "authorization": "NONE"})
+        if w["scope"] == "TARGET_RUNTIME":
+            rows[-1]["scope"] = "TARGET_RUNTIME"  # never relabel runtime as SOURCE
     result = {"schema": "cora-reticular-invalidation/1",
               "source_revision": source_revision, "changed_paths": sorted(changed),
               "witnesses": rows, "authorization": "NONE",
