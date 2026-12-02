@@ -355,6 +355,106 @@ def _read_archive(path: Path) -> tuple[dict, int, str | None, str | None]:
 
 
 
+
+def _contract_fields(step: dict) -> dict:
+    """One projection of declared intent, obligations and verification strategy."""
+    fields = {('intent',): step['intent'], ('goal',): step['dod']['goal'],
+              ('roadmap', 'order'): [r['id'] for r in step['roadmap']]}
+    for group, rows, keys in (
+            ('dod', step['dod']['nodes'], ('scope', 'acceptance', 'depends_on')),
+            ('roadmap', step['roadmap'], ('action', 'depends_on', 'dod_refs', 'falsifier_refs')),
+            ('falsifiers', step['falsifiers'], ('claim', 'method', 'oracle'))):
+        for row in rows:
+            for key in keys:
+                fields[group, row['id'], key] = row[key]
+    return fields
+
+
+def _contract_meaning(path: tuple, value: object) -> tuple:
+    # Deliberately tiny controlled language. Unknown prose is not equivalent.
+    if value is None:
+        return ('ABSENT',)
+    if isinstance(value, str) and (path == ('intent',) or path[-1] in
+                                   ('acceptance', 'action', 'claim', 'method', 'oracle')):
+        for prefix, kind in (('preserve behavior of ', 'KEEP'),
+                             ('preservare il comportamento di ', 'KEEP'),
+                             ('may change behavior of ', 'CHANGE'),
+                             ('puo cambiare il comportamento di ', 'CHANGE')):
+            if value.startswith(prefix) and re.fullmatch(r'[a-z][a-z0-9_-]{0,39}', value[len(prefix):]):
+                return (kind, value[len(prefix):])
+        return ('UNKNOWN', value)
+    return ('LITERAL', value)
+
+
+def _reconcile_steps(steps: tuple) -> dict:
+    """Compare two or three supplied plans; never synthesize a missing view."""
+    from .reticulum import affected_cut
+    fields = [_contract_fields(step) for step in steps]
+    changes = []
+    for path in sorted(set().union(*fields)):
+        raw = [f.get(path) for f in fields]
+        if all(v == raw[0] for v in raw):
+            continue
+        meanings = [_contract_meaning(path, v) for v in raw]
+        if any(v[0] == 'UNKNOWN' for v in meanings):
+            kind = 'REVIEW_UNKNOWN'
+        elif all(v == meanings[0] for v in meanings):
+            kind = 'EQUIVALENT'
+        elif len(steps) == 2:
+            kind = 'CHANGE'
+        elif meanings[1] == meanings[2]:
+            kind = 'AGREED_CHANGE'
+        elif meanings[0] == meanings[1]:
+            kind = 'SESSION_CHANGE'
+        elif meanings[0] == meanings[2]:
+            kind = 'REPOSITORY_CHANGE'
+        else:
+            kind = 'CONFLICT'
+        changes.append({'path': list(path), 'kind': kind})
+    review_nodes, review_leaves, evidence = set(), set(), set()
+    for step in steps:
+        nodes, goal = step['dod']['nodes'], step['dod']['goal']
+        ids = {n['id'] for n in nodes}
+        touched = set()
+        for change in changes:
+            path = change['path']
+            if change['kind'] == 'EQUIVALENT':
+                continue
+            if path[0] in ('intent', 'goal'):
+                touched.add(goal)
+            elif path[0] == 'dod':
+                if path[1] in ids:
+                    touched.add(path[1])
+            else:
+                linked = [r for r in step['roadmap'] if
+                          (path[0] == 'roadmap' and (len(path) == 2 or r['id'] == path[1]))
+                          or (path[0] == 'falsifiers' and path[1] in r['falsifier_refs'])]
+                touched.update(ref for r in linked for ref in r['dod_refs'])
+                if not linked and path[0] == 'falsifiers':
+                    touched.add(goal)  # unknown consumer: fail conservatively
+        impact = affected_cut(nodes, goal, sorted(touched))
+        review_nodes.update(impact['review_nodes'])
+        review_leaves.update(impact['review_leaves'])
+        evidence.update(ref for n in nodes if n['id'] in impact['review_nodes']
+                        for ref in n['evidence_refs'])
+    return {'changes': changes, 'review_nodes': sorted(review_nodes),
+            'review_leaves': sorted(review_leaves), 'review_evidence_refs': sorted(evidence),
+            'review_required': any(c['kind'] != 'EQUIVALENT' for c in changes),
+            'proof_boundary': 'DECLARED_PLANS_AND_DEPENDENCIES_NOT_RUNTIME_OR_GIT_ATTESTATION',
+            'authorization': 'NONE'}
+
+
+def reconcile_contracts(base: dict, repository: dict, session: dict) -> dict:
+    """Three-way advice for explicitly supplied, validated plan snapshots.
+
+    The repository parameter is caller-reported, not an authenticated checkout.
+    No merge, evidence promotion, roadmap rewrite or implicit chat sync occurs.
+    """
+    steps = tuple(validate_step(step) for step in (base, repository, session))
+    if len({step['session_id'] for step in steps}) != 1:
+        raise ValueError('cross-session contract reconciliation')
+    return _reconcile_steps(steps)
+
 def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
     """Bounded next-step *advice* from already replayed, untrusted session records.
 
@@ -364,23 +464,17 @@ def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
     """
     recent = []
     with zipfile.ZipFile(path) as archive:
+        anchor = _strict_json(archive.read("iterations/000001/step.json"))
         for i in range(max(1, count - 2), count + 1):
             prefix = f"iterations/{i:06d}"
             step = _strict_json(archive.read(prefix + "/step.json"))
             receipt = _strict_json(archive.read(prefix + "/source-receipt.json"))
             # _read_archive has already validated these exact bounded entries.
             nodes = step["dod"]["nodes"]
-            structure = sorted((n["id"], n["scope"], n["acceptance"],
-                                tuple(sorted(n["depends_on"]))) for n in nodes)
-            fingerprint = _hash(_json({
-                "intent": step["intent"], "goal": step["dod"]["goal"],
-                "nodes": structure,
-            }))
             reports = sorted((n["id"], n["observation"],
                               tuple(sorted(n["evidence_refs"]))) for n in nodes
                              if not n["depends_on"])
             recent.append({"step": step, "receipt": receipt,
-                           "contract_hash": fingerprint,
                            "source_evidence_hash": _hash(_json({
                                "commit": receipt["commit"], "reports": reports,
                            }))})
@@ -389,16 +483,17 @@ def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
     next_id = derived["next_unresolved"]
     index = {n["id"]: n for n in last["step"]["dod"]["nodes"]}
     previous = recent[-2] if len(recent) > 1 else None
-    contract_drift = bool(previous and previous["contract_hash"] != last["contract_hash"])
+    contract_review = _reconcile_steps((previous["step"] if previous else last["step"], last["step"]))
+    historical_review = _reconcile_steps((anchor, last["step"]))
+    contract_drift = contract_review["review_required"]
     changed_sha = bool(previous and previous["receipt"]["commit"] != last["receipt"]["commit"])
     self_reports_changed = bool(previous and not changed_sha and
                                 previous["source_evidence_hash"] != last["source_evidence_hash"])
     no_progress_tail = (len(recent) == 3 and
-                        len({r["contract_hash"] for r in recent}) == 1 and
-                        len({r["source_evidence_hash"] for r in recent}) == 1)
+                        len({r["receipt"]["commit"] for r in recent}) == 1)
     if count >= MAX_ROUNDS:
         decision = "PAUSE_CAPACITY_AND_REBASE"
-    elif contract_drift:
+    elif contract_drift or historical_review["review_required"]:
         decision = "REVIEW_CHANGED_CONTRACT"
     elif changed_sha:
         decision = "REVALIDATE_CHANGED_SOURCE"
@@ -416,7 +511,10 @@ def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
         "next_iteration_if_authorized": count + 1 if count < MAX_ROUNDS else None,
         "predetermined_total_N": None,
         "next_unresolved": next_id,
-        "next_falsification_actions": derived["next_falsification_actions"],
+        "next_falsification_actions": ([] if decision in ("REVIEW_CHANGED_CONTRACT",
+            "REVALIDATE_CHANGED_SOURCE", "REPLAN_STALLED_REPORTS", "PAUSE_CAPACITY_AND_REBASE")
+            else derived["next_falsification_actions"]),
+        "contract_review": contract_review, "historical_contract_review": historical_review,
         "reported_open_leaves": sum(
             1 for node in last["step"]["dod"]["nodes"]
             if not node["depends_on"] and
@@ -436,7 +534,7 @@ def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
 # No separate roadmap owner, untrusted user prose, timer, command runner or approval.
 _COCKPIT_WHY = {
     "PAUSE_CAPACITY_AND_REBASE": "The portable session has reached its round limit; review the evidence before restarting.",
-    "REVIEW_CHANGED_CONTRACT": "The declared goal or acceptance conditions changed; previous evidence must be reconciled.",
+    "REVIEW_CHANGED_CONTRACT": "The declared goal, obligations or verification strategy changed; review affected evidence and the session baseline before rebasing.",
     "REVALIDATE_CHANGED_SOURCE": "The Git revision changed; source-bound evidence must be checked again.",
     "REPLAN_STALLED_REPORTS": "Recent reports show no new source evidence; reconsider the next falsification.",
     "REQUEST_INDEPENDENT_ACCEPTANCE": "No reported DoD leaf remains open; an independent decision is still required.",
@@ -480,7 +578,7 @@ def _cockpit(continuation: dict, commit: str) -> dict:
         "remaining_phases_estimate": None,
         "time_estimate": None,
         "recommended": ("REPLAN" if decision in (
-            "PAUSE_CAPACITY_AND_REBASE", "REVIEW_CHANGED_CONTRACT", "REPLAN_STALLED_REPORTS")
+            "PAUSE_CAPACITY_AND_REBASE", "REVIEW_CHANGED_CONTRACT", "REVALIDATE_CHANGED_SOURCE", "REPLAN_STALLED_REPORTS")
             else "PROPOSE_NEXT_CHECK"),
         "choices": [
             {"id": "EXPLAIN", "label": "Explain what is blocking us"},
@@ -620,7 +718,11 @@ def _render_verified_snapshot(bundle: Path, *, expected_receipt: dict | None = N
     next_checks = ", ".join(
         f'{a["action_id"]}: {", ".join(a["falsifier_ids"])}'
         for a in continuation["next_falsification_actions"]
-    ) or "none reported; request independent acceptance"
+    ) or "none selected; follow the current review decision"
+    review = continuation["contract_review"]
+    historical = continuation["historical_contract_review"]
+    review_text = "; ".join("/".join(c["path"]) + " (" + c["kind"] + ")"
+                            for c in review["changes"]) or "none"
     # An instruction for the user to paste, not host execution or an owner.
     shell_instruction = (
         "Reply only in six ordered OneShell sections ESITO | A | B | PROVA | "
@@ -633,6 +735,8 @@ def _render_verified_snapshot(bundle: Path, *, expected_receipt: dict | None = N
         f"Git SHA {receipt['commit']}; first unresolved DoD "
         f"{continuation['next_unresolved'] or 'NONE_REPORTED'}; "
         f"{continuation['reported_open_leaves']} caller-reported open leaves. "
+        f"Decision {continuation['decision']}; review obligations "
+        f"{', '.join(historical['review_leaves']) or 'none'}. "
         "ZIP integrity is not target attestation or release approval. "
         + shell_instruction
     )
@@ -687,6 +791,8 @@ code{{overflow-wrap:anywhere}}blockquote{{border-left:3px solid #334155;padding:
 <strong>Reported open leaves:</strong> {h(cockpit["reported_open_dod_leaves"])}</p>
 <p><strong>Why:</strong> {h(cockpit["what_changed"])}</p>
 <p><strong>Next unresolved:</strong> {h(cockpit["next_unresolved"])}</p>
+<p><strong>Latest contract changes:</strong> {h(review_text)}</p>
+<p><strong>Baseline obligations requiring review:</strong> {h(", ".join(historical["review_leaves"]) or "none")}. Review is not revalidation or authorization.</p>
 <p><strong>Git SHA:</strong> <code>{h(receipt["commit"])}</code> |
 <strong>Session:</strong> {h(report["session_id"])} |
 <strong>Round:</strong> {h(report["iterations"])}</p>
