@@ -461,5 +461,343 @@
     "rollback": "Revert only post-106 semantic commits; preserve main, original P01-P25, historical PR91 evidence and native tests.",
     "nonpromotion": "SOURCE evidence is a finite textual contract; E01/E02/E03 are non-compensatory and not satisfied by counts.",
     "review_gate": "Review exact HEAD workflow logs; independently decide merge. Do not autoapprove."
+  },
+  "oneshell_experience": {
+    "schema": "cora-oneshell-experience/1",
+    "authority": "NONE",
+    "anchor": {
+      "repository": "Luke883i/cora",
+      "base": "421afbc6c93ef8aeb39be9200b15209627d48b58",
+      "pr108_head": "6366b950039226b65c9a5b87d8365072b5ba5571",
+      "pr108_disposition": "RECONCILE_AFTER_MERGE_NOT_ASSUMED"
+    },
+    "a0": "A non-programmer can understand what CORA actually did, what is uncertain, why it matters and the next reversible choice, without learning Git syntax or confusing branding with authority. The same six-region contract must support method-only, authorized runtime and verified handoff.",
+    "brand": {
+      "title": "CORA OneShell",
+      "path": "assets/branding/cora-oneshell.png",
+      "upstream_repository": "Luke883i/iKant-EDU",
+      "upstream_commit": "c0c7f80a9629aeed9ce9cf989550029b22b6798b",
+      "upstream_path": "assets/branding/ikant-oneshell.png",
+      "git_blob": "cc6fa4eeb31ae76c4db35d8a571799c355014a1a",
+      "sha256": "8e8942acd7a3673bac453c4bedc50d73564e9c43e43a8995a8f07763bf47c15f",
+      "dimensions": [
+        192,
+        190
+      ],
+      "rights": "OWNER_CONFIRMATION_REQUIRED",
+      "fallback": "TITLE_ONLY_AND_EDGE"
+    },
+    "presentation": {
+      "slots": [
+        "ESITO",
+        "A",
+        "B",
+        "PROVA",
+        "EDGE",
+        "NEXT"
+      ],
+      "header_is_slot": false,
+      "layout": "ONE_VERTICAL_FRAME",
+      "answer": "FULL_ASSISTANT_ANSWER_NOT_IKANT_VOICE",
+      "support_summary_words": 20,
+      "evidence": "FULL_REOPENABLE_OR_GAP",
+      "next_actions": 1,
+      "automatic_effects": false,
+      "native_ui_claim": "NOT_ATTESTED",
+      "min_viewport_px": 320,
+      "zoom_percent": 200,
+      "normal_contrast_min": 4.5
+    },
+    "field_protocol": {
+      "design": "RANDOMIZED_PAIRED_COUNTERBALANCED",
+      "min_independent_novices": 12,
+      "critical_false_promotions_max": 0,
+      "correct_decisions_min_fraction": 0.9,
+      "compare_each_journey_to_baseline": true,
+      "median_time_ratio_max": 1.0,
+      "clarification_ratio_max": 1.0,
+      "status": "NOT_RUN",
+      "journeys": [
+        "CREATE_OR_EXISTING",
+        "NO_RUNNER",
+        "READ_ONLY",
+        "CI_FAILURE",
+        "CHANGED_CONTRACT",
+        "STALE_OR_TAMPERED_HANDOFF",
+        "INTERRUPTED_EFFECT"
+      ],
+      "primary_questions": [
+        "What was proposed versus executed?",
+        "What does the evidence establish and not establish?",
+        "Who may perform the next action?"
+      ],
+      "note": "Proposed minimum pilot, not statistical power or scientific superiority; preregister scoring, baseline and strata before recruitment."
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "need": "No canonical emblem or verified display fallback in CORA",
+        "covers": [
+          "S_IDENTITY",
+          "R_RENDER",
+          "E_RIGHTS"
+        ]
+      },
+      {
+        "id": "F2",
+        "need": "Existing text six-slot syntax does not attest graphical hierarchy or screen rendering",
+        "covers": [
+          "S_ONE_FRAME",
+          "R_RENDER",
+          "E_HOST"
+        ]
+      },
+      {
+        "id": "F3",
+        "need": "Dense technical explanations and evidence can obscure the answer and first open condition",
+        "covers": [
+          "S_VOICE",
+          "S_GUIDANCE",
+          "E_READERS"
+        ]
+      },
+      {
+        "id": "F4",
+        "need": "Status and visual identity can be confused with real execution, approval or truth",
+        "covers": [
+          "S_AUTHORITY",
+          "R_EVIDENCE"
+        ]
+      },
+      {
+        "id": "F5",
+        "need": "A beginner may not know which capability or authorization is missing or who acts next",
+        "covers": [
+          "S_GUIDANCE",
+          "R_JOURNEYS"
+        ]
+      },
+      {
+        "id": "F6",
+        "need": "PR108 changes continuation semantics; stale advice or a draft merge claim must not survive",
+        "covers": [
+          "S_CONTINUITY",
+          "R_JOURNEYS",
+          "E_REVIEW"
+        ]
+      },
+      {
+        "id": "F7",
+        "need": "Repeated setup, handoff or recovery can cause duplicated action or use of stale ZIP",
+        "covers": [
+          "R_EVIDENCE",
+          "R_JOURNEYS"
+        ]
+      },
+      {
+        "id": "F8",
+        "need": "Avoid second owner, competing prompt, new CI job or inaccessible proof UI",
+        "covers": [
+          "S_ECONOMY",
+          "R_COMPATIBILITY"
+        ]
+      },
+      {
+        "id": "F9",
+        "need": "No independent user evidence establishes accessibility or lower cognitive load",
+        "covers": [
+          "R_RENDER",
+          "E_HOST",
+          "E_READERS"
+        ]
+      },
+      {
+        "id": "F10",
+        "need": "A green test does not grant reviewer, rights or release authority",
+        "covers": [
+          "E_RIGHTS",
+          "E_REVIEW"
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "id": "G_EXPERIENCE",
+        "scope": "AND_SOURCE_TARGET_EXTERNAL",
+        "depends_on": [
+          "S_IDENTITY",
+          "S_ONE_FRAME",
+          "S_VOICE",
+          "S_AUTHORITY",
+          "S_GUIDANCE",
+          "S_CONTINUITY",
+          "S_ECONOMY",
+          "R_RENDER",
+          "R_EVIDENCE",
+          "R_JOURNEYS",
+          "R_COMPATIBILITY",
+          "E_HOST",
+          "E_READERS",
+          "E_RIGHTS",
+          "E_REVIEW"
+        ],
+        "status": "BLOCKED_EXTERNAL",
+        "owner": "CORA owner with independent reviewers",
+        "positive": "Every necessary SOURCE, TARGET_RUNTIME and EXTERNAL leaf has separately witnessed evidence.",
+        "negative": "Any missing necessary leaf prevents global acceptance; no average or source-only promotion.",
+        "rollback": "Revert scoped UX changes and remove installed Project Sources; preserve original receipts."
+      },
+      {
+        "id": "S_IDENTITY",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "status": "NOT_RUN",
+        "owner": "docs/AGENT_ADOPTION.md and asset manifest",
+        "positive": "Canonical original PNG byte-identical with upstream SHA and light contrast patch; title-only fallback on missing bytes or renderer.",
+        "negative": "Alter logo, digest or origin; assert no substitute logo or rendering claim.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "S_ONE_FRAME",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "status": "NOT_RUN",
+        "owner": "docs/AGENT_ADOPTION.md and chat_bundle presentation",
+        "positive": "R0 header not slot; ordered six regions in one full-width frame; A dominant on mobile and desktop.",
+        "negative": "Add seventh slot, side-by-side A/B or hidden answer; reject contract.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "S_VOICE",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "status": "NOT_RUN",
+        "owner": "docs/AGENT_ADOPTION.md and existing text projection",
+        "positive": "Plain user language; explain jargon once; A complete; 20-word cap only for authored support summaries, raw evidence intact.",
+        "negative": "Truncate A, collapse mandatory EDGE, or shorten a receipt; reject contract.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "S_AUTHORITY",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "status": "NOT_RUN",
+        "owner": "Project adapter and existing verification owners",
+        "positive": "Method, execution, evidence, approval and release distinct; logo is visual only; no invented controls or proof.",
+        "negative": "Claim runner, UI, approval, or merge from a prompt, logo or source hash; refuse promotion.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "S_GUIDANCE",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "status": "NOT_RUN",
+        "owner": "Project adapter beginner lifecycle and cockpit",
+        "positive": "One safe next action with actor, purpose, stop condition and rollback; optional expert detail; preserve choice labels.",
+        "negative": "Multiple executable actions, implicit permissions or fabricated progress; show blocker instead.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "S_CONTINUITY",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "status": "NOT_RUN",
+        "owner": "PR108 governance and chat_bundle",
+        "positive": "Reconcile after actual PR108 merge and exact HEAD recheck; expose current decision and first unresolved leaf, not stale advice.",
+        "negative": "Treat open PR108 as merged or repeat changed contract as acceptance; keep next blocked.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "S_ECONOMY",
+        "scope": "SOURCE",
+        "depends_on": [],
+        "status": "NOT_RUN",
+        "owner": "existing documentation, cockpit and mutation owners",
+        "positive": "No second prompt, renderer, workflow or state owner; preserve original source records and target ontology.",
+        "negative": "Duplicate ownership or replace source evidence with presentation; reject change.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "R_RENDER",
+        "scope": "TARGET_RUNTIME",
+        "depends_on": [],
+        "status": "NOT_RUN",
+        "owner": "existing chat_bundle renderer and actual host adapter",
+        "positive": "On 320/768/1280 px and 200% zoom, six ordered regions readable; logo 24-30 px on light patch, keyboard navigation and WCAG contrast; correct fallback.",
+        "negative": "Corrupt/missing PNG, hostile markup, narrow screen, long A; no remote image fetch, hidden A or overflow.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "R_EVIDENCE",
+        "scope": "TARGET_RUNTIME",
+        "depends_on": [],
+        "status": "NOT_RUN",
+        "owner": "existing verify-process and exact Git receipt owners",
+        "positive": "Replay actual ZIP; preserve exact statuses, A, B and receipts; source, runtime and external separately visible; proof links verified.",
+        "negative": "Forged/stale ZIP, wrong SHA, fake URL or copied JSON; never report verified execution.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "R_JOURNEYS",
+        "scope": "TARGET_RUNTIME",
+        "depends_on": [],
+        "status": "NOT_RUN",
+        "owner": "existing chat_bundle and Project host capability routing",
+        "positive": "Exercise create/existing, read-only, no runner, failed CI, changed contract, handoff and recovery; safe action matches effective permissions.",
+        "negative": "Simulate tool outage, stale plan, interrupted effect, fake status and unsafe request; no retry or promotion.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "R_COMPATIBILITY",
+        "scope": "TARGET_RUNTIME",
+        "depends_on": [],
+        "status": "NOT_RUN",
+        "owner": "existing tests and mutation runner",
+        "positive": "Native text/HTML and historical ZIP replay on authentic Git HEAD; original CLI/tests unchanged; physical negatives on consumer.",
+        "negative": "Mutate layout, evidence gate or selector; named runtime oracle must fail; restore original bytes.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "E_HOST",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "status": "BLOCKED_EXTERNAL",
+        "owner": "human Project operator",
+        "positive": "Install prompt and exact image Project Source; read back actual desktop and mobile ChatGPT rendering in both modes.",
+        "negative": "Missing installed source, screenshot only or unavailable renderer remains BLOCKED_EXTERNAL.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "E_READERS",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "status": "BLOCKED_EXTERNAL",
+        "owner": "independent usability evaluator",
+        "positive": "Run preregistered paired study of current versus candidate on identical evidence; meet field protocol with non-programmers.",
+        "negative": "Any critical false promotion, per-journey regression or missing independent participant blocks acceptance.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "E_RIGHTS",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "status": "BLOCKED_EXTERNAL",
+        "owner": "asset copyright holder and CORA repository owner",
+        "positive": "Confirm explicit rights for public redistribution and future package use; preserve upstream attribution and license boundary.",
+        "negative": "No upstream LICENSE or unconfirmed ownership must not be interpreted as MIT grant.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      },
+      {
+        "id": "E_REVIEW",
+        "scope": "EXTERNAL",
+        "depends_on": [],
+        "status": "BLOCKED_EXTERNAL",
+        "owner": "independent reviewer and protected host",
+        "positive": "Observe full CI at exact candidate HEAD and verify review/protection, PR108 reconciliation and release authority separately.",
+        "negative": "Green local tests, draft PR or hash alone cannot close external acceptance.",
+        "rollback": "Revert this presentation slice; retain original text, Git evidence and authority boundaries."
+      }
+    ],
+    "next": "After PR108 merge, repin main and reconcile this contract against the actual continuation and read-only reader before any runtime slice; do not assume merge or fixed PR count."
   }
 }

@@ -224,8 +224,8 @@ N4 | Teach one safe choice: show a beginner next action and expert details on re
 N5 | Maintain source truth: after each change recheck issues, CI, runtime, consumers, Git HEAD and the next unresolved DoD; never invent automatic maintenance, merge or deployment.
 
 ONE SHELL (presentation only; authority=0)
-S1 | Every CORA Project reply: exactly ESITO | A | B | PROVA | EDGE | NEXT, in order. Render native UI if available; else text. No preamble or invented proof.
-S2 | A=answer/plan, B=observed host actions or NOT_RUN; PROVA=source SHA+real tests or NOT_ATTESTED; EDGE=first open AND leaf; NEXT=one safe step.
+S1 | Every CORA Project reply: exactly ESITO | A | B | PROVA | EDGE | NEXT, in order. Render native UI if available; else text. No preamble or invented proof. One vertical frame; R0 CORA OneShell header, not a slot; actual logo only after SHA-256 8e8942acd7a3673bac453c4bedc50d73564e9c43e43a8995a8f07763bf47c15f verification, otherwise title-only + EDGE.
+S2 | A=answer/plan, B=observed host actions or NOT_RUN; PROVA=source SHA+real tests or NOT_ATTESTED; EDGE=first open AND leaf; NEXT=one safe step. Plain language; full A dominant, 20 words per support summary only, full evidence reopenable; no fabricated controls.
 S3 | Same structure for Path A/B and "vai avanti"; never infer iKant owner voice, native ChatGPT UI, approval, or execution from a prompt.
 
 STOP / RESULT
@@ -284,6 +284,70 @@ what happened, what remains uncertain and what to do next.
 The reusable lesson from iKant_EDU's V30/V31 **candidate** is a separation of powers, not its cognitive voice, consent protocol or unique ledger writer. CORA's ChatGPT Host has `authority=0`: it presents, asks, reads and transfers a **read-back task packet**. The target owner sets product criteria; the coding agent changes only authorized files; an approved runner executes target-native tests; CORA-ENGINE replays source evidence; an independent reviewer and release owner retain decisions. Neither Project instructions nor a source ZIP crosses these boundaries automatically.
 
 **Graphical OneShell** is optional presentation, not an engine. When this chat actually supports native layout components, render the same six regions **ESITO | A | B | PROVA | EDGE | NEXT** in the current response (desktop A dominant, B separate; mobile ordered stack). Keep evidence URLs, raw receipts and backlog re-openable in read-only form. Without an actual host renderer, show the six textual slots; a screenshot, SVG mockup, HTML claim or generated picture is **not** evidence of interactive UI. The A slot is CORA's own plan/answer, never iKant's original C135/C125 voice. No original C72 `I ACCEPT`/`EDU` admission is imported into CORA.
+
+**Current graphical contract — CORA OneShell, beginner-first.** The current
+[iKant-EDU storyboard](https://github.com/Luke883i/iKant-EDU/blob/c0c7f80a9629aeed9ce9cf989550029b22b6798b/project/ONESHELL_PRESENTATION.md)
+(blob `899c6eb97b92eff0db3cef7ed37afb349ed790e7`) adds a useful visual discipline;
+CORA absorbs presentation only, not iKant runtime voice, cognition or consent.
+The [canonical emblem](../assets/branding/cora-oneshell.png) is an exact copy of
+`assets/branding/ikant-oneshell.png` from that upstream commit, Git blob
+`cc6fa4eeb31ae76c4db35d8a571799c355014a1a`, SHA-256
+`8e8942acd7a3673bac453c4bedc50d73564e9c43e43a8995a8f07763bf47c15f`, 192 x 190 PNG.
+This import does not establish a license: upstream has no committed LICENSE
+according to its README. Keep attribution and obtain owner rights confirmation
+before accepting public redistribution/package use; placement in CORA does not
+extend its software MIT grant to this asset. The PNG is a repository asset,
+not installed package data, nor a newly designed or recolored logo.
+
+Use R0 as a header, never a seventh slot: verified original emblem at 24–30 px
+on a light contrast patch, beside **CORA OneShell**. A human may install the
+actual PNG and this guide as separate Project Sources; read back the bytes and
+verify the digest before display, even in METHOD_ONLY. A URL, ZIP filename,
+base64 text or prompt cannot establish installation or display. If source,
+permission, digest or renderer is missing, use title-only fallback and state
+the limitation in EDGE; no fabricated controls, substitute artwork or native
+UI claim. The emblem carries zero execution or review authority.
+
+Use one vertical frame on desktop and mobile, neutral typography and thin
+dividers. A remains complete and visually dominant (18/17 px requested);
+ESITO literal (13 px), support (13 px) and evidence (12 px monospace) subordinate.
+Keep B below A. No parallel A/B, separate slot cards or collapsed A. These are
+requested hierarchy tokens, not control of ChatGPT CSS. The offline reader
+must support keyboard focus, 320/768/1280 px viewports, 200% zoom and contrast
+of at least 4.5:1 for normal text; qualify the actual rendering separately.
+
+| Region | Beginner question | Presentation rule |
+| --- | --- | --- |
+| ESITO | What is the actual state? | Keep exact scoped status; never equate green with acceptance. |
+| A | What does this mean for my product? | Plain-language complete assistant answer or plan, not an iKant-owned voice. |
+| B | What did you actually do? | Observed tools/actions only, including NOT_RUN; distinguish direct actions from packet sent. |
+| PROVA | What can I verify? | Real SHA, command, receipt and accessible evidence; state limits and use NOT_ATTESTED if absent. |
+| EDGE | Why cannot we go further? | First necessary unresolved AND leaf and missing capability/owner; no invented completion. |
+| NEXT | What do I do now? | one safe next action, actor, purpose, stop condition and rollback; authorization remains separate. |
+
+Prefer the user's language and explain technical terms once in ordinary words.
+Use at most 20 words per support summary (B/PROVA/EDGE/NEXT); no cap on A,
+canonical status or actual receipts. Full machine B and evidence remain intact
+and reopenable; optional details must not hide a blocker or next action. When
+no real evidence artifact is available, show the gap rather than a download
+link. Explain, replan and propose-next-check remain copy-only choices in the
+existing cockpit; the default is one recommendation, not a row of commands.
+Do not require the non-programmer to manipulate Git if a permitted host can
+perform the action and return readback. Without permission, supply one clear
+copy-only handoff. Never repeat an uncertain material action blindly.
+
+**Hardening contract and rollout.** See `oneshell_experience` in the existing
+[documentation DoD](../.cora/contracts/dod/documentation-dod.json). A pending governance change is an open dependency: repin and reconcile after
+its real merge before changing the shared reader/continuation owner. First establish
+source identity and contract; then qualify rendering, evidence readback,
+create/existing and blocked/recovery journeys, and historical consumer parity.
+The existing owners remain canonical. Compare current and candidate on equal
+inputs in a randomized paired, counterbalanced trial with at least twelve
+independent non-programmers; require zero critical false promotions, at least
+90% correct decisions, no per-journey regression or increase in median time or
+clarification turns. Preregister scoring and strata; these are proposed pilot
+criteria, not measured usability or statistical superiority. Human desktop/mobile
+Project readback, asset rights and independent review remain BLOCKED_EXTERNAL.
 
 **Source freeze:** pin the actual CORA and TARGET revisions separately. This PR qualifies a source-level beta-v2 prompt revision; prior bytes remain in Git history, while installed Project equivalence is `UNKNOWN`. Any iKant-derived layout remains `SOURCE_CANDIDATE_ONLY`. Git, static prompt tests and controlled widget demos cannot prove installed Project prompt equivalence, a rendered user session, time saved or provider receipt. A real field experiment and independent UI readback are separate gates. On a failed leaf, return exactly one safe NEXT action, not a fictional auto-retry.
 
