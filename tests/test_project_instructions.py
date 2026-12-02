@@ -693,9 +693,7 @@ class OneShellExperienceContractTests(unittest.TestCase):
         a = json.loads((ROOT / self.contract_path).read_text('utf-8'))['oneshell_experience']['activation']
         guide = (ROOT / self.guide_path).read_text('utf-8')
         storyboard = (ROOT / self.storyboard_path).read_text('utf-8')
-        prompt = re.search(r'(?ms)^\x60\x60\x60text\n(CORA LOCAL PROJECT ADAPTER.*?)\n\x60\x60\x60
-    unittest.main()
-, guide).group(1)
+        prompt = guide.split('```text\n', 1)[1].split('\n```', 1)[0]
         expected = {
             'SOURCE_REPLAY': ('P14', 'src/cora/cli.py', {'process-run', 'verify-process'}),
             'CONTINUATION': ('P23', 'src/cora/chat_bundle.py', {'verify_chat_bundle', '_continuation_from_verified_bundle'}),

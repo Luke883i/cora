@@ -81,7 +81,7 @@ class ProgressiveDocumentationTests(unittest.TestCase):
         self.assertNotIn("legacy-pr-anchor", DOC.heading_slugs(forged))
 
     def test_pr61_complete_markdown_census_and_current_document_contract(self):
-        """48/48 documented Git blobs; machine reader proxy, not human evaluation."""
+        """49/49 documented Git blobs; machine reader proxy, not human evaluation."""
         report = DOC.census_markdown(ROOT)
         self.assertEqual(report["schema"], "cora-markdown-census/1")
         self.assertEqual(report["status"], "PASS_SCOPED", report["errors"])
@@ -92,7 +92,7 @@ class ProgressiveDocumentationTests(unittest.TestCase):
         self.assertEqual(report["counts"]["historical"], 17)
         self.assertEqual(report["counts"]["missing_current_contracts"], 0)
         self.assertEqual(report["counts"]["broken_local_links"], 0)
-        self.assertEqual(len(report["documents"]), 48)
+        self.assertEqual(len(report["documents"]), 49)
         self.assertTrue(all(row["original_git_blob"] and row["source_parity"]
                             for row in report["documents"]))
         self.assertTrue(all(row["lifecycle"] == "ARCHIVAL_NON_NORMATIVE"
