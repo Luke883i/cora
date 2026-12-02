@@ -296,4 +296,221 @@ class ChatBundleTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_chat_bundle(self.bundle,expected_receipt=self.receipt('f'*40))
 
+
+class EngineeringTransitionTests(unittest.TestCase):
+    """Prospective AND oracles: governance, evidence, regulation, economy."""
+    setUp = ChatBundleTests.setUp
+    step = ChatBundleTests.step
+    receipt = ChatBundleTests.receipt
+
+    def test_transition_three_way_and_unknown(self):
+        from cora.chat_bundle import reconcile_contracts
+        base = self.step()
+        base['dod']['nodes'][0]['acceptance'] = 'preserve behavior of payment'
+        repo, session = copy.deepcopy(base), copy.deepcopy(base)
+        repo['dod']['nodes'][0]['acceptance'] = 'preservare il comportamento di payment'
+        self.assertEqual(reconcile_contracts(base, repo, session)['changes'][0]['kind'], 'EQUIVALENT')
+        session['dod']['nodes'][0]['acceptance'] = 'may change behavior of payment'
+        self.assertEqual(reconcile_contracts(base, repo, session)['changes'][0]['kind'], 'SESSION_CHANGE')
+        repo['dod']['nodes'][0]['acceptance'] = 'preserve behavior of reporting'
+        self.assertEqual(reconcile_contracts(base, repo, session)['changes'][0]['kind'], 'CONFLICT')
+        repo['dod']['nodes'][0]['acceptance'] = 'do not preserve behavior of payment'
+        self.assertEqual(reconcile_contracts(base, repo, session)['changes'][0]['kind'], 'REVIEW_UNKNOWN')
+        self.assertEqual(reconcile_contracts(base, repo, session)['authorization'], 'NONE')
+        session['session_id'] = 'other-session'
+        with self.assertRaises(ValueError):
+            reconcile_contracts(base, repo, session)
+
+    def test_transition_strategy_is_not_execution_or_progress(self):
+        original = self.step()
+        append_chat_iteration(self.bundle, repo=self.repo, step=original, receipt=self.receipt())
+        for n in (2, 3):
+            changed = self.step(n)
+            changed['falsifiers'][0]['oracle'] = 'Different oracle ' + str(n)
+            result = append_chat_iteration(self.bundle, repo=self.repo, step=changed, receipt=self.receipt())
+        advice = result['continuation']
+        self.assertTrue(advice['contract_drift'])
+        self.assertTrue(advice['repeated_no_progress_tail'])
+        self.assertEqual(advice['decision'], 'REVIEW_CHANGED_CONTRACT')
+        self.assertEqual(advice['contract_review']['review_leaves'], ['D2'])
+        self.assertEqual(advice['contract_review']['changes'][0]['path'], ['falsifiers', 'F1', 'oracle'])
+        self.assertEqual(advice['next_falsification_actions'], [])
+        self.assertFalse(advice['automatic_execution'])
+        self.assertFalse(advice['product_accepted'])
+        self.assertEqual(advice['authorization'], 'NONE')
+        self.assertEqual(verify_chat_bundle(self.bundle), result)
+        from cora.chat_bundle import render_verified_cockpit
+        self.assertIn('F1', render_verified_cockpit(self.bundle))
+
+    def test_transition_selective_revision_and_historical_anchor(self):
+        append_chat_iteration(self.bundle, repo=self.repo, step=self.step(), receipt=self.receipt())
+        changed = self.step(2)
+        changed['dod']['nodes'][0]['acceptance'] = 'Other source oracle'
+        a = append_chat_iteration(self.bundle, repo=self.repo, step=changed, receipt=self.receipt())['continuation']
+        self.assertEqual(a['contract_review']['review_nodes'], ['D1', 'G'])
+        self.assertEqual(a['contract_review']['review_leaves'], ['D1'])
+        self.assertEqual(a['contract_review']['review_evidence_refs'], ['original-git:HEAD'])
+        self.assertNotIn('D2', a['contract_review']['review_nodes'])
+        changed['iteration'] = 3
+        b = append_chat_iteration(self.bundle, repo=self.repo, step=changed, receipt=self.receipt())['continuation']
+        self.assertFalse(b['contract_drift'])
+        self.assertTrue(b['historical_contract_review']['changes'])
+        self.assertEqual(b['historical_contract_review']['review_leaves'], ['D1'])
+        self.assertFalse(b['product_accepted'])
+
+    def test_transition_removed_leaf_and_global_intent(self):
+        from cora.chat_bundle import reconcile_contracts
+        base = self.step()
+        session = copy.deepcopy(base)
+        session['dod']['nodes'].pop(0)
+        session['dod']['nodes'][-1]['depends_on'] = ['D2']
+        out = reconcile_contracts(base, base, session)
+        self.assertIn('D1', out['review_leaves'])
+        self.assertIn('original-git:HEAD', out['review_evidence_refs'])
+        session = copy.deepcopy(base)
+        session['intent'] = 'Different product goal'
+        self.assertEqual(reconcile_contracts(base, base, session)['review_leaves'], ['D1', 'D2'])
+
+    def test_transition_runtime_witness_is_not_source_proof(self):
+        from cora.reticulum import invalidated_witnesses
+        witnesses = [{'id': 'w', 'dependencies': ['src/a.py'], 'revision': 'a'*40, 'scope': 'TARGET_RUNTIME'},
+                     {'id': 'x', 'dependencies': ['src/a.py'], 'revision': 'a'*40, 'scope': 'EXTERNAL'}]
+        result = invalidated_witnesses(witnesses, ['src/a.py'], source_revision='b'*40)
+        self.assertEqual([x['state'] for x in result['witnesses']],
+                         ['INVALIDATED_BY_CHANGED_SOURCE', 'BLOCKED_EXTERNAL'])
+        self.assertTrue(all(not w['authenticated'] for w in result['witnesses']))
+        self.assertEqual(result['authorization'], 'NONE')
+
+    def test_transition_dependency_cut_and_sibling(self):
+        from cora.reticulum import affected_cut
+        nodes = [{'id': 'G', 'depends_on': ['A', 'B']}, {'id': 'A', 'depends_on': ['C']},
+                 {'id': 'B', 'depends_on': ['D']}, {'id': 'C', 'depends_on': []}, {'id': 'D', 'depends_on': []}]
+        self.assertEqual(affected_cut(nodes, 'G', ['A']), {'review_nodes': ['A', 'C', 'G'], 'review_leaves': ['C']})
+        self.assertEqual(affected_cut(nodes, 'G', ['G'])['review_leaves'], ['C', 'D'])
+        with self.assertRaises(ValueError):
+            affected_cut(nodes, 'G', ['missing'])
+
+    def test_transition_finite_comparison(self):
+        from itertools import product
+        from cora.chat_bundle import reconcile_contracts
+        # Labels authored independently of the parser: eight distinct clauses.
+        variants = [(None, 'ABSENT'), ('preserve behavior of payment', 'KEEP_PAYMENT'),
+                    ('preservare il comportamento di payment', 'KEEP_PAYMENT'),
+                    ('may change behavior of payment', 'CHANGE_PAYMENT'),
+                    ('puo cambiare il comportamento di payment', 'CHANGE_PAYMENT'),
+                    ('preserve behavior of reporting', 'KEEP_REPORTING'),
+                    ('preserve behavior of payment unless needed', 'UNKNOWN'),
+                    ('do not preserve behavior of payment', 'UNKNOWN')]
+        def plan(text):
+            step = self.step()
+            if text is not None:
+                step['falsifiers'].append(dict(step['falsifiers'][0], id='F2', oracle=text))
+            return step
+        literal_hits = 0
+        for a, b, c in product(variants, repeat=3):
+            av, al = a; bv, bl = b; cv, cl = c
+            expected = ('UNCHANGED' if av == bv == cv else
+                        'REVIEW_UNKNOWN' if 'UNKNOWN' in (al, bl, cl) else
+                        'EQUIVALENT' if al == bl == cl else
+                        'AGREED_CHANGE' if bl == cl else
+                        'SESSION_CHANGE' if al == bl else
+                        'REPOSITORY_CHANGE' if al == cl else 'CONFLICT')
+            literal = ('UNCHANGED' if av == bv == cv else 'AGREED_CHANGE' if bv == cv else
+                       'SESSION_CHANGE' if av == bv else 'REPOSITORY_CHANGE' if av == cv else 'CONFLICT')
+            literal_hits += int(literal == expected)
+            result = reconcile_contracts(plan(av), plan(bv), plan(cv))
+            kinds = [r['kind'] for r in result['changes'] if r['path'] == ['falsifiers', 'F2', 'oracle']]
+            self.assertEqual(kinds or ['UNCHANGED'], [expected], (av, bv, cv))
+            self.assertEqual(result['authorization'], 'NONE')
+        self.assertEqual(literal_hits, 158)
+
+    def test_transition_git_three_way_replay_and_dirty_worktree(self):
+        import subprocess
+        from cora.continuous import reconcile_committed_contract, verify_committed_contract
+        def git(*args):
+            return subprocess.check_output(['git', '-C', str(self.repo), *args], text=True).strip()
+        git('init', '-q'); git('config', 'user.name', 'Fixture'); git('config', 'user.email', 'fixture@example.invalid')
+        path = self.repo / 'plan.json'
+        base = self.step()
+        base['dod']['nodes'][0]['acceptance'] = 'preserve behavior of payment'
+        path.write_text(json.dumps(base))
+        git('add', 'plan.json'); git('commit', '-qm', 'base plan'); before = git('rev-parse', 'HEAD')
+        repository = copy.deepcopy(base)
+        repository['dod']['nodes'][0]['acceptance'] = 'preserve behavior of reporting'
+        path.write_text(json.dumps(repository))
+        git('commit', '-qam', 'repository change'); head = git('rev-parse', 'HEAD')
+        session = copy.deepcopy(base)
+        session['dod']['nodes'][0]['acceptance'] = 'may change behavior of payment'
+        report = reconcile_committed_contract(self.repo, before, head, path='plan.json', session=session)
+        self.assertEqual(report['base_blob'], git('rev-parse', before + ':plan.json'))
+        self.assertEqual(report['head_blob'], git('rev-parse', head + ':plan.json'))
+        self.assertEqual(report['reconciliation']['changes'][0]['kind'], 'CONFLICT')
+        self.assertEqual(report['authorization'], 'NONE')
+        path.write_text('uncommitted and hostile')
+        self.assertTrue(verify_committed_contract(self.repo, report, session=session))
+        altered = copy.deepcopy(report); altered['reconciliation']['review_required'] = False
+        self.assertFalse(verify_committed_contract(self.repo, altered, session=session))
+        with self.assertRaises(ValueError):
+            reconcile_committed_contract(self.repo, before, head, path='../plan.json', session=session)
+        with self.assertRaises(ValueError):
+            reconcile_committed_contract(self.repo, 'HEAD', head, path='plan.json', session=session)
+        with self.assertRaises(ValueError):
+            reconcile_committed_contract(self.repo, head, before, path='plan.json', session=session)
+
+    def test_transition_revert_does_not_clear_review(self):
+        append_chat_iteration(self.bundle, repo=self.repo, step=self.step(), receipt=self.receipt())
+        changed = self.step(2)
+        changed['falsifiers'][0]['oracle'] = 'Weakened oracle'
+        append_chat_iteration(self.bundle, repo=self.repo, step=changed, receipt=self.receipt())
+        for n in (3, 4):
+            out = append_chat_iteration(self.bundle, repo=self.repo, step=self.step(n), receipt=self.receipt())['continuation']
+        self.assertFalse(out['contract_drift'])
+        self.assertFalse(out['historical_contract_review']['review_required'])
+        self.assertTrue(out['unreconciled_contract_history'])
+        self.assertEqual(out['decision'], 'REVIEW_CHANGED_CONTRACT')
+        self.assertEqual(out['next_falsification_actions'], [])
+
+    def test_transition_runtime_contextual_consumer(self):
+        from cora.continuous import evaluate_contextual, verify_contextual_gate
+        from cora.gold_assurance import load_convergence_contract
+        from test_reticular_convergence import fixture
+        repo, base, head = fixture(self.root / 'git-target')
+        contract = load_convergence_contract(Path(__file__).resolve().parents[1] / '.cora/contracts/dod/convergence-dod.json')
+        witness = {'id': 'w', 'dependencies': ['src/pkg/b.py'], 'revision': base, 'scope': 'TARGET_RUNTIME'}
+        intent = 'Preserve the target consumer behavior while changing the source'
+        report = evaluate_contextual(repo, base, head, contract=contract, witnesses=[witness], intent=intent)
+        row = report['invalidation']['witnesses'][0]
+        self.assertEqual(row['scope'], 'TARGET_RUNTIME')
+        self.assertEqual(row['state'], 'INVALIDATED_BY_CHANGED_SOURCE')
+        self.assertEqual(report['next_action'], 'REEXECUTE_AFFECTED_WITNESSES_WITH_INDEPENDENT_ORACLES')
+        self.assertEqual(report['target_test_oracle'], 'NOT_EXECUTED')
+        self.assertTrue(verify_contextual_gate(repo, report, contract=contract, witnesses=[witness], intent=intent))
+        with self.assertRaises(ValueError):
+            evaluate_contextual(repo, base, head, contract=contract, witnesses=[dict(witness, revision=head)], intent=intent)
+
+    def test_transition_caller_reports_cannot_hide_source_stall(self):
+        for n in (1, 2, 3):
+            step = self.step(n)
+            step['dod']['nodes'][0]['evidence_refs'] = ['caller-report-' + str(n)]
+            advice = append_chat_iteration(self.bundle, repo=self.repo, step=step, receipt=self.receipt())['continuation']
+        self.assertTrue(advice['caller_only_evidence_delta'])
+        self.assertTrue(advice['repeated_no_progress_tail'])
+        self.assertEqual(advice['decision'], 'REPLAN_STALLED_REPORTS')
+        self.assertEqual(advice['next_falsification_actions'], [])
+
+    def test_transition_source_change_withholds_old_actions(self):
+        append_chat_iteration(self.bundle, repo=self.repo, step=self.step(), receipt=self.receipt())
+        report = append_chat_iteration(self.bundle, repo=self.repo, step=self.step(2), receipt=self.receipt('b'*40))
+        self.assertEqual(report['continuation']['decision'], 'REVALIDATE_CHANGED_SOURCE')
+        self.assertEqual(report['continuation']['next_falsification_actions'], [])
+        self.assertEqual(report['cockpit']['recommended'], 'REPLAN')
+
+    def test_transition_physical_source_mutations(self):
+        from cora_self_mutations import run_mutations, TRANSITION_MUTANTS
+        root = Path(__file__).resolve().parents[1]
+        result = run_mutations(root, TRANSITION_MUTANTS)
+        self.assertEqual(result['total'], 12)
+        self.assertEqual(result['result'], 'PASS_SCOPED', result)
+        self.assertEqual(result['killed'], result['total'])
+
 if __name__=='__main__': unittest.main()
