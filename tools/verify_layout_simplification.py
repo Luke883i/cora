@@ -453,7 +453,8 @@ def _validate_current_documentation_dod(historical: dict, current: dict) -> None
         raise ValueError(err)
     additions = set(current) - set(historical)
     if (additions not in ({"readme_refactor"},
-                          {"readme_refactor", "project_prompt_post106"}) or
+                          {"readme_refactor", "project_prompt_post106"},
+                          {"readme_refactor", "project_prompt_post106", "oneshell_experience"}) or
         any(k not in current or current[k] != v
             for k, v in historical.items())):
         raise ValueError(err)
@@ -471,6 +472,13 @@ def _validate_current_documentation_dod(historical: dict, current: dict) -> None
         raise ValueError(err)
     if "project_prompt_post106" in additions:
         _validate_post106_project_extension(current["project_prompt_post106"])
+    if "oneshell_experience" in additions:
+        # Admit only this exact non-authorizing, source-reconciled addendum.
+        # Its separate experience tests own UX semantics; this historical
+        # migration guard only protects the declared contract identity.
+        if domain_hash("CORA:layout-oneshell-addendum:1", current["oneshell_experience"]) != (
+                "19620a470791c428ffce89cd509c6ae683a0d697f63e3babe540b47127f7b875"):
+            raise ValueError("unauthorized postmigration OneShell experience DoD evolution")
 
 
 def _validate_theme(repo:Path,sha:str,baseline:dict,head:dict,manifest:dict)->dict:

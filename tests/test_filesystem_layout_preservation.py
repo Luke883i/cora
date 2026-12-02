@@ -272,8 +272,30 @@ class LayoutSimplificationTests(unittest.TestCase):
         # Earlier README-only evolution must remain admissible as historical
         # source, not be retroactively required to contain the new extension.
         before_project = copy.deepcopy(current)
+        before_project.pop("oneshell_experience", None)
+        verify(historical, before_project)
         del before_project["project_prompt_post106"]
         verify(historical, before_project)
+
+        # The new addendum cannot bypass its predecessor or mutate historical
+        # evidence, authority, scope, or the reconciled governance anchor.
+        if "oneshell_experience" in current:
+            orphan = copy.deepcopy(current)
+            del orphan["project_prompt_post106"]
+            with self.assertRaisesRegex(ValueError, "unauthorized postmigration README DoD evolution"):
+                verify(historical, orphan)
+            for edit in (
+                lambda x: x.update(authority="MERGE"),
+                lambda x: x["anchor"].update(base="0" * 40),
+                lambda x: x["nodes"][0]["depends_on"].pop(),
+                lambda x: x["nodes"][-1].update(status="PASS_SCOPED"),
+                lambda x: x["brand"].update(rights="MIT"),
+                lambda x: x["presentation"].update(automatic_effects=True),
+            ):
+                mutant = copy.deepcopy(current)
+                edit(mutant["oneshell_experience"])
+                with self.assertRaisesRegex(ValueError, "unauthorized postmigration OneShell experience DoD evolution"):
+                    verify(historical, mutant)
 
         def mutate(kind):
             item = copy.deepcopy(current)

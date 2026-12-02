@@ -539,9 +539,10 @@ class OneShellExperienceContractTests(unittest.TestCase):
         if contract.get('schema') != 'cora-oneshell-experience/1' or contract.get('authority') != 'NONE':
             errors.append('authority')
         if contract.get('anchor') != {'repository': 'Luke883i/cora',
-                'base': '421afbc6c93ef8aeb39be9200b15209627d48b58',
+                'base': 'd6d20e46d598dfbb35f842e497bdacb90541f64c',
+                'original_base': '421afbc6c93ef8aeb39be9200b15209627d48b58',
                 'pr108_head': '6366b950039226b65c9a5b87d8365072b5ba5571',
-                'pr108_disposition': 'RECONCILE_AFTER_MERGE_NOT_ASSUMED'}:
+                'pr108_disposition': 'MERGED_SOURCE_RECONCILED_RUNTIME_NOT_RUN'}:
             errors.append('anchor')
         expected = {'G_EXPERIENCE': ('AND_SOURCE_TARGET_EXTERNAL', self.source_ids + self.runtime_ids + self.external_ids)}
         expected.update({k: ('SOURCE', ()) for k in self.source_ids})
@@ -592,7 +593,8 @@ class OneShellExperienceContractTests(unittest.TestCase):
         guide = (root / self.guide_path).read_text('utf-8')
         for token in ('one vertical frame', 'title-only fallback', '20 words per support summary',
                       'A remains complete', 'no fabricated controls', 'not iKant runtime voice',
-                      'pending governance change is an open dependency', 'rights confirmation',
+                      'merged governance baseline is reconciled', 'rights confirmation',
+                      'pending-review and next-check suppression rules',
                       '../assets/branding/cora-oneshell.png', 'one safe next action',
                       '8e8942acd7a3673bac453c4bedc50d73564e9c43e43a8995a8f07763bf47c15f'):
             if token not in guide:

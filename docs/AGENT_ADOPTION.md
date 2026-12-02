@@ -337,8 +337,9 @@ perform the action and return readback. Without permission, supply one clear
 copy-only handoff. Never repeat an uncertain material action blindly.
 
 **Hardening contract and rollout.** See `oneshell_experience` in the existing
-[documentation DoD](../.cora/contracts/dod/documentation-dod.json). A pending governance change is an open dependency: repin and reconcile after
-its real merge before changing the shared reader/continuation owner. First establish
+[documentation DoD](../.cora/contracts/dod/documentation-dod.json). The merged governance baseline is reconciled in the structured contract; preserve
+its pending-review and next-check suppression rules. Repin before changing the
+shared reader/continuation owner. First establish
 source identity and contract; then qualify rendering, evidence readback,
 create/existing and blocked/recovery journeys, and historical consumer parity.
 The existing owners remain canonical. Compare current and candidate on equal
