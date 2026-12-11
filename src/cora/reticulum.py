@@ -51,20 +51,27 @@ def ordered_cut(nodes: list[dict], goal: str, *, require_all_nodes: bool = False
     if goal not in index:
         raise ValueError("unknown reticular goal")
     order, active, seen = [], set(), set()
-    def visit(key):
-        if key in active:
+    # Explicit DFS frames preserve the recursive postorder without depending
+    # on Python's call-stack limit (the public bound is MAX_NODES).
+    active.add(goal)
+    stack = [(goal, iter(index[goal]["depends_on"]))]
+    while stack:
+        key, deps = stack[-1]
+        dep = next(deps, None)
+        if dep is None:
+            stack.pop()
+            active.remove(key)
+            seen.add(key)
+            order.append(key)
+            continue
+        if dep in active:
             raise ValueError("reticular dependency cycle")
-        if key in seen:
-            return
-        if key not in index:
+        if dep in seen:
+            continue
+        if dep not in index:
             raise ValueError("dangling reticular dependency")
-        active.add(key)
-        for dep in index[key]["depends_on"]:
-            visit(dep)
-        active.remove(key)
-        seen.add(key)
-        order.append(key)
-    visit(goal)
+        active.add(dep)
+        stack.append((dep, iter(index[dep]["depends_on"])))
     if require_all_nodes and len(order) != len(index):
         raise ValueError("unreachable required reticular node")
     return order

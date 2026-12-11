@@ -374,6 +374,68 @@ class ReticularScopeBoundaryTests(unittest.TestCase):
     subset of a governed graph. No engine/model receipt can approve EXTERNAL.
     """
 
+    def test_full_depth_reticulum_preserves_postorder_and_nonpromotion(self):
+        from cora.reticulum import MAX_NODES, REFUTED, EXTERNAL, affected_cut
+        nodes = [{"id": str(i), "depends_on": [str(i-1)] if i else [],
+                  "scope": "GLOBAL" if i else "SOURCE"}
+                 for i in range(MAX_NODES)]
+        goal = str(MAX_NODES-1)
+        expected = [str(i) for i in range(MAX_NODES)]
+        self.assertEqual(ordered_cut(nodes, goal, require_all_nodes=True), expected)
+        result = assess_cut(nodes, goal, {"0": REFUTED}, require_all_nodes=True)
+        self.assertEqual(result["status"], REFUTED)
+        self.assertEqual(result["next_unresolved"], "0")
+        self.assertEqual(result["authorization"], "NONE")
+        self.assertEqual(affected_cut(nodes, goal, [goal])["review_leaves"], ["0"])
+        nodes[0]["scope"] = "EXTERNAL"
+        result = assess_cut(nodes, goal, {"0": MODEL}, require_all_nodes=True)
+        self.assertEqual(result["states"]["0"], EXTERNAL)
+        self.assertNotEqual(result["status"], MODEL)
+        nodes[0]["depends_on"] = [goal]
+        with self.assertRaisesRegex(ValueError, "reticular dependency cycle"):
+            ordered_cut(nodes, goal)
+        nodes[0]["depends_on"] = ["missing"]
+        with self.assertRaisesRegex(ValueError, "dangling reticular dependency"):
+            ordered_cut(nodes, goal)
+
+    def test_ordered_diamond_preserves_legacy_receipt_order(self):
+        nodes = [{"id": "A", "depends_on": ["C", "B"]},
+                 {"id": "B", "depends_on": ["D"]},
+                 {"id": "C", "depends_on": ["D"]},
+                 {"id": "D", "depends_on": []}]
+        self.assertEqual(ordered_cut(nodes, "A"), ["D", "C", "B", "A"])
+        self.assertEqual(ordered_cut(nodes, "A", require_all_nodes=True),
+                         ["D", "C", "B", "A"])
+        self.assertEqual(assess_cut(nodes, "A", {})["next_unresolved"], "D")
+
+    def test_reticular_declared_bound_and_duplicate_prerequisites(self):
+        # Hard contract, not self-derived from the mutable implementation limit.
+        nodes = [{"id": str(i), "depends_on": []} for i in range(1025)]
+        with self.assertRaisesRegex(ValueError, "bounded reticular nodes required"):
+            ordered_cut(nodes, "0")
+        duplicate = [{"id": "G", "depends_on": ["A", "A"]},
+                     {"id": "A", "depends_on": []}]
+        with self.assertRaisesRegex(ValueError, "duplicate/invalid prerequisite"):
+            ordered_cut(duplicate, "G")
+
+    def test_first_unresolved_is_not_last_unresolved(self):
+        nodes = [{"id": "G", "depends_on": ["A", "B"]},
+                 {"id": "A", "depends_on": []},
+                 {"id": "B", "depends_on": []}]
+        result = assess_cut(nodes, "G", {})
+        self.assertEqual(result["blocked_leaves"], ["A", "B"])
+        self.assertEqual(result["next_unresolved"], "A")
+        self.assertEqual(assess_cut(nodes, "G", {"A": MODEL})["next_unresolved"], "B")
+
+    def test_invalidation_rejects_unknown_witness_scope(self):
+        row = {"id": "A", "dependencies": ["src/pkg/a.py"],
+               "revision": "a" * 40, "scope": "FORGED"}
+        with self.assertRaisesRegex(ValueError, "unsafe or duplicated witness dependency"):
+            invalidated_witnesses([row], [], source_revision="b" * 40)
+        row["scope"] = "SOURCE"
+        self.assertEqual(invalidated_witnesses([row], [], source_revision="b" * 40)
+                         ["witnesses"][0]["state"], "NOT_INVALIDATED_REQUIRES_REVALIDATION")
+
     def test_misspelled_external_scope_is_not_model_eligible(self):
         nodes = [
             {"id": "SOURCE_CHECK", "depends_on": [], "scope": "SOURCE"},
