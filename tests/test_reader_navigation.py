@@ -130,6 +130,31 @@ class ProgressiveDocumentationTests(unittest.TestCase):
         self.assertIn("[MIT](LICENSE)", self.readme)
 
 
+    def test_decision_research_boundary(self):
+        """The claim is a research orientation, not a proof of benefits."""
+        self.assertEqual(DOC.verify_multichannel_intro(self.readme), [])
+        changes = (
+            ("CORA supports justified engineering decisions under incomplete information.",
+             "CORA guarantees correct engineering decisions.", "cto-intro-missing:identity"),
+            ("Evidence-acquisition efficiency and human decision benefits remain unmeasured",
+             "Evidence-acquisition efficiency and human decision benefits are proved",
+             "cto-research-decision-boundary"),
+            ("priority never removes a necessary obligation", "priority removes a necessary obligation",
+             "cto-research-decision-boundary"),
+        )
+        for old, new, fault in changes:
+            with self.subTest(fault=fault):
+                changed = self.readme.replace(old, new, 1)
+                self.assertNotEqual(changed, self.readme)
+                self.assertIn(fault, DOC.verify_multichannel_intro(changed))
+        # A disclaimer elsewhere does not repair the missing local boundary.
+        clause = "priority never removes a necessary obligation"
+        displaced = self.readme.replace(clause, "priority can remove necessary obligations", 1)
+        displaced += "\n" + clause + "\n"
+        self.assertIn("cto-research-decision-boundary", DOC.verify_multichannel_intro(displaced))
+        cosmetic = self.readme.replace("**Why it matters:**", "*Why it matters:*", 1)
+        self.assertEqual(DOC.verify_multichannel_intro(cosmetic), [])
+
     def test_multichannel_intro_adversarial_and_harmless_edits(self):
         """Fail closed on identity, audience, evidence and release while allowing styling."""
         self.assertEqual(DOC.verify_multichannel_intro(self.readme), [])
