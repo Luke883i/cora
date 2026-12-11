@@ -472,7 +472,8 @@ def verify_multichannel_intro(readme: str) -> list[str]:
         errors.append("cto-intro-compression-budget")
     groups = {
         "identity": ("# CORA — Continuous Ontological Repository Assurance",
-                     "**Engineering evidence for AI-assisted software changes.**"),
+                     "**Engineering evidence for AI-assisted software changes.**",
+                     "**CORA supports justified engineering decisions under incomplete information.**"),
         "chain": ("the proposed change", "the source evidence", "tests or counterexamples",
                   "the work still needed", "exact Git SHA + evidence dossier"),
         "boundaries": ("**Product**", "**software**", "**repository**", "not a coding agent"),
@@ -492,6 +493,15 @@ def verify_multichannel_intro(readme: str) -> list[str]:
     fence = chr(96) * 3
     if intro.count(fence + "text\n") != 1 or intro.count(fence + "\n") != 1:
         errors.append("cto-diagram-structure")
+    # Bounded editorial check: the nonclaims belong to the research question,
+    # not merely to an unrelated disclaimer elsewhere in the README.
+    questions = [line for line in readme.splitlines()
+                 if line.startswith("**Research question:**")]
+    if len(questions) != 1 or not all(term in questions[0] for term in (
+            "which necessary observation should be acquired next",
+            "Evidence-acquisition efficiency and human decision benefits remain unmeasured",
+            "priority never removes a necessary obligation")):
+        errors.append("cto-research-decision-boundary")
     if "--chat-step" not in readme or "--chat-bundle" not in readme:
         errors.append("cto-chat-path-lost")
     return sorted(set(errors))

@@ -2,7 +2,7 @@
 
 **Engineering evidence for AI-assisted software changes.**
 
-**CORA is an agent-agnostic system for governing software development from intent to evidence.** CORA-METHOD guides authorized agents through testable, reversible changes; the local Python 3.11+ engine checks source claims. **The scope of any PASS remains the explicitly executed checks**, not unobserved product behavior.
+**CORA supports justified engineering decisions under incomplete information.** Agent-agnostic CORA-METHOD guides authorized agents from intent through testable, reversible changes; the local Python 3.11+ engine checks source claims. **The scope of any PASS remains the explicitly executed checks**, not unobserved product behavior.
 
 **CORA is not a coding agent** or runner. It can **produce reproducible pre/post-merge review reports** linking **the proposed change**, **the source evidence**, **tests or counterexamples** and **the work still needed**. Execution, review and release remain external.
 
@@ -70,6 +70,8 @@ Snapshots attest Git, not target tests. [One-Run](#one-run--one-command-one-evid
 **A beginner can drive the *same obligations*, not magically perform the same engineering work.** In a ChatGPT Project, say: *“I need an issue tracker. People report a problem; a reviewer sees it after restart; outsiders must not close it. Guide me one safe step at a time.”* CORA-METHOD derives the product specification, software/API/database requirements, repository plan, positive and negative tests and evidence gaps. With an **authorized write-capable GitHub tool or coding agent**, the operator may then materialize branch, blobs, commits and a PR. With an **approved runner**, target-owned tests and optionally CORA-ENGINE can actually execute. Without either, the result is a useful plan, **`METHOD_ONLY` / `NOT_RUN`**, not a fabricated repository or a running product.
 
 **Why numerical and semantic methods matter:** a model that tries ten thousand combinations is not ten thousand product tests. CORA keeps **finite masks**, **physical source mutations**, **original-Git receipts**, **survivors**, **invalidation after changes** and **external observations** distinct. This raises the inspectability and falsifiability of the development process; it does not independently demonstrate better shipped-product quality. The [engineering trajectory and source-linked claim ledger](docs/DOCUMENTATION_DOD.md#engineering-effectiveness-trajectory-and-obligations) identify the implemented owners and independent gaps.
+
+**Research question:** which necessary observation should be acquired next, given its cost, relevance, dependencies and authorization? Evidence-acquisition efficiency and human decision benefits remain unmeasured; priority never removes a necessary obligation.
 
 **The rigorous comparison:** for identical A0 obligations and observations, a complete expert AND-checklist and CORA's noncompensatory reticulum must reach the **same bounded decision**; any missing required leaf prevents acceptance. This is **decision-rule parity**, not measured parity between novices and experts or superiority over an expert running tests and review. The local [finite documentation-oracle experiment](docs/DOCUMENTATION_DOD.md#bounded-local-value-demonstration) is a narrow supporting regression—not the product's value proposition.
 
