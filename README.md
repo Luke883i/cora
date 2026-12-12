@@ -2,7 +2,9 @@
 
 **Engineering evidence for AI-assisted software changes.**
 
-**CORA supports justified engineering decisions under incomplete information.** Agent-agnostic CORA-METHOD guides authorized agents from intent through testable, reversible changes; the local Python 3.11+ engine checks source claims. **The scope of any PASS remains the explicitly executed checks**, not unobserved product behavior.
+![AOSP — experimental method](.github/aosp-programme.svg)
+
+**CORA supports justified engineering decisions under incomplete information.** CORA-METHOD guides authorized agents from intent to reversible, testable changes; the local Python 3.11+ engine checks source claims. **The scope of any PASS remains the explicitly executed checks**, not unobserved product behavior.
 
 **CORA is not a coding agent** or runner. It can **produce reproducible pre/post-merge review reports** linking **the proposed change**, **the source evidence**, **tests or counterexamples** and **the work still needed**. Execution, review and release remain external.
 
@@ -12,9 +14,9 @@
 
 | Term | General engineering meaning |
 | --- | --- |
-| **Product** | An offering or service defined by stakeholder outcomes, context and acceptance; it may combine software, physical assets and human operations. |
+| **Product** | An offering or service defined by stakeholder outcomes, context and acceptance; may combine software, physical assets and human operations. |
 | **Software** | Executable code, interfaces, configuration and data behavior in an environment; source inspection cannot prove running behavior. |
-| **Repository** | Version-controlled code, tests, documents and history describing candidate implementations, not deployments; it may serve several products. |
+| **Repository** | Version-controlled code, tests, documents and history of candidate implementations, not deployments; may serve several products. |
 
 **Relationship:** requirements shape software; repositories version implementations and tests. Execution and acceptance need separate evidence.
 
@@ -69,7 +71,11 @@ Snapshots attest Git, not target tests. [One-Run](#one-run--one-command-one-evid
 
 **A beginner can drive the *same obligations*, not magically perform the same engineering work.** In a ChatGPT Project, say: *“I need an issue tracker. People report a problem; a reviewer sees it after restart; outsiders must not close it. Guide me one safe step at a time.”* CORA-METHOD derives the product specification, software/API/database requirements, repository plan, positive and negative tests and evidence gaps. With an **authorized write-capable GitHub tool or coding agent**, the operator may then materialize branch, blobs, commits and a PR. With an **approved runner**, target-owned tests and optionally CORA-ENGINE can actually execute. Without either, the result is a useful plan, **`METHOD_ONLY` / `NOT_RUN`**, not a fabricated repository or a running product.
 
-**Why numerical and semantic methods matter:** a model that tries ten thousand combinations is not ten thousand product tests. CORA keeps **finite masks**, **physical source mutations**, **original-Git receipts**, **survivors**, **invalidation after changes** and **external observations** distinct. This raises the inspectability and falsifiability of the development process; it does not independently demonstrate better shipped-product quality. The [engineering trajectory and source-linked claim ledger](docs/DOCUMENTATION_DOD.md#engineering-effectiveness-trajectory-and-obligations) identify the implemented owners and independent gaps.
+**Operational case (author-reported):** one non-programmer (one FTE) reports directing iKant-EDU's creation and evolution with CORA-METHOD in ChatGPT Edu Projects: pinned prompt/ZIP, separate target, guided study, authorized Git changes, native tests, CI, human review and separate runtime authorization. [Initial integration](https://github.com/Luke883i/iKant-EDU/commit/ed9f1db6ea81c66e4510c5aea9dc553cc590c7de) · [Historical source baseline](https://github.com/Luke883i/iKant-EDU/blob/1ece6d3147c53e83e62b5e3df3d4cb603597f0b6/README.md) · [Current maintainer guide](https://github.com/Luke883i/iKant-EDU/blob/0cb45f518cafa2d3901d8092757008d74600c268/docs/MCP_FIRST_DEVELOPER.md). This source trajectory and testimony motivate a feasibility hypothesis, not measured productivity or exclusive causal attribution.
+
+**Cryptographic evidence engineering:** content-addressed Git, domain-separated SHA-256, physical counterexamples and exact-revision replay make evidence contestable. See [the worked iKant case](docs/CONVERGENT_ASSURANCE.md#cryptographic-evidence-engineering-and-the-ikant-case) for challenge correlation, HMAC, Ed25519 and writer fencing. No new cryptographic primitive or general security claim. [AOSP programme](https://github.com/Luke883i/academics) · [ROA research](https://github.com/Luke883i/ROA).
+
+**Why numerical and semantic methods matter:** a model that tries ten thousand combinations is not ten thousand product tests. CORA keeps **finite masks**, **physical source mutations**, **original-Git receipts**, **survivors**, **invalidation after changes** and **external observations** distinct. The [Annex B: full bryophyte study (PDF)](https://raw.githubusercontent.com/Luke883i/ROA/519a85bb15e8a964ce2f4d2cb6fdba44ab2382e7/Reticular%20Local%20Abstraction%20RLA-CRC-ECNN/Annex%20B%20-%20RLA%20biological%20Case%20Bryophyte.pdf) and [bryophyte simulator specification](https://github.com/Luke883i/ROA/blob/519a85bb15e8a964ce2f4d2cb6fdba44ab2382e7/Reticular%20Local%20Abstraction%20RLA-CRC-ECNN/ROA%20Bryophyte%20Epistemic%20Lab/ROA_Bryophyte_Epistemic_Lab_README.md) illustrate model execution versus external validation; the water multiplier in equation 12 is not a physiological verdict. The [reticulum regression oracles](https://github.com/Luke883i/cora/blob/6e22d7d0f75829d4fceed442416cd2bf532f22b5/tests/test_reticular_convergence.py) illustrate the engineering counterpart (exact scope, ordering and noncompensatory obligations). This raises the inspectability and falsifiability of the development process; it does not independently demonstrate better shipped-product quality. The [engineering trajectory and source-linked claim ledger](docs/DOCUMENTATION_DOD.md#engineering-effectiveness-trajectory-and-obligations) identify the implemented owners and independent gaps.
 
 **Research question:** which necessary observation should be acquired next, given its cost, relevance, dependencies and authorization? Evidence-acquisition efficiency and human decision benefits remain unmeasured; priority never removes a necessary obligation.
 

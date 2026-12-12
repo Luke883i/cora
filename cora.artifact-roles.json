@@ -1598,6 +1598,13 @@
         "DOCUMENTATION"
       ],
       "rationale": "Pinned presentation emblem from iKant-EDU; no execution, approval, or implicit redistribution license."
+    },
+    {
+      "pattern": ".github/aosp-programme.svg",
+      "roles": [
+        "DOCUMENTATION"
+      ],
+      "rationale": "Local AOSP programme badge; presentation only, no product, execution or approval authority."
     }
   ]
 }
