@@ -2,6 +2,8 @@
 
 **Engineering evidence for AI-assisted software changes.**
 
+![AOSP — experimental engineering assurance](.github/aosp-programme.svg)
+
 **CORA supports justified engineering decisions under incomplete information.** Agent-agnostic CORA-METHOD guides authorized agents from intent through testable, reversible changes; the local Python 3.11+ engine checks source claims. **The scope of any PASS remains the explicitly executed checks**, not unobserved product behavior.
 
 **CORA is not a coding agent** or runner. It can **produce reproducible pre/post-merge review reports** linking **the proposed change**, **the source evidence**, **tests or counterexamples** and **the work still needed**. Execution, review and release remain external.
@@ -68,6 +70,10 @@ Snapshots attest Git, not target tests. [One-Run](#one-run--one-command-one-evid
 | Distinguish what was observed from what is still asserted | **One-Run and replay** tie a source dossier to the exact Git SHA; portable cockpit explains DoD, blockers and next safe choice | External reviewer, actual host controls, merge and deployment decisions |
 
 **A beginner can drive the *same obligations*, not magically perform the same engineering work.** In a ChatGPT Project, say: *“I need an issue tracker. People report a problem; a reviewer sees it after restart; outsiders must not close it. Guide me one safe step at a time.”* CORA-METHOD derives the product specification, software/API/database requirements, repository plan, positive and negative tests and evidence gaps. With an **authorized write-capable GitHub tool or coding agent**, the operator may then materialize branch, blobs, commits and a PR. With an **approved runner**, target-owned tests and optionally CORA-ENGINE can actually execute. Without either, the result is a useful plan, **`METHOD_ONLY` / `NOT_RUN`**, not a fabricated repository or a running product.
+
+**Operational case (author-reported):** CORA-METHOD enabled one non-programmer (one FTE) to direct iKant-EDU's creation and evolution using ChatGPT Edu Projects: pinned prompt and source ZIP, separate target, guided study, authorized Git changes, native tests, CI, human review and separate runtime authorization. [Initial integration](https://github.com/Luke883i/iKant-EDU/commit/ed9f1db6ea81c66e4510c5aea9dc553cc590c7de) · [Current source baseline](https://github.com/Luke883i/iKant-EDU/blob/1ece6d3147c53e83e62b5e3df3d4cb603597f0b6/README.md). This is a feasibility case, not measured productivity or exclusive causal attribution.
+
+**Cryptographic development and cognitive protocols:** content-addressed Git, domain-separated SHA-256 records, physical counterexamples and exact-revision replay make engineering evidence contestable. See [the worked iKant case](docs/CONVERGENT_ASSURANCE.md#cryptographic-evidence-engineering-and-the-ikant-case) for challenge correlation, HMAC, Ed25519 and writer fencing. No new cryptographic primitive or general security claim. [AOSP programme](https://github.com/Luke883i/academics) · [ROA research](https://github.com/Luke883i/ROA).
 
 **Why numerical and semantic methods matter:** a model that tries ten thousand combinations is not ten thousand product tests. CORA keeps **finite masks**, **physical source mutations**, **original-Git receipts**, **survivors**, **invalidation after changes** and **external observations** distinct. This raises the inspectability and falsifiability of the development process; it does not independently demonstrate better shipped-product quality. The [engineering trajectory and source-linked claim ledger](docs/DOCUMENTATION_DOD.md#engineering-effectiveness-trajectory-and-obligations) identify the implemented owners and independent gaps.
 

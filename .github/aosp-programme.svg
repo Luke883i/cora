@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="62" viewBox="0 0 720 62" role="img" aria-labelledby="title desc">
+  <title id="title">AOSP programme — CORA: Engineering assurance</title>
+  <desc id="desc">AOSP programme — CORA: Engineering assurance. ROA · iKant · CORA  /  Experimental research · not certified. Independently governed repositories; no shared runtime, production or scientific acceptance implied.</desc>
+  <rect x="1" y="1" width="718" height="60" rx="9" fill="#122238" stroke="#506279"/>
+  <path d="M10 1h100v60H10a9 9 0 0 1-9-9V10a9 9 0 0 1 9-9Z" fill="#20334b"/>
+  <path d="M110 8v46" stroke="#246f75" stroke-width="3"/>
+  <g font-family="DejaVu Sans, Arial, sans-serif">
+    <path d="M16 12h4v11h-4zM23 8h4v15h-4zM30 15h4v8h-4z" fill="#8fe0cc"/>
+    <text x="40" y="24" font-size="17" font-weight="700" fill="#f0f7ff">AOSP</text>
+    <text x="15" y="45" font-size="10" font-weight="700" fill="#bacde2">RESEARCH</text>
+    <text x="128" y="25" font-size="15" font-weight="700" fill="#f0f7ff">CORA  /  Engineering assurance</text>
+    <text x="128" y="47" font-size="11" font-weight="400" fill="#b9d1e4">ROA · iKant · CORA  /  Experimental research · not certified</text>
+  </g>
+</svg>
