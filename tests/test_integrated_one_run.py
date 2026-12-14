@@ -122,6 +122,36 @@ class IntegratedOneRunTests(unittest.TestCase):
                 verify_integrated(ROOT, report, evidence_dir=evidence, value_contract=other)
             self.assertTrue(verify_integrated(ROOT, report, evidence_dir=evidence,
                                             value_contract=contract))
+            # Real original-Git comprehensive receipt, not a mock of the route.
+            from cora.chat_bundle import append_chat_iteration, verify_chat_bundle
+            plan = route['plan']
+            nodes = [dict(id=n['id'], scope=n['scope'], depends_on=n['depends_on'],
+                          acceptance=n['oracle'], observation='UNOBSERVED', evidence_refs=[])
+                     for n in plan['obligations']]
+            leaves = [n['id'] for n in nodes if not n['depends_on']]
+            step = dict(schema='cora-chat-iteration/1', session_id='integrated-value', iteration=1,
+                        intent=contract['intent'], dod=dict(goal=plan['goal'], nodes=nodes),
+                        actions=[dict(id='A1', action='Review the declared cut', status='TODO')],
+                        roadmap=[dict(id='R1', action='Review necessary leaves', depends_on=[],
+                                      dod_refs=leaves, falsifier_refs=['F1'], status='TODO')],
+                        falsifiers=[dict(id='F1', claim='All leaves remain necessary',
+                                         method='Change one independent oracle', oracle='Detect divergence',
+                                         status='NOT_RUN')],
+                        gaps=[dict(id='G1', description='Native and external evidence pending',
+                                   blocks=leaves, next_action='Obtain named observations')],
+                        next_step='Review the verified value route')
+            bundle = evidence/'aligned.zip'
+            combined = append_chat_iteration(bundle, repo=ROOT, step=step, receipt=report)
+            self.assertEqual(combined['continuation']['decision'], 'FOLLOW_VALUE_ROUTE')
+            self.assertEqual(combined['continuation']['value_next'], route['next'])
+            self.assertEqual(combined['continuation']['next_falsification_actions'], [])
+            self.assertEqual(combined, verify_chat_bundle(bundle, expected_receipt=report))
+            self.assertEqual(combined['product_status'], 'BLOCKED_EXTERNAL')
+            wrong = copy.deepcopy(step)
+            next(n for n in wrong['dod']['nodes'] if n['id']=='native')['scope'] = 'SOURCE'
+            conflict = append_chat_iteration(evidence/'conflict.zip', repo=ROOT, step=wrong, receipt=report)
+            self.assertEqual(conflict['continuation']['decision'], 'REVIEW_CHANGED_CONTRACT')
+            self.assertIsNone(conflict['continuation']['value_next'])
 
     def test_registry_also_revalidates_against_original_git(self):
         source = build_registry(ROOT, self.sha)

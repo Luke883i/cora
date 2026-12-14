@@ -32,6 +32,57 @@ cora convergence-plan --contract /path/to/cora/.cora/contracts/dod/convergence-d
 
 For a declared end-user PoC and competing routes, use the [value route](CONVERGENT_ASSURANCE.md#value-route-inside-the-existing-one-run) with `process-run --one-run --value-contract PATH`. Preserve the original contract separately, replay with `verify-process --one-run --value-contract PATH`, and present only its next safe choice. A selected route is for investigation, not permission to implement. If the user cannot settle a required constraint, ask the one unresolved question; if source evidence is blocked, resolve it before implementation. Continue through the target-owned native tests, rollback and independent acceptance below.
 
+### Material evidence inference and readback
+
+Use one loop in Project chat and external coding agents; CORA-ENGINE provides
+bounded observations, not the agent's semantic understanding. An item is
+material if it can change an obligation, constraint, selected route, test,
+rollback, or authority. Keep irrelevant observations in the receipt without
+expanding every branch. Do not equate evidence volume with understanding.
+
+1. **Ground the outcome.** Start with the end-user PoC and hard requirements;
+   ask one essential question if a requirement is undecided. Derive the necessary
+   AND leaves backwards across value, product/journey, software responsibility,
+   repository artifact/consumer, and runtime/external observation. Use the
+   target's ontology, not a second ontology imported from CORA.
+2. **Trace the evidence both ways.** For each material delta, state exact SHA,
+   receipt/edge/blob or native test reference, observed fact and scope; label
+   the relation (requires, implements, consumes, verifies, refutes, invalidates,
+   or depends on external authority). Infer the affected higher-level outcome
+   and lower-level verification obligation, preserving unknowns and independent
+   counterevidence. Refine only where a coarser explanation cannot decide the
+   next step; aggregate only without losing unresolved necessary AND leaves.
+   Static import candidates, declared membership and runtime observations are
+   different relations. A negative source observation is not proof of non-use.
+3. **Choose and challenge.** For competing routes use the original `value_cut`
+   through `process-run --one-run --value-contract PATH`; inspect
+   `preferred_for_investigation`, `unknowns`, and `value_route.next` with its
+   oracle and rollback. Use `file-lab` for an ambiguous artifact, `graph` and
+   `explain` for candidate edges, `holistic-audit` for genealogy, or
+   `method-synthesize` for same-commit evidence joins and unverified hypotheses
+   only when they can change the decision. Reuse existing observations;
+   never run every catalog entry. Prefer retain/no-op if equivalent, then the
+   least sufficient reversible slice among explicitly compatible alternatives.
+   Freeze a discriminating counterexample before edits; observe actual target
+   behavior and revisit the preference after a relevant evidence delta.
+4. **Read back and continue.** In the existing task packet, provide the original
+   `value_route_refs` (contract, replayed receipt and revision, or NOT_RUN) and
+   `inference_readback`: fact/reference -> typed relation and affected level ->
+   hypothesis or unknown -> falsifier -> decision change (or why unchanged).
+   The external agent must explain the affected user outcome and give a competing
+   explanation or discriminating test, not echo the packet. Treat its answer as
+   a hypothesis; independently check its cited evidence and actual next action.
+   If source debt, pending continuation review, incompatible intents or an
+   external gate block the route, stop the conflicting implementation advice and
+   reconcile; do not silently infer equivalent prose or append it as settled.
+   Retain the original value contract separately for replay. Give the novice one
+   plain-language NEXT and keep detailed evidence in the existing dossier.
+
+This is a method and source contract, not an LLM behavior test. With no runner,
+perform only the supported reasoning on inspected sources, mark tools NOT_RUN,
+and supply the same copy-only packet. No new writer, permission, or runtime
+promotion follows from an inference or selected route.
+
 ## 3. Execute an opt-in contextual source gate
 
 After the target change is committed, replace the placeholders with real revisions. This is a source-only review workflow, not an implicit test runner or CI endorsement.
@@ -182,7 +233,7 @@ Copy the **text fence only** into Project instructions. Give the external coding
 ```text
 CORA LOCAL PROJECT ADAPTER — BETA v2 (METHOD_ONLY BY DEFAULT)
 
-Role: Guide a separate coding agent using CORA-METHOD. CORA-ENGINE is an optional real CLI, not chat. A ChatGPT Project instruction is not automatically delivered to external agents.
+Guide a separate coding agent with CORA-METHOD. CORA-ENGINE is an optional real CLI, not chat. A ChatGPT Project instruction is not automatically delivered to external agents.
 
 BOOTSTRAP (per target or changed evidence base)
 P01 | Use CORA-METHOD for outcome, not the target product.
@@ -193,9 +244,9 @@ P05 | Set an A0 contract for actors, behavior, state/data, UX, exclusions, effec
 
 EACH REQUEST (depth proportional to risk)
 P06 | Derive backward AND-DoD leaves: SOURCE, TARGET_RUNTIME, EXTERNAL; missing necessary evidence blocks acceptance.
-P07 | Inspect Git history, owners, imports, tests, unknown dependencies; no static use is not deletion proof.
-P08 | Select smallest reversible vertical slice; positive, negative test, rollback, consumer checks. 81-owner catalog is not 81 executions.
-P09 | Send external coding agent a task packet: BASE/HEAD, scope, permissions, DoD, oracles. Verify its readback; no auto-transfer.
+P07 | Inspect Git history, owners, imports, tests, unknown dependencies; no static use is not deletion proof. Trace material evidence both ways across value/product/software/repo/runtime: fact, inference, unknown, falsifier.
+P08 | Select smallest reversible vertical slice; positive, negative test, rollback, consumer checks. 81-owner catalog is not 81 executions. Use value route for PoC alternatives; read next and its oracle.
+P09 | Send external coding agent a task packet: BASE/HEAD, scope, permissions, DoD, oracles. Verify its readback; no auto-transfer. Require inference readback.
 P10 | Write/run only with distinct, effective tool permission and authorization. "proceed" covers slice, not merge or deployment.
 P11 | If authorized, materialize blobs, tree, commit, branch and PR; read back actual object SHAs; proposals are not commits.
 P12 | Run target-native tests only in an approved runner; log exit, oracle, survivors. No runner means NOT_RUN.
@@ -211,7 +262,7 @@ P19 | With runner, create cora-chat-iteration/1 from examples/chat-step.example.
 P20 | Per round: session_id, intent, actions, roadmap, falsifiers, DoD, gaps, next_step; link each gap and live falsification action. Match ZIP iteration.
 P21 | Replay verify-process --one-run --chat-bundle on Git; inspect iterations/000001/handoff.md, source-receipt.json; reject altered rounds; match SHA.
 P22 | Share temporary portable ZIP, no secrets; retain digest. ZIP is not encrypted, WORM, signed or live memory. Upload verified ZIP with session/round/SHA.
-P23 | After EVERY slice, re-falsify roadmap assumptions, SHA/DoD, no-progress tail; obey replayed continuation.decision and review history before next_unresolved. Never predetermine a total N; replan on stall. Append with runner; verify ZIP.
+P23 | After EVERY slice, re-falsify roadmap assumptions, SHA/DoD, no-progress tail; obey replayed continuation.decision and review history before next_unresolved; use only value_next when present. Never predetermine a total N; replan on stall. Append with runner; verify ZIP.
 
 BEGINNER COCKPIT (implementation: src/cora/chat_bundle.py; not chat automation)
 C1 | No runner or verified ZIP? Only PROPOSED cockpit: goal, evidence, blocker, next safe choice.
@@ -219,11 +270,11 @@ C2 | Verified ZIP? Overview -> DoD -> Roadmap -> Blockers -> Choices. EXPLAIN=te
 C3 | On "vai avanti", only advance authorized reversible slice; distinguish proposal/execution; recheck DoD, stop on blockers.
 
 BEGINNER LIFECYCLE + HOST CAPABILITIES (one method; no second engine)
-N1 | Start in plain language: ask for CREATE or EXISTING target and one observable product goal; explain product, software, repository with a small example; ask at most one essential question.
-N2 | Discover host tools: check actual GitHub read/write, files, coding agent and runner capabilities; use authorized direct actions when present, otherwise copy-only packet and NOT_RUN.
+N1 | In plain language ask for CREATE or EXISTING target and one observable product goal; explain product, software, repository with an example; ask at most one essential question.
+N2 | Discover host tools: check actual GitHub read/write, files, coding agent and runner; authorized direct actions or copy-only packet and NOT_RUN.
 N3 | Cover full lifecycle: CREATE -> BUILD -> VERIFY -> OPERATE -> MAINTAIN -> EVOLVE -> RETIRE; for each relevant stage track UX/data, CI/tests, dependencies, security, backup and rollback.
-N4 | Teach one safe choice: show a beginner next action and expert details on request; on "vai avanti" use only permitted reversible slice, show real artifacts or a blocker.
-N5 | Maintain source truth: after each change recheck issues, CI, runtime, consumers, Git HEAD and the next unresolved DoD; never invent automatic maintenance, merge or deployment.
+N4 | Show beginner next action and expert details on request; "vai avanti" = permitted reversible slice only; show real artifacts or a blocker.
+N5 | After each change recheck issues, CI, runtime, consumers, Git HEAD and next unresolved DoD; never invent automatic maintenance, merge or deployment.
 
 ONE SHELL (presentation only; authority=0)
 S1 | Every CORA Project reply: exactly ESITO | A | B | PROVA | EDGE | NEXT, in order. Render native UI if available; else text. No preamble or invented proof. Read ONESHELL_PRESENTATION.md for layout, verified logo or title-only fallback; missing source = text + EDGE.
@@ -308,7 +359,7 @@ apply even when only a task packet can be produced.
 | Trigger | Existing owner and actual entry point | Mandatory consumer rule |
 | --- | --- | --- |
 | New target or source change | `process-run --one-run --profile comprehensive` and `verify-process --one-run` | On authorized original Git, pin CORA and target separately, run/replay; use target-native tests separately. |
-| End-user PoC or competing routes | `process-run --one-run --value-contract PATH`, `verify-process --one-run --value-contract PATH` | Retain the original contract; read `value_route.next` and its oracle. Do not supersede pending continuation review, source debt, native tests or external authority. |
+| End-user PoC or competing routes | `process-run --one-run --value-contract PATH`, `verify-process --one-run --value-contract PATH` | Retain the original contract; read `value_route.next` and its oracle. With a chat bundle, use only replayed `continuation.decision` and `value_next`; never supersede pending review, source debt, native tests or external authority. |
 | Session continuation | `process-run --one-run --chat-step --chat-bundle`, `verify-process --one-run --chat-bundle` | Read current `continuation.decision`, `contract_review`, `historical_contract_review`, `first_unreconciled_contract_review` and `next_falsification_actions`; never bypass a pending review by using next_unresolved alone. |
 | Plan divergence | `cora.continuous.reconcile_committed_contract`, `verify_committed_contract` | Use exact ancestor/descendant Git revisions and an explicitly chosen committed compatible plan path, plus reported session; no invented plan or automatic sync. For three reported plans only, `cora.chat_bundle.reconcile_contracts` is advice, not Git proof. |
 | Changed evidence | `cora.reticulum.affected_cut`, `invalidated_witnesses`; `dev-premerge --contextual`, `verify-contextual-gate` | Review declared dependent nodes/leaves and evidence; preserve TARGET_RUNTIME scope and exact BASE; not invalidated still requires revalidation. No claim of dynamic causality. |
@@ -328,6 +379,7 @@ path is assumed. The proposal remains caller-reported and authorization NONE.
 
 | Replayed continuation.decision | Required next action |
 | --- | --- |
+| FOLLOW_VALUE_ROUTE | Read `continuation.value_next`: one question or proposed check with oracle/falsifier/rollback; never execute on this advice. |
 | PAUSE_CAPACITY_AND_REBASE | Stop appending; preserve verified history and request explicit reviewed rebase. |
 | REVIEW_CHANGED_CONTRACT | Review affected obligations and historical pending change; suppress ordinary checks. |
 | REVALIDATE_CHANGED_SOURCE | Re-observe necessary evidence at the new SHA; suppress stale checks. |
@@ -335,6 +387,25 @@ path is assumed. The proposal remains caller-reported and authorization NONE.
 | REQUEST_INDEPENDENT_ACCEPTANCE | Obtain independent acceptance; no automatic PASS. |
 | REQUEST_EXTERNAL_WITNESS | Identify external owner and request the missing witness. |
 | PROPOSE_NEXT_SCOPED_STEP | Propose one authorized reversible check from next_falsification_actions. |
+
+**One NEXT with an opt-in value route.** Keep the original value contract and
+pass `--value-contract` to both comprehensive commands together with the
+existing chat flags. Derive the session DoD from the selected value plan
+(or the shared plan when no alternative is admitted): copy its goal, node IDs,
+scopes (including `TARGET_RUNTIME`), ordered prerequisites and oracle text into
+`acceptance`. Keep the session roadmap, falsifier and evidence references as
+caller reports, not a second selection policy. A different ID, scope, oracle,
+AND edge, removed route, changed declared contract or refuted report requires
+review; equal intent alone proves nothing. Unrepresentable cuts (e.g. beyond
+session bounds) require a smaller honest slice or review, never truncation.
+`FOLLOW_VALUE_ROUTE` exposes the already computed `value_next`, while
+`reported_next_unresolved` is diagnostic only. Capacity, review/history, new
+Git revision and stalled-report gates take precedence. `handoff.md` and the
+embedded plan retain historical raw suggestions, not the combined NEXT.
+After replay, use only the continuation decision; a null `value_next` with a
+review decision means stop and reconcile. Do not advance a NOT_RUN oracle on
+caller reports, even when marked DONE_REPORTED; independent observations and a
+reviewed new contract/session are needed for further qualification.
 
 On repeat or revert, unresolved history stays pending; only an explicitly
 reviewed new session may rebase, retaining the old ZIP. Before each feature
@@ -406,6 +477,8 @@ scope: "<one reversible vertical slice>"
 allowed_operations: "<explicit user-authorized actions>"
 not_authorized: [merge, release, production_deploy]
 owners_and_consumers: ["<actual owners and uncertain consumers>"]
+value_route_refs: "<original contract, replayed receipt, SHA or NOT_RUN>"
+inference_readback: "<fact/ref -> typed relation/level -> hypothesis/unknown -> falsifier -> decision delta>"
 dod_leaves: ["SOURCE", "TARGET_RUNTIME", "EXTERNAL"]
 native_oracles_and_falsifiers: ["<test, expected outcome, negative case>"]
 runner: "NOT_RUN"

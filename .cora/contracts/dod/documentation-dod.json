@@ -807,7 +807,7 @@
       "project_sources": [
         {
           "path": "docs/AGENT_ADOPTION.md",
-          "git_blob": "c7a40c0e64639d7aa8a69721b7a675eb0c30f84c",
+          "git_blob": "ec2660d2ba0da37493253ed8aed10daf8398fdec",
           "role": "METHOD_AND_ROUTING"
         },
         {
@@ -831,6 +831,19 @@
           "leaves": [
             "R_EVIDENCE",
             "R_COMPATIBILITY"
+          ]
+        },
+        {
+          "id": "VALUE_ROUTE",
+          "trigger": "P08",
+          "owner": "src/cora/integrated_run.py",
+          "entries": [
+            "run_integrated",
+            "verify_integrated"
+          ],
+          "leaves": [
+            "R_JOURNEYS",
+            "R_EVIDENCE"
           ]
         },
         {
@@ -901,6 +914,7 @@
         }
       ],
       "decisions": [
+        "FOLLOW_VALUE_ROUTE",
         "PAUSE_CAPACITY_AND_REBASE",
         "REVIEW_CHANGED_CONTRACT",
         "REVALIDATE_CHANGED_SOURCE",

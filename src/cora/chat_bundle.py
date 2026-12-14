@@ -157,7 +157,7 @@ def validate_step(step: object) -> dict:
     node_ids = {n["id"] for n in nodes}
     for n in nodes:
         _string(n["acceptance"], "DoD acceptance")
-        if n["scope"] not in ("SOURCE", "EXTERNAL") or n["observation"] not in (
+        if n["scope"] not in ("SOURCE", "TARGET_RUNTIME", "EXTERNAL") or n["observation"] not in (
                 "UNOBSERVED", "REPORTED_OBSERVED", "REFUTED"):
             raise ValueError("unsupported DoD state")
         if not isinstance(n["depends_on"], list) or any(
@@ -455,6 +455,101 @@ def reconcile_contracts(base: dict, repository: dict, session: dict) -> dict:
         raise ValueError('cross-session contract reconciliation')
     return _reconcile_steps(steps)
 
+def _value_projection(step: dict, receipt: dict) -> tuple[str | None, dict | None]:
+    """One read-only decision over opt-in declared cuts; never semantic attestation.
+
+    Compare identities, scopes, ordered AND prerequisites and exact oracle text.
+    Caller reports cannot discharge the original planner's NOT_RUN obligations.
+    Reuse the One-Run projection, not a second selection algorithm.
+    """
+    from .one_run import _value_next
+    base = receipt.get("baseline_pr36")
+    if not isinstance(base, dict) or "value_route" not in base:
+        return None, None
+    try:
+        route = base["value_route"]
+        contract, plan = route["contract"], route["plan"]
+        if contract["schema"] == "cora-value-cut/2" and plan["schema"] == "cora-value-plan/2":
+            value, shared = contract["value"], plan["shared_value"]
+            chosen = plan["preferred_for_investigation"]
+            selected = (next(r["plan"] for r in plan["alternatives"] if r["id"] == chosen)
+                        if chosen is not None else shared)
+        elif contract["schema"] == "cora-value-cut/1" and plan["schema"] == "cora-value-plan/1":
+            value = contract
+            shared = selected = plan
+        else:
+            return "intent", None
+        if (value["schema"] != "cora-value-cut/1" or shared["schema"] != "cora-value-plan/1"
+                or any(x["intent"] != step["intent"] for x in (value, shared, selected))
+                or any(x["revision"] != receipt["commit"] for x in (value, shared, plan, selected))):
+            return "intent", None
+        if route["authorization"] != "NONE" or route["status"] != "PLANNING_ONLY":
+            return "next", None
+        projected = _value_next(plan, base["source_status"])
+        if projected != route["next"]:
+            return "next", None
+        # When no alternative is admitted, the shared cut remains the necessary
+        # contract; when selected, include every added forensic/external leaf.
+        rows = selected["obligations"]
+        declared = {n["id"]: (n["scope"], n["depends_on"], n["oracle"]) for n in rows}
+        session = {n["id"]: (n["scope"], n["depends_on"], n["acceptance"])
+                   for n in step["dod"]["nodes"]}
+        if (selected["goal"] != step["dod"]["goal"] or len(declared) != len(rows)
+                or declared != session):
+            return "obligations", None
+        if any(n["observation"] == "REFUTED" for n in step["dod"]["nodes"]):
+            return "refuted", None
+        if projected["obligation"] is not None and (projected["obligation"] not in session
+                                                     or projected["oracle"] is None):
+            return "next", None
+        return None, projected
+    except (KeyError, TypeError, AttributeError, StopIteration, ValueError):
+        return "intent", None
+
+
+def _value_route_review(step: dict, receipt: dict, reason: str | None = None) -> dict | None:
+    """Conservative review of incompatible projections, retained across rounds."""
+    if reason is None:
+        reason, _ = _value_projection(step, receipt)
+    if reason is None:
+        return None
+    nodes = step["dod"]["nodes"]
+    return {"changes": [{"path": ["value_route", reason], "kind": "REVIEW_UNKNOWN"}],
+            "review_nodes": sorted(n["id"] for n in nodes),
+            "review_leaves": sorted(n["id"] for n in nodes if not n["depends_on"]),
+            "review_evidence_refs": sorted({ref for n in nodes for ref in n["evidence_refs"]}),
+            "review_required": True,
+            "proof_boundary": "DECLARED_PLANS_AND_DEPENDENCIES_NOT_RUNTIME_OR_GIT_ATTESTATION",
+            "authorization": "NONE"}
+
+
+def _route_contract(receipt: dict) -> object:
+    """Ignore only the Git epoch; a changed declared route needs review."""
+    base = receipt.get("baseline_pr36")
+    if not isinstance(base, dict) or "value_route" not in base:
+        return None
+    route = base["value_route"]
+    if not isinstance(route, dict) or not isinstance(route.get("contract"), dict):
+        return ("present", route)
+    contract = route["contract"]
+    if contract.get("schema") == "cora-value-cut/2" and isinstance(contract.get("value"), dict):
+        return ("present", {**contract, "value": {k: v for k, v in contract["value"].items() if k != "revision"}})
+    return ("present", {k: v for k, v in contract.items() if k != "revision"})
+
+
+def _with_value_route_review(review: dict, step: dict, receipt: dict,
+                             previous_receipt: dict | None = None) -> dict:
+    drift = (previous_receipt is not None and
+             _route_contract(previous_receipt) != _route_contract(receipt))
+    extra = _value_route_review(step, receipt, "contract" if drift else None)
+    if extra is None:
+        return review
+    return {**review, "changes": review["changes"] + extra["changes"],
+            **{key: sorted(set(review[key]) | set(extra[key])) for key in (
+                "review_nodes", "review_leaves", "review_evidence_refs")},
+            "review_required": True}
+
+
 def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
     """Bounded next-step *advice* from already replayed, untrusted session records.
 
@@ -466,12 +561,17 @@ def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
     with zipfile.ZipFile(path) as archive:
         anchor = _strict_json(archive.read("iterations/000001/step.json"))
         first_pending = None
-        for i in range(2, count + 1):
-            observed = _strict_json(archive.read(f"iterations/{i:06d}/step.json"))
-            review = _reconcile_steps((anchor, observed))
-            if review["review_required"]:
-                first_pending = {"iteration": i, **review}
-                break
+        opted = False
+        anchor_receipt = _strict_json(archive.read("iterations/000001/source-receipt.json"))
+        for i in range(1, count + 1):
+            prefix = f"iterations/{i:06d}"
+            observed = _strict_json(archive.read(prefix + "/step.json"))
+            receipt = _strict_json(archive.read(prefix + "/source-receipt.json"))
+            opted = opted or _route_contract(receipt) is not None
+            if first_pending is None:
+                review = _with_value_route_review(_reconcile_steps((anchor, observed)), observed, receipt, anchor_receipt)
+                if review["review_required"]:
+                    first_pending = {"iteration": i, **review}
         for i in range(max(1, count - 2), count + 1):
             prefix = f"iterations/{i:06d}"
             step = _strict_json(archive.read(prefix + "/step.json"))
@@ -490,14 +590,18 @@ def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
     next_id = derived["next_unresolved"]
     index = {n["id"]: n for n in last["step"]["dod"]["nodes"]}
     previous = recent[-2] if len(recent) > 1 else None
-    contract_review = _reconcile_steps((previous["step"] if previous else last["step"], last["step"]))
-    historical_review = _reconcile_steps((anchor, last["step"]))
+    contract_review = _with_value_route_review(
+        _reconcile_steps((previous["step"] if previous else last["step"], last["step"])),
+        last["step"], last["receipt"], previous["receipt"] if previous else None)
+    historical_review = _with_value_route_review(_reconcile_steps((anchor, last["step"])),
+                                                  last["step"], last["receipt"], anchor_receipt)
     contract_drift = contract_review["review_required"]
     changed_sha = bool(previous and previous["receipt"]["commit"] != last["receipt"]["commit"])
     self_reports_changed = bool(previous and not changed_sha and
                                 previous["source_evidence_hash"] != last["source_evidence_hash"])
     no_progress_tail = (len(recent) == 3 and
                         len({r["receipt"]["commit"] for r in recent}) == 1)
+    _, projected = _value_projection(last["step"], last["receipt"])
     if count >= MAX_ROUNDS:
         decision = "PAUSE_CAPACITY_AND_REBASE"
     elif contract_drift or first_pending is not None:
@@ -506,6 +610,8 @@ def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
         decision = "REVALIDATE_CHANGED_SOURCE"
     elif no_progress_tail:
         decision = "REPLAN_STALLED_REPORTS"
+    elif projected is not None:
+        decision = "FOLLOW_VALUE_ROUTE"
     elif next_id is None:
         decision = "REQUEST_INDEPENDENT_ACCEPTANCE"
     elif index[next_id]["scope"] == "EXTERNAL":
@@ -517,8 +623,11 @@ def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
         "iterations_observed": count, "iteration_capacity_left": MAX_ROUNDS - count,
         "next_iteration_if_authorized": count + 1 if count < MAX_ROUNDS else None,
         "predetermined_total_N": None,
-        "next_unresolved": next_id,
-        "next_falsification_actions": ([] if decision in ("REVIEW_CHANGED_CONTRACT",
+        "next_unresolved": (projected["obligation"] if decision == "FOLLOW_VALUE_ROUTE" else
+                            None if opted else next_id),
+        **({"reported_next_unresolved": next_id,
+            "value_next": projected if decision == "FOLLOW_VALUE_ROUTE" else None} if opted else {}),
+        "next_falsification_actions": ([] if opted or decision in ("REVIEW_CHANGED_CONTRACT",
             "REVALIDATE_CHANGED_SOURCE", "REPLAN_STALLED_REPORTS", "PAUSE_CAPACITY_AND_REBASE")
             else derived["next_falsification_actions"]),
         "contract_review": contract_review, "historical_contract_review": historical_review,
@@ -542,6 +651,7 @@ def _continuation_from_verified_bundle(path: Path, count: int) -> dict:
 # PR87: presentation is a *projection* of verified continuation metadata.
 # No separate roadmap owner, untrusted user prose, timer, command runner or approval.
 _COCKPIT_WHY = {
+    "FOLLOW_VALUE_ROUTE": "The aligned value route supplies one planning choice; caller reports cannot discharge its native or external obligations.",
     "PAUSE_CAPACITY_AND_REBASE": "The portable session has reached its round limit; review the evidence before restarting.",
     "REVIEW_CHANGED_CONTRACT": "The declared goal, obligations or verification strategy changed; review affected evidence and the session baseline before rebasing.",
     "REVALIDATE_CHANGED_SOURCE": "The Git revision changed; source-bound evidence must be checked again.",
@@ -583,11 +693,13 @@ def _cockpit(continuation: dict, commit: str) -> dict:
         "status": "HUMAN_DECISION_REQUIRED",
         "what_changed": why,
         "next_unresolved": continuation["next_unresolved"],
+        **({"value_next": continuation["value_next"]} if "value_next" in continuation else {}),
         "reported_open_dod_leaves": open_leaves,
         "remaining_phases_estimate": None,
         "time_estimate": None,
         "recommended": ("REPLAN" if decision in (
             "PAUSE_CAPACITY_AND_REBASE", "REVIEW_CHANGED_CONTRACT", "REVALIDATE_CHANGED_SOURCE", "REPLAN_STALLED_REPORTS")
+            or (decision == "FOLLOW_VALUE_ROUTE" and continuation["value_next"]["obligation"] is None)
             else "PROPOSE_NEXT_CHECK"),
         "choices": [
             {"id": "EXPLAIN", "label": "Explain what is blocking us"},
@@ -752,21 +864,34 @@ def _render_verified_snapshot(bundle: Path, *, expected_receipt: dict | None = N
         "ZIP integrity is not target attestation or release approval. "
         + shell_instruction
     )
+    value_next = continuation.get("value_next")
+    if value_next is not None:
+        # Display exactly the existing One-Run action, not an independently
+        # selected caller roadmap action. All text is escaped below.
+        context += "Value route NEXT: " + (value_next["question"] or value_next["action"]) + ". "
+        if value_next["oracle"]:
+            context += " | ".join(str(v) for v in value_next["oracle"].values()) + ". "
+        next_checks = "none; follow only the Value Route NEXT above"
+    elif "value_next" in continuation:
+        context += "Value route suspended; reconcile the review before choosing a check. "
     choices = (
         ("explain", "EXPLAIN",
          context + "Explain A0 and its first unresolved AND-DoD leaf in plain language; "
          "separate SOURCE, TARGET_RUNTIME and EXTERNAL evidence, and identify missing "
          "independent witnesses. Do not approve or execute."),
         ("replan", "REPLAN",
-         context + "Re-derive backwards from A0 all AND acceptance leaves and the "
-         "next unresolved leaf; challenge stale assumptions using observed counterexamples, "
-         "reorder one reversible next slice and name its oracle and rollback. "
-         "Do not execute."),
+         context + ("Explain or challenge the current unified decision; reconcile before proposing a different NEXT. Do not execute."
+                    if "value_next" in continuation else
+                    "Re-derive backwards from A0 all AND acceptance leaves and the "
+                    "next unresolved leaf; challenge stale assumptions using observed counterexamples, "
+                    "reorder one reversible next slice and name its oracle and rollback. Do not execute.")),
         ("propose", "PROPOSE_NEXT_CHECK",
-         context + "Caller-proposed check IDs: " + next_checks + ". Select one "
-         "bounded, reversible falsifier for human authorization with expected oracle, affected consumers, "
-         "rollback and pinned Git SHA. Send it only as a proposed coding-agent task "
-         "for explicit authorization. Do not execute, merge, or grant release."),
+         context + ("Use only that NEXT as a copy-only proposal; do not select a separate caller check. "
+                    "Do not execute, merge, or grant release." if "value_next" in continuation else
+                    "Caller-proposed check IDs: " + next_checks + ". Select one "
+                    "bounded, reversible falsifier for human authorization with expected oracle, affected consumers, "
+                    "rollback and pinned Git SHA. Send it only as a proposed coding-agent task "
+                    "for explicit authorization. Do not execute, merge, or grant release.")),
     )
     actions = "".join(f'<a class="choice" href="#{key}">{label}</a>'
                       for key, label, _ in choices)
@@ -803,6 +928,7 @@ code{{overflow-wrap:anywhere}}blockquote{{border-left:3px solid #334155;padding:
 <strong>Reported open leaves:</strong> {h(cockpit["reported_open_dod_leaves"])}</p>
 <p><strong>Why:</strong> {h(cockpit["what_changed"])}</p>
 <p><strong>Next unresolved:</strong> {h(cockpit["next_unresolved"])}</p>
+{('<p><strong>Value route NEXT:</strong> ' + h(value_next['question'] or value_next['action']) + '</p>') if value_next else ''}
 <p><strong>Latest contract changes:</strong> {h(review_text)}</p>
 <p><strong>Baseline obligations requiring review:</strong> {h(", ".join(review_leaves) or "none")}. Review is not revalidation or authorization.</p>
 <p><strong>Git SHA:</strong> <code>{h(receipt["commit"])}</code> |
