@@ -873,7 +873,10 @@ def _render_verified_snapshot(bundle: Path, *, expected_receipt: dict | None = N
             context += " | ".join(str(v) for v in value_next["oracle"].values()) + ". "
         next_checks = "none; follow only the Value Route NEXT above"
     elif "value_next" in continuation:
-        context += "Value route suspended; reconcile the review before choosing a check. "
+        # A null projection can mean review, new Git epoch, stall or capacity.
+        # Use the existing decision explanation, not a second selection policy.
+        context += "Value route suspended; " + cockpit["what_changed"] + " "
+        next_checks = "none selected; follow the current continuation decision"
     choices = (
         ("explain", "EXPLAIN",
          context + "Explain A0 and its first unresolved AND-DoD leaf in plain language; "
@@ -886,7 +889,9 @@ def _render_verified_snapshot(bundle: Path, *, expected_receipt: dict | None = N
                     "next unresolved leaf; challenge stale assumptions using observed counterexamples, "
                     "reorder one reversible next slice and name its oracle and rollback. Do not execute.")),
         ("propose", "PROPOSE_NEXT_CHECK",
-         context + ("Use only that NEXT as a copy-only proposal; do not select a separate caller check. "
+         context + (("Use only that NEXT as a copy-only proposal; do not select a separate caller check. "
+                     if value_next is not None else
+                     "No ordinary check is selected; resolve the continuation decision first. ") +
                     "Do not execute, merge, or grant release." if "value_next" in continuation else
                     "Caller-proposed check IDs: " + next_checks + ". Select one "
                     "bounded, reversible falsifier for human authorization with expected oracle, affected consumers, "
@@ -939,7 +944,7 @@ code{{overflow-wrap:anywhere}}blockquote{{border-left:3px solid #334155;padding:
 <p>States are derived from caller reports in a verified ZIP, not independently witnessed target behavior.</p>
 <table><thead><tr><th>ID</th><th>Acceptance</th><th>Scope</th><th>State</th><th>Depends on</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table></section>
-<section id="roadmap"><h2>Reported roadmap</h2><ol>{''.join(roads)}</ol></section>
+<section id="roadmap"><h2>Reported roadmap</h2>{('<p>Caller history, not the combined NEXT.</p>') if "value_next" in continuation else ''}<ol>{''.join(roads)}</ol></section>
 <section id="gaps"><h2>Unresolved gaps</h2><ul>{''.join(gaps)}</ul></section>
 <section id="actions"><h2>Human choices — none executes</h2>{actions}
 <p><strong>Suggested check:</strong> {h(next_checks)}</p></section>
