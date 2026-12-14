@@ -638,6 +638,23 @@ def verify_project_adapter_prompt(guide: str) -> list[str]:
         actual = indexed.get(name, [])
         if len(actual) != 1 or any(token not in actual[0] for token in tokens):
             errors.append("project-adapter-obligation:" + name)
+    # PR112 follow-on: keep the original 25 clause families and their corpus.
+    # These additional trigger-local obligations are a separate source oracle.
+    for name, tokens in (
+        ("P07", ("Trace material evidence both ways across value/product/software/repo/runtime",
+                  "fact, inference, unknown, falsifier")),
+        ("P08", ("Use value route for PoC alternatives", "read next and its oracle")),
+        ("P09", ("Require inference readback",)),
+        ("P23", ("use only value_next when present",)),
+    ):
+        if len(indexed.get(name, [])) != 1 or any(
+                token not in indexed[name][0] for token in tokens):
+            errors.append("project-inference-obligation:" + name)
+    if any(re.search(pattern, prompt, re.I) for pattern in (
+            r"static edges prove runtime causality",
+            r"value route authorizes implementation",
+            r"ignore counterevidence when ranking alternatives")):
+        errors.append("project-inference-contradiction")
     for idx, pattern in enumerate(PROJECT_ADAPTER_V2_FORBIDDEN, 1):
         if re.search(pattern, prompt, re.I):
             errors.append("project-adapter-contradiction:P%02d" % idx)
@@ -658,7 +675,7 @@ def verify_project_adapter_prompt(guide: str) -> list[str]:
     required_packet = (
         "```yaml", "target_repo:", "base_sha:", "head_sha:", "goal:",
         "scope:", "allowed_operations:", "not_authorized:",
-        "owners_and_consumers:", "dod_leaves:",
+        "owners_and_consumers:", "dod_leaves:", "value_route_refs:", "inference_readback:",
         "native_oracles_and_falsifiers:", "runner:", "evidence_and_rollback:",
         "next_step:", "UNKNOWN", "NOT_RUN",
     )
@@ -698,6 +715,14 @@ def verify_project_activation(guide: str, storyboard: str, contract: dict) -> li
             or a.get("feature_change_policy") !=
                 "RECONCILE_RUNTIME_METHOD_PROMPT_SOURCES_ORACLE_ROLLBACK"):
         errors.append("project-activation-source-or-authority")
+    routes = a.get("routes", [])
+    expected_value_route = {"id": "VALUE_ROUTE", "trigger": "P08",
+                            "owner": "src/cora/integrated_run.py",
+                            "entries": ["run_integrated", "verify_integrated"],
+                            "leaves": ["R_JOURNEYS", "R_EVIDENCE"]}
+    if not isinstance(routes, list) or [r for r in routes if isinstance(r, dict)
+            and r.get("id") == "VALUE_ROUTE"] != [expected_value_route]:
+        errors.append("project-activation-value-route")
     if ("## Rendering algorithm (Host, not a software hook)" not in storyboard
             or "this document owns presentation only" not in storyboard
             or "the sole presentation owner is" not in guide.lower()

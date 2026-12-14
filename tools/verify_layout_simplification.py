@@ -481,7 +481,11 @@ def _validate_current_documentation_dod(historical: dict, current: dict) -> None
                 "b8975ba64752c527365bdb8f0a002207492a86ae208df3b26b5b2992c21f8b07",
                 # PR112: only the METHOD_AND_ROUTING source blob was rebound
                 # to the documented opt-in value route; all other fields stay pinned.
-                "7109bf0cddcf674940933822655b7166e6160125905e6f798e80370f45efd445"):
+                "7109bf0cddcf674940933822655b7166e6160125905e6f798e80370f45efd445",
+                # Exact successor: evidence readback and original value-route owner.
+                "5be07c6ee2107194cc92b13beddaa83e53af7d3fe3268db9953b6ffc36ad7418",
+                # Exact successor: unified continuation decision, same authority.
+                "cc7718c9885db772c6de3100a5791b4bb3aaf4e035ae9854451bce1a38745f98"):
 
             raise ValueError("unauthorized postmigration OneShell experience DoD evolution")
 

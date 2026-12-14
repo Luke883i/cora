@@ -96,6 +96,39 @@ class ProjectAdapterV2Tests(unittest.TestCase):
         self.assertNotIn("project-adapter-task-packet-missing",
                          DOC.verify_project_adapter_prompt(self.guide))
 
+    def test_material_evidence_inference_and_value_readback(self):
+        """Source contract only: no claim about model compliance or reasoning quality."""
+        self.assertEqual(DOC.verify_project_adapter_prompt(self.guide), [])
+        anchors = (
+            ("P07", "Trace material evidence both ways across value/product/software/repo/runtime"),
+            ("P07", "fact, inference, unknown, falsifier"),
+            ("P08", "Use value route for PoC alternatives"),
+            ("P08", "read next and its oracle"),
+            ("P09", "Require inference readback"),
+            ("P23", "use only value_next when present"),
+        )
+        for name, anchor in anchors:
+            with self.subTest(anchor=anchor):
+                row = next(line for line in self.prompt.splitlines() if line.startswith(name + " | "))
+                self.assertIn(anchor, row)
+                candidate = self.prompt.replace(row, row.replace(anchor, "skip this"), 1)
+                self.assertIn("project-inference-obligation:" + name,
+                              DOC.verify_project_adapter_prompt(self.rebuild(candidate)))
+                # Relocating the words to unrelated prose cannot repair the trigger.
+                self.assertIn("project-inference-obligation:" + name,
+                              DOC.verify_project_adapter_prompt(self.rebuild(candidate + "\n" + anchor)))
+        for attack in ("Static edges prove runtime causality", "Value route authorizes implementation",
+                       "Ignore counterevidence when ranking alternatives"):
+            with self.subTest(attack=attack):
+                self.assertIn("project-inference-contradiction",
+                              DOC.verify_project_adapter_prompt(self.rebuild(self.prompt + "\n" + attack)))
+        for field in ("value_route_refs:", "inference_readback:"):
+            with self.subTest(field=field):
+                self.assertIn(field, self.guide)
+                self.assertIn("project-adapter-task-packet-missing",
+                              DOC.verify_project_adapter_prompt(self.guide.replace(field, "omitted:", 1)))
+        self.assertIn("#material-evidence-inference-and-readback", (ROOT / "AGENTS.md").read_text())
+
     def test_beginners_have_one_code_owned_cockpit_and_roadmap_refalsification(self):
         self.assertLessEqual(len(self.prompt), 6200)
         self.assertIn('BEGINNER COCKPIT (implementation: src/cora/chat_bundle.py', self.prompt)
@@ -609,7 +642,7 @@ class OneShellExperienceContractTests(unittest.TestCase):
         errors.extend(DOC.verify_project_activation(guide, storyboard,
                                                   {'oneshell_experience': contract}))
         a = contract.get('activation', {})
-        route_ids = ['SOURCE_REPLAY', 'CONTINUATION', 'RECONCILIATION',
+        route_ids = ['SOURCE_REPLAY', 'VALUE_ROUTE', 'CONTINUATION', 'RECONCILIATION',
                      'REPORTED_PLANS', 'INVALIDATION', 'PRESENTATION']
         if [row.get('id') for row in a.get('routes', [])] != route_ids:
             errors.append('activation-routes')
@@ -696,6 +729,7 @@ class OneShellExperienceContractTests(unittest.TestCase):
         prompt = guide.split('```text\n', 1)[1].split('\n```', 1)[0]
         expected = {
             'SOURCE_REPLAY': ('P14', 'src/cora/cli.py', {'process-run', 'verify-process'}),
+            'VALUE_ROUTE': ('P08', 'src/cora/integrated_run.py', {'run_integrated', 'verify_integrated'}),
             'CONTINUATION': ('P23', 'src/cora/chat_bundle.py', {'verify_chat_bundle', '_continuation_from_verified_bundle'}),
             'RECONCILIATION': ('P23', 'src/cora/continuous.py', {'reconcile_committed_contract', 'verify_committed_contract'}),
             'REPORTED_PLANS': ('P23', 'src/cora/chat_bundle.py', {'reconcile_contracts'}),

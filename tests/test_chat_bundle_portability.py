@@ -242,6 +242,193 @@ class ChatBundleTests(unittest.TestCase):
         self.assertFalse(advice['product_accepted'])
         self.assertEqual(advice['authorization'], 'NONE')
 
+    def test_value_route_intent_conflict_is_reviewed_and_not_erased_by_later_match(self):
+        def with_value(intent, version):
+            value = {'schema': 'cora-value-cut/1', 'intent': intent, 'revision': self.sha}
+            contract = value if version == 1 else {'schema': 'cora-value-cut/2', 'value': value}
+            plan = {'schema': 'cora-value-plan/1', 'intent': intent, 'revision': self.sha}
+            if version == 2:
+                plan = {'schema': 'cora-value-plan/2', 'shared_value': plan, 'revision': self.sha}
+            return dict(self.receipt(), baseline_pr36={'value_route': {'contract': contract, 'plan': plan}})
+        # Portable bytes alone do not attest the original value contract.
+        first = self.step()
+        report = append_chat_iteration(self.bundle, repo=self.repo, step=first,
+                                       receipt=with_value('A different end-user outcome', 2))
+        advice = report['continuation']
+        self.assertEqual(advice['decision'], 'REVIEW_CHANGED_CONTRACT')
+        self.assertEqual(advice['next_falsification_actions'], [])
+        self.assertIsNotNone(advice['first_unreconciled_contract_review'])
+        self.assertEqual(advice['first_unreconciled_contract_review']['iteration'], 1)
+        self.assertEqual(advice['first_unreconciled_contract_review']['review_leaves'], ['D1', 'D2'])
+        self.assertIn({'path': ['value_route', 'intent'], 'kind': 'REVIEW_UNKNOWN'},
+                      advice['contract_review']['changes'])
+        self.assertEqual(report['cockpit']['recommended'], 'REPLAN')
+        self.assertEqual(report['authorization'], 'NONE')
+        with zipfile.ZipFile(self.bundle) as z:
+            earlier = {p: z.read(p) for p in z.namelist()}
+        matching = with_value(first['intent'], 1)
+        later = append_chat_iteration(self.bundle, repo=self.repo, step=self.step(2), receipt=matching)
+        self.assertEqual(later['continuation']['decision'], 'REVIEW_CHANGED_CONTRACT')
+        self.assertEqual(later['continuation']['next_falsification_actions'], [])
+        self.assertEqual(later['continuation']['first_unreconciled_contract_review']['iteration'], 1)
+        self.assertEqual(verify_chat_bundle(self.bundle, expected_receipt=matching), later)
+        with zipfile.ZipFile(self.bundle) as z:
+            self.assertTrue(all(z.read(p) == b for p, b in earlier.items()))
+
+    def test_value_route_literal_only_or_malformed_projection_blocks(self):
+        step = self.step()
+        for variant in ('v1', 'v2', 'missing', 'wrong_epoch', 'plan_disagrees'):
+            with self.subTest(variant=variant):
+                value = {'schema': 'cora-value-cut/1', 'intent': step['intent'], 'revision': self.sha}
+                plan = {'schema': 'cora-value-plan/1', 'intent': step['intent'], 'revision': self.sha}
+                contract = value
+                if variant == 'v2':
+                    contract = {'schema': 'cora-value-cut/2', 'value': value}
+                    plan = {'schema': 'cora-value-plan/2', 'shared_value': plan, 'revision': self.sha}
+                elif variant == 'missing':
+                    contract = None
+                elif variant == 'wrong_epoch':
+                    value['revision'] = 'b' * 40
+                elif variant == 'plan_disagrees':
+                    plan['intent'] = 'Incompatible plan'
+                receipt = dict(self.receipt(), baseline_pr36={'value_route': {'contract': contract, 'plan': plan}})
+                bundle = self.root / (variant + '.zip')
+                report = append_chat_iteration(bundle, repo=self.repo, step=step, receipt=receipt)
+                # These legacy fixtures omit all obligations and next projection;
+                # equal literal intent alone is no longer sufficient.
+                expected = 'REVIEW_CHANGED_CONTRACT'
+                self.assertEqual(report['continuation']['decision'], expected)
+                self.assertEqual(report['authorization'], 'NONE')
+                self.assertEqual(report['status'], 'PORTABLE_BYTES_REPLAYED_NOT_INDEPENDENTLY_ATTESTED')
+
+    def _value_route_fixture(self, *, aligned=True, source_status='PASS_SCOPED'):
+        from cora.one_run import _value_next
+        step = self.step()
+        step['dod']['nodes'][0]['scope'] = 'TARGET_RUNTIME'
+        rows = [dict(id=n['id'], scope=n['scope'], depends_on=n['depends_on'],
+                     oracle=n['acceptance'], outcome='Observe '+n['id'],
+                     falsifier='Break '+n['id'], rollback='Revert '+n['id'])
+                for n in step['dod']['nodes']]
+        if not aligned:
+            rows[0]['oracle'] = 'Different required source check'
+        plan = dict(schema='cora-value-plan/1', revision=self.sha,
+                    intent=step['intent'], goal='G', poc='D1', obligations=rows,
+                    next_unresolved='D1')
+        contract = dict(schema='cora-value-cut/1', revision=self.sha, intent=step['intent'])
+        route = dict(contract=contract, plan=plan, next=_value_next(plan,source_status),
+                     status='PLANNING_ONLY', authorization='NONE')
+        receipt = dict(self.receipt(), baseline_pr36=dict(value_route=route, source_status=source_status))
+        return step, receipt
+
+    def test_unified_route_never_skips_unrun_value_leaf_for_reported_external(self):
+        step, receipt = self._value_route_fixture()
+        result = append_chat_iteration(self.bundle, repo=self.repo, step=step, receipt=receipt)
+        advice = result['continuation']
+        self.assertEqual(advice['decision'], 'FOLLOW_VALUE_ROUTE')
+        self.assertEqual(advice['next_unresolved'], 'D1')
+        self.assertEqual(advice['next_falsification_actions'], [])
+        self.assertEqual(advice['value_next'], receipt['baseline_pr36']['value_route']['next'])
+        self.assertEqual(advice['reported_next_unresolved'], 'D2')
+        self.assertEqual(result['cockpit']['recommended'], 'PROPOSE_NEXT_CHECK')
+        self.assertEqual(result['cockpit']['value_next'], advice['value_next'])
+        self.assertEqual(result['authorization'], 'NONE')
+        self.assertEqual(verify_chat_bundle(self.bundle, expected_receipt=receipt), result)
+        from cora.chat_bundle import render_verified_cockpit
+        page = render_verified_cockpit(self.bundle, expected_receipt=receipt)
+        self.assertIn('Break D1', page)
+        self.assertIn('Revert D1', page)
+
+    def test_unified_route_same_intent_different_cut_blocks_and_retains_history(self):
+        step, receipt = self._value_route_fixture(aligned=False)
+        result = append_chat_iteration(self.bundle, repo=self.repo, step=step, receipt=receipt)
+        advice = result['continuation']
+        self.assertEqual(advice['decision'], 'REVIEW_CHANGED_CONTRACT')
+        self.assertIsNone(advice['next_unresolved'])
+        self.assertIsNone(advice['value_next'])
+        self.assertEqual(advice['next_falsification_actions'], [])
+        self.assertIsNotNone(advice['first_unreconciled_contract_review'])
+        step, receipt = self._value_route_fixture()
+        step['iteration'] = 2
+        later = append_chat_iteration(self.bundle, repo=self.repo, step=step, receipt=receipt)
+        self.assertEqual(later['continuation']['decision'], 'REVIEW_CHANGED_CONTRACT')
+        self.assertIsNone(later['continuation']['value_next'])
+
+    def test_unified_route_source_debt_and_user_question_are_single_next(self):
+        from cora.one_run import _value_next
+        for mode in ('debt', 'question'):
+            with self.subTest(mode=mode):
+                step, receipt = self._value_route_fixture(source_status='DEBT_BLOCKED')
+                base = receipt['baseline_pr36']; route = base['value_route']
+                if mode == 'question':
+                    shared = route['plan']
+                    route['contract'] = dict(schema='cora-value-cut/2', value=route['contract'])
+                    route['plan'] = dict(schema='cora-value-plan/2', revision=self.sha,
+                        shared_value=shared, alternatives=[], preferred_for_investigation=None,
+                        next_unresolved=None, next_choice='CONFIRM_USER_REQUIREMENT', next_question='Must data stay local?')
+                    route['next'] = _value_next(route['plan'], base['source_status'])
+                result = append_chat_iteration(self.root/(mode+'.zip'), repo=self.repo, step=step, receipt=receipt)
+                advice = result['continuation']
+                self.assertEqual(advice['decision'], 'FOLLOW_VALUE_ROUTE')
+                self.assertIsNone(advice['next_unresolved'])
+                self.assertEqual(advice['next_falsification_actions'], [])
+                self.assertEqual(advice['value_next'], route['next'])
+                self.assertEqual(result['cockpit']['recommended'], 'REPLAN')
+
+    def test_unified_route_refuted_report_or_forged_next_blocks(self):
+        for mode in ('refuted', 'forged'):
+            with self.subTest(mode=mode):
+                step, receipt = self._value_route_fixture()
+                if mode == 'refuted':
+                    step['dod']['nodes'][0]['observation'] = 'REFUTED'
+                    step['roadmap'][0]['dod_refs'].append('D1')
+                    step['gaps'][0]['blocks'].append('D1')
+                else:
+                    receipt['baseline_pr36']['value_route']['next']['action'] = 'Implement without review'
+                report = append_chat_iteration(self.root/(mode+'.zip'), repo=self.repo, step=step, receipt=receipt)
+                self.assertEqual(report['continuation']['decision'], 'REVIEW_CHANGED_CONTRACT')
+                self.assertIsNone(report['continuation']['value_next'])
+                self.assertEqual(report['continuation']['next_falsification_actions'], [])
+
+    def test_unified_route_removal_and_same_intent_contract_drift_require_review(self):
+        for mode in ('removed', 'changed'):
+            with self.subTest(mode=mode):
+                step, receipt = self._value_route_fixture()
+                bundle = self.root/(mode+'.zip')
+                first = append_chat_iteration(bundle, repo=self.repo, step=step, receipt=receipt)
+                self.assertEqual(first['continuation']['decision'], 'FOLLOW_VALUE_ROUTE')
+                step['iteration'] = 2
+                changed = copy.deepcopy(receipt)
+                if mode == 'removed':
+                    changed.pop('baseline_pr36')
+                else:
+                    changed['baseline_pr36']['value_route']['contract']['exclusions'] = 'Different exclusions'
+                report = append_chat_iteration(bundle, repo=self.repo, step=step, receipt=changed)
+                self.assertEqual(report['continuation']['decision'], 'REVIEW_CHANGED_CONTRACT')
+                self.assertIsNone(report['continuation']['next_unresolved'])
+                self.assertIsNone(report['continuation']['value_next'])
+                self.assertEqual(report['continuation']['next_falsification_actions'], [])
+                step['iteration'] = 3
+                restored = append_chat_iteration(bundle, repo=self.repo, step=step, receipt=receipt)
+                self.assertEqual(restored['continuation']['decision'], 'REVIEW_CHANGED_CONTRACT')
+                self.assertEqual(restored['continuation']['first_unreconciled_contract_review']['iteration'], 2)
+
+    def test_unified_route_scope_edge_epoch_and_next_tamper(self):
+        for mode in ('scope', 'edge', 'epoch', 'next'):
+            with self.subTest(mode=mode):
+                step, receipt = self._value_route_fixture()
+                route = receipt['baseline_pr36']['value_route']
+                if mode == 'scope':
+                    route['plan']['obligations'][0]['scope'] = 'SOURCE'
+                elif mode == 'edge':
+                    route['plan']['obligations'][-1]['depends_on'] = ['D2', 'D1']
+                elif mode == 'epoch':
+                    route['plan']['revision'] = 'b'*40
+                else:
+                    route['next']['action'] = 'Bypass review'
+                result = append_chat_iteration(self.root/(mode+'.zip'), repo=self.repo, step=step, receipt=receipt)
+                self.assertEqual(result['continuation']['decision'], 'REVIEW_CHANGED_CONTRACT')
+                self.assertIsNone(result['continuation']['value_next'])
+
     def test_continuation_rewording_and_done_report_cannot_mask_stall(self):
         for i in range(1, 4):
             step = self.step(i)
