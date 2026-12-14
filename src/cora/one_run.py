@@ -27,7 +27,7 @@ from .git_snapshot import git, snapshot
 from .maturity_atlas import build_atlas, render_html
 from .process_suite import (run_suite, verify_suite, IMPLEMENTED, process_catalog,
                             universal_capability_plan, verify_universal_capability_plan)
-from .reticulum import assess_cut, ordered_cut, EXTERNAL, MODEL
+from .reticulum import assess_cut, ordered_cut, value_cut, EXTERNAL, MODEL
 from .synergy import unified_assurance
 
 SCHEMA = "cora-one-run/1"
@@ -411,18 +411,59 @@ def _plain_receipt(report: dict) -> dict:
     return result
 
 
+def _value_next(plan: dict, source_status: str) -> dict:
+    choice = plan.get('next_choice', 'REVIEW_DECLARED_OBLIGATION')
+    next_id = plan['next_unresolved']
+    question = plan.get('next_question')
+    if source_status == 'DEBT_BLOCKED' and question is None:
+        choice, next_id = 'INVESTIGATE_SOURCE_DEBT_BEFORE_IMPLEMENTATION', None
+    selected = (next((r['plan'] for r in plan['alternatives']
+                      if r['id'] == plan['preferred_for_investigation']), None)
+                if 'alternatives' in plan else plan)
+    obligation = next((r for r in selected['obligations'] if r['id'] == next_id), None) if selected else None
+    instructions = {
+        'REVIEW_DECLARED_OBLIGATION': 'Review the next necessary obligation before implementation.',
+        'REVIEW_PREFERRED_CANDIDATE_BEFORE_IMPLEMENTATION': 'Ask the authorized coding agent to investigate the preferred route, freeze its positive and negative checks, and report unknowns before editing.',
+        'CONFIRM_USER_REQUIREMENT': 'Ask the user this one unresolved requirement.',
+        'INVESTIGATE_UNKNOWN_REQUIREMENTS': 'Investigate the unresolved compatibility claims before choosing a route.',
+        'NO_COMPATIBLE_DECLARED_ALTERNATIVE': 'Replan the alternatives without weakening required outcomes.',
+        'INCOMPLETE_WORKFLOW_SCAN': 'Resolve incomplete workflow evidence before selecting a route.',
+        'MISSING_SOURCE_ANALYZER': 'Resolve the missing source analyzer before selecting a route.',
+        'CHOOSE_BETWEEN_EQUAL_BOUNDED_SCORES': 'Ask the user or reviewer to resolve the tie; do not choose arbitrarily.',
+        'INVESTIGATE_SOURCE_DEBT_BEFORE_IMPLEMENTATION': 'Resolve the blocked source observations in this One-Run before implementation.',
+    }
+    return {'choice': choice, 'obligation': next_id, 'question': question,
+            'action': instructions[choice],
+            'oracle': ({k: obligation[k] for k in ('outcome', 'oracle', 'falsifier', 'rollback')}
+                       if obligation is not None else None)}
+
+
+def _value_route(repo: Path, sha: str, contract: dict, source_status: str) -> dict:
+    """Use the existing planner; project one safe next choice, never execution."""
+    if not isinstance(contract, dict) or len(json.dumps(contract, ensure_ascii=True).encode()) > 2 * 1024 * 1024:
+        raise ValueError("bounded value contract required")
+    plan = value_cut(repo, contract)
+    if plan['revision'] != sha:
+        raise ValueError("value contract and One-Run revision differ")
+    return {'contract': copy.deepcopy(contract), 'plan': plan,
+            'next': _value_next(plan, source_status),
+            'status': 'PLANNING_ONLY', 'authorization': 'NONE'}
+
+
 def run_one(repo: Path, revision: str = "HEAD", *,
             process: str = "full", max_commits: int = 64,
             focus: str | None = None, execute_self_tests: bool = False,
             test_timeout: int = 240, model_stress_cases: int = 0,
             change_base: str | None = None,
-            capability_intent: str | None = None) -> dict:
+            capability_intent: str | None = None,
+            value_contract: dict | None = None) -> dict:
     if (type(execute_self_tests) is not bool or not 30 <= test_timeout <= 900
             or type(model_stress_cases) is not int or model_stress_cases not in (0, 100000)):
         raise ValueError("bounded and explicitly authorized test operation required")
     repo = Path(repo).resolve(strict=True)
     commit = snapshot(repo, revision)["commit"]
     tree = git(repo, "rev-parse", commit + "^{tree}").decode("ascii").strip()
+    route = _value_route(repo, commit, value_contract, "PENDING") if value_contract is not None else None
     cora = _is_cora(repo, commit)
     if execute_self_tests and (not cora or
                                git(repo, "rev-parse", "HEAD").decode().strip() != commit):
@@ -481,11 +522,15 @@ def run_one(repo: Path, revision: str = "HEAD", *,
             source_methods=proc["results"], source_process=proc["process"])
     elif capability_intent is not None:
         raise ValueError("universal capability planning requires original Git CORA contract")
+    if route is not None:
+        route['next'] = _value_next(route['plan'], receipt['source_status'])
+        receipt['value_route'] = route
     receipt["receipt_digest"] = domain_hash("CORA:one-run:1", receipt)
     return receipt
 
 
-def verify_one(repo: Path, receipt: dict, *, html_page: str | None = None) -> bool:
+def verify_one(repo: Path, receipt: dict, *, html_page: str | None = None,
+               value_contract: dict | None = None) -> bool:
     if (not isinstance(receipt, dict) or receipt.get("schema") != SCHEMA
             or receipt.get("authorization") != "NONE"
             or receipt.get("release_authorized") is not False
@@ -493,6 +538,16 @@ def verify_one(repo: Path, receipt: dict, *, html_page: str | None = None) -> bo
             or receipt.get("replay_scope") !=
             "SOURCE_REEXECUTABLE_TIMINGS_AND_RUNTIME_EXITS_NOT_REPLAY_ATTESTED"):
         raise ValueError("one-run receipt identity/authority violation")
+    # Caller intent is an independent replay input, not a claim that a
+    # self-consistent receipt can supply for itself.
+    if 'value_route' in receipt:
+        if value_contract is None:
+            raise ValueError('original value contract required')
+        route = receipt['value_route']
+        if not isinstance(route, dict) or route.get('contract') != value_contract:
+            raise ValueError('original value contract mismatch')
+    elif value_contract is not None:
+        raise ValueError('requested value route missing')
     sha = receipt.get("commit")
     if not isinstance(sha, str) or not SHA.fullmatch(sha):
         raise ValueError("invalid original Git commit")
@@ -591,6 +646,9 @@ def verify_one(repo: Path, receipt: dict, *, html_page: str | None = None) -> bo
                 else "PASS_SCOPED_WITH_UNVERIFIED_GAPS") or
             receipt.get("runtime_status") != test["state"]):
         raise ValueError("one-run source catalog or DoD drift")
+    if 'value_route' in receipt:
+        if receipt['value_route'] != _value_route(repo, sha, value_contract, receipt['source_status']):
+            raise ValueError('value route replay mismatch')
     digest = receipt.get("receipt_digest")
     unsigned = {k: v for k, v in receipt.items() if k != "receipt_digest"}
     if digest != domain_hash("CORA:one-run:1", unsigned):
@@ -598,6 +656,20 @@ def verify_one(repo: Path, receipt: dict, *, html_page: str | None = None) -> bo
     if html_page is not None and html_page != render_one_html(receipt):
         raise ValueError("one-run HTML differs from verified receipt")
     return True
+
+
+def render_value_route_html(route: dict) -> str:
+    safe = lambda x: html.escape(str(x), quote=True)
+    plan = route['plan']
+    outcome = plan.get('shared_value', plan)
+    return ('<section class="panel" id="value-route"><h2>End-user value route</h2>'
+            '<p>Intent: ' + safe(outcome['intent']) + '</p><p>Journey: ' + safe(outcome['journey']) +
+            '</p><p>Preferred for investigation: ' + safe(plan.get('preferred_for_investigation')) +
+            '</p><p>Next: ' + safe(route['next']['question'] or route['next']['action']) +
+            ' · ' + safe(route['next']['obligation']) +
+            '</p><p>Planning only. Native oracles remain NOT_RUN; enterprise BLOCKED_EXTERNAL; authorization NONE.</p>'
+            '<details><summary>Full value plan and evidence</summary><pre>' +
+            safe(json.dumps(plan, sort_keys=True, ensure_ascii=True, indent=2)) + '</pre></details></section>')
 
 
 def render_one_html(receipt: dict) -> str:
@@ -692,6 +764,8 @@ def render_one_html(receipt: dict) -> str:
              '<p class="note">71 comandi eventualmente elencati sotto = catalogo, '
              'non 71 invocazioni. Nessuna approvazione, release o esecuzione '
              'dei test target implicita.</p></section>')
+    if "value_route" in receipt:
+        panel += render_value_route_html(receipt["value_route"])
     atlas = receipt["catalog"]
     if atlas:
         page = render_html(atlas)

@@ -125,6 +125,11 @@ def main(argv: list[str] | None = None) -> int:
     cp.add_argument('--contract', type=Path, default=Path('.cora/contracts/dod/convergence-dod.json'))
     cp.add_argument('--goal', choices=('G_SOURCE_CONVERGENCE','G_R1_R4_COMPLETE','G_GOVERNED'), default='G_R1_R4_COMPLETE')
     cp.add_argument('--output', type=Path)
+    # Keep the frozen 71-command legacy help observation intact. The optional
+    # value-route interface is documented in CONVERGENT_ASSURANCE, as for One-Run.
+    cp.add_argument('--value-contract', type=Path, help=argparse.SUPPRESS)
+    cp.add_argument('--repo', type=Path, default=Path('.'), help=argparse.SUPPRESS)
+    cp.add_argument('--verify-value-plan', type=Path, help=argparse.SUPPRESS)
     cs = sub.add_parser('stress-convergence', help='10M preseeded realistic finite fault-class model cases, not physical code mutations')
     cs.add_argument('--contract', type=Path, default=Path('.cora/contracts/dod/convergence-dod.json'))
     cs.add_argument('--sessions', type=int, default=10)
@@ -374,6 +379,7 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument('--focus')
     pr.add_argument('--output',type=Path)
     pr.add_argument('--one-run',action='store_true',help='Integrated source execution + measured results atlas; not all 71 commands')
+    pr.add_argument('--value-contract',type=Path,help=argparse.SUPPRESS)
     pr.add_argument('--atlas-html',type=Path,help='Offline navigable HTML with actual measured run outcomes')
     pr.add_argument('--atlas-json',type=Path,help='Full one-run JSON for human and AI inspection')
     pr.add_argument('--execute-self-tests',action='store_true',help='Explicit opt-in to locally execute CORA unittest suite; not an external oracle')
@@ -399,6 +405,7 @@ def main(argv: list[str] | None = None) -> int:
     pv.add_argument('--repo',required=True,type=Path)
     pv.add_argument('--output',type=Path)
     pv.add_argument('--one-run',action='store_true',help='Verify original Git source, metrics and optional HTML')
+    pv.add_argument('--value-contract',type=Path,help=argparse.SUPPRESS)
     pv.add_argument('--atlas-json',type=Path)
     pv.add_argument('--atlas-html',type=Path)
     pv.add_argument('--portable-profile',type=Path,help='Original caller profile for exact-source replay')
@@ -530,7 +537,22 @@ def main(argv: list[str] | None = None) -> int:
             code=2 if result['status']=='REFUTED' or (args.require_full and
                 result['status']!='PASS_SCOPED_FINITE_MODEL') else 0
         elif args.cmd == 'convergence-plan':
-            if args.contract.resolve() == (Path.cwd() / '.cora/contracts/dod/optimal-tool-acquisition.json').resolve():
+            if args.value_contract is not None:
+                from .reticulum import value_cut
+                if args.goal != 'G_R1_R4_COMPLETE' or args.contract != Path('.cora/contracts/dod/convergence-dod.json'):
+                    raise ValueError('value contract has its own goal; do not combine profiles')
+                if not args.value_contract.is_file() or args.value_contract.stat().st_size > 2 * 1024 * 1024:
+                    raise ValueError('value contract exceeds bound')
+                result = value_cut(args.repo, json.loads(args.value_contract.read_text(encoding='utf-8')))
+                if args.verify_value_plan is not None:
+                    if (not args.verify_value_plan.is_file() or
+                            args.verify_value_plan.stat().st_size > 16 * 1024 * 1024):
+                        raise ValueError('value plan exceeds bound')
+                    if json.loads(args.verify_value_plan.read_text(encoding='utf-8')) != result:
+                        raise ValueError('value plan replay mismatch')
+            elif args.verify_value_plan is not None:
+                raise ValueError('value plan replay requires --value-contract')
+            elif args.contract.resolve() == (Path.cwd() / '.cora/contracts/dod/optimal-tool-acquisition.json').resolve():
                 from .process_suite import operational_requirement_plan
                 if args.goal != 'G_R1_R4_COMPLETE':
                     raise ValueError('operational profile has its own non-promoting AND roots')
@@ -805,6 +827,15 @@ def main(argv: list[str] | None = None) -> int:
                                      authorize_probe=args.authorize_probe)
             code = 0
         elif args.cmd == 'process-run':
+            value_contract = None
+            if args.value_contract is not None:
+                if not args.one_run or args.portable_profile or args.foreign_request:
+                    raise ValueError('value contract requires original One-Run')
+                if not args.value_contract.is_file() or args.value_contract.stat().st_size > 2 * 1024 * 1024:
+                    raise ValueError('value contract exceeds bound')
+                value_contract = json.loads(args.value_contract.read_text('utf-8'))
+                if not isinstance(value_contract, dict):
+                    raise ValueError('value contract must be an object')
             if args.source_mode != 'strict' and args.one_run:
                 raise ValueError('target-neutral is read-only process-run only, not One-Run or target execution')
             if args.portable_link and (not args.one_run or args.profile != 'comprehensive' or not args.evidence_dir
@@ -873,7 +904,7 @@ def main(argv: list[str] | None = None) -> int:
                         change_base=args.change_base,
                         capability_intent=chat_step['intent'] if chat_step else None,
                         portable_link=args.portable_link,
-                        **operation_args)
+                        value_contract=value_contract, **operation_args)
                     if args.atlas_json:
                         args.atlas_json.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n',encoding='utf-8')
                     if args.atlas_html:
@@ -895,7 +926,7 @@ def main(argv: list[str] | None = None) -> int:
                                      execute_self_tests=args.execute_self_tests,
                                      test_timeout=args.test_timeout,
                                      model_stress_cases=args.model_stress_cases,
-                                     change_base=args.change_base)
+                                     change_base=args.change_base, value_contract=value_contract)
                     if args.atlas_json:
                         args.atlas_json.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n',encoding='utf-8')
                     if args.atlas_html:
@@ -916,6 +947,18 @@ def main(argv: list[str] | None = None) -> int:
             if args.chat_cockpit_html and (not args.one_run or not args.chat_bundle):
                 raise ValueError('cockpit HTML requires --one-run --chat-bundle with integrated source receipt')
             item = json.loads(args.report.read_text(encoding='utf-8'))
+            value_contract = None
+            baseline = item.get('baseline_pr36', item)
+            if ('value_route' in baseline) != (args.value_contract is not None):
+                raise ValueError('value route replay requires the original --value-contract')
+            if args.value_contract is not None:
+                if not args.one_run or item.get('schema') not in ('cora-one-run/1', 'cora-integrated-one-run/2'):
+                    raise ValueError('value contract replay requires original One-Run')
+                if not args.value_contract.is_file() or args.value_contract.stat().st_size > 2 * 1024 * 1024:
+                    raise ValueError('value contract exceeds bound')
+                value_contract = json.loads(args.value_contract.read_text('utf-8'))
+                if not isinstance(value_contract, dict):
+                    raise ValueError('value contract must be an object')
             if args.portable_link and (not args.one_run or item.get('schema') != 'cora-integrated-one-run/2'):
                 raise ValueError('portable link replay requires a comprehensive receipt')
             if args.one_run:
@@ -949,7 +992,7 @@ def main(argv: list[str] | None = None) -> int:
                     verify_integrated_one_run(args.repo,item,
                         html_page=args.atlas_html.read_text('utf-8') if args.atlas_html else None,
                         evidence_dir=args.evidence_dir,
-                        portable_link=args.portable_link)
+                        portable_link=args.portable_link, value_contract=value_contract)
                     result = {'schema':'cora-integrated-one-run-replay/2',
                               'status':'GIT_SOURCE_REPLAYED_LOCAL_TESTS_NOT_INDEPENDENTLY_ATTESTED',
                               'receipt_digest':item['receipt_digest'],'commit':item['commit'],
@@ -964,7 +1007,8 @@ def main(argv: list[str] | None = None) -> int:
                     if args.evidence_dir or args.chat_bundle:
                         raise ValueError('integrated source receipt required for evidence/chat ZIP')
                     verify_one(args.repo,item,
-                               html_page=args.atlas_html.read_text('utf-8') if args.atlas_html else None)
+                               html_page=args.atlas_html.read_text('utf-8') if args.atlas_html else None,
+                               value_contract=value_contract)
                     result = {'schema':'cora-one-run-replay/1','status':'SOURCE_REPLAYED_RUNTIME_NOT_ATTESTED',
                               'receipt_digest':item['receipt_digest'],'commit':item['commit'],
                               'authorization':'NONE'}

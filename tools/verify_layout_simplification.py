@@ -478,7 +478,10 @@ def _validate_current_documentation_dod(historical: dict, current: dict) -> None
         # migration guard only protects the declared contract identity.
         if domain_hash("CORA:layout-oneshell-addendum:1", current["oneshell_experience"]) not in (
                 "19620a470791c428ffce89cd509c6ae683a0d697f63e3babe540b47127f7b875",
-                "b8975ba64752c527365bdb8f0a002207492a86ae208df3b26b5b2992c21f8b07"):
+                "b8975ba64752c527365bdb8f0a002207492a86ae208df3b26b5b2992c21f8b07",
+                # PR112: only the METHOD_AND_ROUTING source blob was rebound
+                # to the documented opt-in value route; all other fields stay pinned.
+                "7109bf0cddcf674940933822655b7166e6160125905e6f798e80370f45efd445"):
 
             raise ValueError("unauthorized postmigration OneShell experience DoD evolution")
 

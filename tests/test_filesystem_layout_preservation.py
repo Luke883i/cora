@@ -291,6 +291,8 @@ class LayoutSimplificationTests(unittest.TestCase):
                 lambda x: x["nodes"][-1].update(status="PASS_SCOPED"),
                 lambda x: x["brand"].update(rights="MIT"),
                 lambda x: x["presentation"].update(automatic_effects=True),
+                lambda x: next(row for row in x["activation"]["project_sources"]
+                               if row["role"] == "METHOD_AND_ROUTING").update(git_blob="0" * 40),
             ):
                 mutant = copy.deepcopy(current)
                 edit(mutant["oneshell_experience"])
