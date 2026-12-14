@@ -95,10 +95,7 @@ This **reader map** is derived from committed paths, not an additional machine r
 | `schemas/`, `examples/` | Data shapes and teaching samples | Examples are not production executions |
 | `pyproject.toml`, `LICENSE`, `GOVERNANCE.md`, `SECURITY.md` | Package and decision conditions | Licensing, maintainership and reporting boundaries |
 
-**How to navigate:** an end user reads README → Getting started → Project prompt (without copying this map into the prompt). A maintainer follows README → Architecture → one source owner → its tests → source-bound receipt. A reviewer follows the Git commit → claims/DoD → negative oracles → explicit external approval blockers. Adding a new file means reconciling the existing registries; adding another owner of this map would be a regression.
-
-
-Starting at the root, an engineer should find answers without prior PR history: What is CORA? What is deliberately not supported? How do I install and audit a repo? Which source modules implement the capabilities? What evidence proves the last revision? Where do I run tests and report security issues? The [README](../README.md) answers the first three; this map and `src/cora/` answer the next; [current product DoD](DOD_V1_EXPERIMENTAL.md), `tests/`, `.github/workflows/` and [security](../SECURITY.md) answer the rest. Automatic checks validate links and commands; genuine human comprehension requires the independent first-read review described in the [documentation acceptance DoD](DOCUMENTATION_DOD.md).
+**How to navigate:** users follow README → Getting started → Project prompt; maintainers follow Architecture → owner → tests → receipt; reviewers follow commit → DoD → negative oracles → external blockers. Reconcile existing registries for new files, not another map owner. [README](../README.md) covers installation and audit; [current product DoD](DOD_V1_EXPERIMENTAL.md), `tests/`, `.github/workflows/` and [security](../SECURITY.md) cover evidence and reporting. Link/command checks do not replace independent first-read review ([documentation acceptance DoD](DOCUMENTATION_DOD.md)).
 
 ## Artifact roles are not file name inference
 
