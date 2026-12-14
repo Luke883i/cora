@@ -233,6 +233,68 @@ class WorkflowRationalizationTests(unittest.TestCase):
                 self.assertIn(old, core)
                 self.assertIn(expected, issues(doc, core.replace(old, new, 1)))
 
+    def test_first_native_and_semantic_trace_preserve_real_exit(self):
+        """Exercise the actual workflow shell with a controlled test emitter.
+
+        This qualifies exit propagation and diagnostics, not the full CI suite.
+        """
+        import os
+        import re
+        import sys
+        import textwrap
+        sha = cmd(ROOT, 'rev-parse', 'HEAD')
+        for path, job, capture, invocation, log, minimum, maximum in (
+                ('ci-verify-pull-request.yml', 'native_suite', 'full_native_suite',
+                 'python -m unittest discover -s tests -v',
+                 '/tmp/cora-full-native-unit.log', 65, 90),
+                ('ci-semantic-lattice.yml', 'semantic-lattice', 'full_semantic_suite',
+                 'coverage run --branch --source=src/cora -m unittest discover -s tests -q',
+                 '/tmp/cora-semantic-unit.log', 70, 90)):
+            with self.subTest(path=path):
+                source = (ROOT / '.github/workflows' / path).read_text('utf-8')
+                section = source.split('  '+job+':\n', 1)[1]
+                budget = re.search(r'(?m)^    timeout-minutes: (\d+)$', section)
+                self.assertIsNotNone(budget)
+                self.assertLessEqual(minimum, int(budget.group(1)))
+                self.assertLessEqual(int(budget.group(1)), maximum)
+                marker = '        id: '+capture+'\n        run: |\n'
+                self.assertEqual(source.count(marker), 1)
+                block = textwrap.dedent(source.split(marker, 1)[1].split('\n      - name:', 1)[0])
+                self.assertIn('set -o pipefail', block)
+                self.assertIn(' | tee '+log+' || status=$?', block)
+                gate = 'test "${{ steps.'+capture+'.outputs.status }}" -eq 0'
+                self.assertIn(gate, source)
+                self.assertEqual(block.count(invocation), 1)
+                with tempfile.TemporaryDirectory() as td:
+                    root = Path(td)
+                    fixture = root / 'emitter.py'
+                    fixture.write_text('import sys\nstatus=int(sys.argv[1])\n'
+                                       'print("FAIL: test_frozen_oracle (fixture)") if status == 1 else None\n'
+                                       'print("Ran 2 tests in 0.1s") if status != 124 else print("partial trace")\n'
+                                       'raise SystemExit(status)\n', encoding='utf-8')
+                    local_log = root / 'first-run.log'
+                    local_output = root / 'output'
+                    block = (block.replace(invocation, '"$ORACLE_PYTHON" "$ORACLE_FIXTURE" "$ORACLE_EXIT"')
+                             .replace(log, str(local_log))
+                             .replace('${{ github.event.pull_request.head.sha || github.sha }}', sha))
+                    for status in (0, 1, 124):
+                        with self.subTest(status=status):
+                            local_output.write_text('', encoding='utf-8')
+                            env = {**os.environ, 'GITHUB_OUTPUT': str(local_output),
+                                   'ORACLE_PYTHON': sys.executable, 'ORACLE_FIXTURE': str(fixture),
+                                   'ORACLE_EXIT': str(status)}
+                            result = subprocess.run(['bash','-e','-c',block], cwd=ROOT, env=env,
+                                                    capture_output=True, text=True, timeout=15)
+                            self.assertEqual(result.returncode, 0, result.stderr)
+                            observed = dict(line.split('=', 1) for line in local_output.read_text().splitlines())
+                            self.assertEqual(observed, {'status':str(status), 'ran':'UNKNOWN' if status == 124 else '2',
+                                'failures':'test_frozen_oracle' if status == 1 else 'NO_NAMED_FAIL'})
+                            self.assertEqual(local_log.read_text(), result.stdout)
+                            enforced = subprocess.run(['bash','-e','-c',gate.replace(
+                                '${{ steps.'+capture+'.outputs.status }}', observed['status'])],
+                                capture_output=True, timeout=15)
+                            self.assertEqual(enforced.returncode == 0, status == 0)
+
     def test_one_thousand_typed_adversarial_patterns(self):
         distinct = set()
         for family in range(10):
