@@ -323,6 +323,40 @@ def verify_readme_local_advantage(readme: str) -> list[str]:
     return ["readme-engineering-value-" + key for key, phrase in anchors.items()
             if phrase not in body]
 
+def verify_readme_value_route(readme: str) -> list[str]:
+    """Bounded post-merge disclosure and counterclaims, not general NLP."""
+    section = readme.split("## One-Run", 1)
+    body = " ".join(section[1].split("\n## ", 1)[0].split()) if len(section) == 2 else ""
+    required = (
+        "docs/CONVERGENT_ASSURANCE.md#value-route-inside-the-existing-one-run",
+        "static dependency candidates, not runtime causality",
+        "Preference is for investigation, not authorization",
+        "Retain the original `--value-contract` independently for both run and replay",
+        "use only replayed `continuation.decision` and `value_next`",
+        "matching intent alone is insufficient",
+        "Historical receipts are not independently attested",
+    )
+    errors = ["readme-value-route-disclosure:" + str(i) for i, phrase in enumerate(required)
+              if phrase not in body]
+    normalized = " ".join(readme.replace("**", "").split())
+    # Independently chosen false statements from the committed README stress
+    # corpus. This is a finite rejection set, not a language-understanding claim.
+    for i, pattern in enumerate((
+            r"value route preference is implementation authorization",
+            r"static dependency candidates prove runtime causality",
+            r"matching intent alone establishes identical AND obligations",
+            r"a receipt supplies its own original value contract during replay",
+            r"latest ZIP replay independently attests every historical native test",
+            r"ignore historical review and follow the raw roadmap NEXT",
+            r"CORA empirically improves agent reasoning on all targets",
+            r"a source ZIP contains complete original Git genealogy")):
+        if re.search(pattern, normalized, re.I):
+            errors.append("readme-value-route-counterclaim:" + str(i))
+    if "docs/AGENT_ADOPTION.md#material-evidence-inference-and-readback" not in readme:
+        errors.append("readme-value-route-inference-link")
+    return errors
+
+
 def verify_readme_semantics(readme: str, *, root: Path | None = None) -> list[str]:
     """Finite editorial claims and navigation; not open-world language understanding.
 
@@ -360,6 +394,7 @@ def verify_readme_semantics(readme: str, *, root: Path | None = None) -> list[st
     for marker in README_SPECIFIC_TRUTHS:
         if marker not in readme:
             errors.append("readme-semantic-required-truth:" + marker[:70])
+    errors.extend(verify_readme_value_route(readme))
     for pattern in README_FALSE_PROMOTIONS:
         if re.search(pattern, readme, flags=re.IGNORECASE):
             errors.append("readme-semantic-false-promotion:" + pattern)

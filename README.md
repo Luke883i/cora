@@ -59,7 +59,7 @@ Snapshots attest Git, not target tests. [One-Run](#one-run--one-command-one-evid
 
 ## Engineering effectiveness: expert discipline, available to newcomers
 
-**CORA's engineering proposition is about effectiveness, not speed.** A well-executed expert checklist can impose the *same acceptance obligations*: a real outcome, explicit tests, negative counterexamples, rollback, evidence and accountable approval. CORA does not claim to beat that checklist. Its distinctive contribution is to **turn the discipline into an agent-guided, revision-bound workflow** that a non-programmer can steer in ordinary language through a ChatGPT Project, while a specialist can inspect and reproduce the source claims. A prompt alone cannot confer expertise, grant permissions or validate the resulting product.
+**CORA's engineering proposition is about effectiveness, not speed.** A well-executed expert checklist can impose the *same acceptance obligations*: outcome, tests, counterexamples, rollback, evidence and approval. CORA claims no superiority. It aims to **turn the discipline into an agent-guided, revision-bound workflow** for non-programmers, with reproducible source claims for specialists. A prompt alone cannot confer expertise, grant permissions or validate the resulting product.
 
 | What an effective expert checklist demands | How CORA guides the AI agent | What remains necessary |
 | --- | --- | --- |
@@ -69,9 +69,9 @@ Snapshots attest Git, not target tests. [One-Run](#one-run--one-command-one-evid
 | Reassess instead of claiming success from many tests | **Bounded saturation**: count distinct findings and surviving counterexamples; on no progress, revisit assumptions and derive the next unresolved AND leaf | No preselected magic number of mutations or proof of total correctness |
 | Distinguish what was observed from what is still asserted | **One-Run and replay** tie a source dossier to the exact Git SHA; portable cockpit explains DoD, blockers and next safe choice | External reviewer, actual host controls, merge and deployment decisions |
 
-**A beginner can drive the *same obligations*, not magically perform the same engineering work.** In a ChatGPT Project, say: *“I need an issue tracker. People report a problem; a reviewer sees it after restart; outsiders must not close it. Guide me one safe step at a time.”* CORA-METHOD derives the product specification, software/API/database requirements, repository plan, positive and negative tests and evidence gaps. With an **authorized write-capable GitHub tool or coding agent**, the operator may then materialize branch, blobs, commits and a PR. With an **approved runner**, target-owned tests and optionally CORA-ENGINE can actually execute. Without either, the result is a useful plan, **`METHOD_ONLY` / `NOT_RUN`**, not a fabricated repository or a running product.
+**A beginner can drive the *same obligations*, not magically perform the same engineering work.** In a ChatGPT Project, say: *“I need an issue tracker. People report a problem; a reviewer sees it after restart; outsiders must not close it. Guide me one safe step at a time.”* CORA-METHOD derives requirements, positive/negative tests and evidence gaps. With an **authorized write-capable GitHub tool or coding agent**, the operator may then materialize branch, blobs, commits and a PR. An **approved runner** executes target tests and optionally CORA-ENGINE. Without tools: **`METHOD_ONLY` / `NOT_RUN`**, never fabricated execution.
 
-**Operational case (author-reported):** one non-programmer (one FTE) reports directing iKant-EDU's creation and evolution with CORA-METHOD in ChatGPT Edu Projects: pinned prompt/ZIP, separate target, guided study, authorized Git changes, native tests, CI, human review and separate runtime authorization. [Initial integration](https://github.com/Luke883i/iKant-EDU/commit/ed9f1db6ea81c66e4510c5aea9dc553cc590c7de) · [Historical source baseline](https://github.com/Luke883i/iKant-EDU/blob/1ece6d3147c53e83e62b5e3df3d4cb603597f0b6/README.md) · [Current maintainer guide](https://github.com/Luke883i/iKant-EDU/blob/0cb45f518cafa2d3901d8092757008d74600c268/docs/MCP_FIRST_DEVELOPER.md). This source trajectory and testimony motivate a feasibility hypothesis, not measured productivity or exclusive causal attribution.
+**Operational case (author-reported):** one non-programmer (one FTE) reports directing iKant-EDU with CORA-METHOD in ChatGPT Edu Projects: pinned prompt/ZIP, separate target, authorized Git changes, native tests, CI, human review and separate runtime authorization. [Initial integration](https://github.com/Luke883i/iKant-EDU/commit/ed9f1db6ea81c66e4510c5aea9dc553cc590c7de) · [Historical source baseline](https://github.com/Luke883i/iKant-EDU/blob/1ece6d3147c53e83e62b5e3df3d4cb603597f0b6/README.md) · [Current maintainer guide](https://github.com/Luke883i/iKant-EDU/blob/0cb45f518cafa2d3901d8092757008d74600c268/docs/MCP_FIRST_DEVELOPER.md). This suggests feasibility, not measured productivity or exclusive causal attribution.
 
 **Cryptographic evidence engineering:** content-addressed Git, domain-separated SHA-256, physical counterexamples and exact-revision replay make evidence contestable. See [the worked iKant case](docs/CONVERGENT_ASSURANCE.md#cryptographic-evidence-engineering-and-the-ikant-case) for challenge correlation, HMAC, Ed25519 and writer fencing. No new cryptographic primitive or general security claim. [AOSP programme](https://github.com/Luke883i/academics) · [ROA research](https://github.com/Luke883i/ROA).
 
@@ -79,7 +79,7 @@ Snapshots attest Git, not target tests. [One-Run](#one-run--one-command-one-evid
 
 **Research question:** which necessary observation should be acquired next, given its cost, relevance, dependencies and authorization? Evidence-acquisition efficiency and human decision benefits remain unmeasured; priority never removes a necessary obligation.
 
-**The rigorous comparison:** for identical A0 obligations and observations, a complete expert AND-checklist and CORA's noncompensatory reticulum must reach the **same bounded decision**; any missing required leaf prevents acceptance. This is **decision-rule parity**, not measured parity between novices and experts or superiority over an expert running tests and review. The local [finite documentation-oracle experiment](docs/DOCUMENTATION_DOD.md#bounded-local-value-demonstration) is a narrow supporting regression—not the product's value proposition.
+**The rigorous comparison:** for identical A0 obligations and observations, a complete expert AND-checklist and CORA's noncompensatory reticulum must reach the **same bounded decision**; any missing required leaf prevents acceptance. This is **decision-rule parity**, not measured parity between novices and experts or superiority over an expert running tests and review. [Finite documentation regression](docs/DOCUMENTATION_DOD.md#bounded-local-value-demonstration), not product validation.
 
 ## Use CORA in a ChatGPT Project — beginner walkthrough
 
@@ -91,7 +91,7 @@ Snapshots attest Git, not target tests. [One-Run](#one-run--one-command-one-evid
 2. **Code → Download ZIP**: take the CORA source from [GitHub](https://github.com/Luke883i/cora) (**no `.git` history**). Copy the [canonical prompt](docs/AGENT_ADOPTION.md#chatgpt-project-beta-adapter). In ChatGPT select **New project** → **Project settings** → **Project instructions** and paste the prompt; attach the ZIP and both [Project Markdown sources](docs/AGENT_ADOPTION.md#project-activation-and-runtime-routing). Neither action runs CORA.
 3. **Authorized target source:** attach a verified target ZIP or grant **read access**. GitHub connector abilities vary: read-only is not permission to push or merge; write actions require verified permissions and explicit authorization. Example A0: "A reporter creates an issue; a reviewer sees it after reload; an outsider cannot close it."
 4. **Backward plan and authorization:** ask for **backward requirements decomposition**, AND tests, falsifiable roadmap and reversible POST → SQLite → GET slice. In Project chat this is *a proposal*. A **write-capable coding tool**, such as Codex, needs authorization; a **separate Python runner** runs tests. CORA-METHOD guides you **without** executing CORA-ENGINE. Without an authorized runner, say `METHOD_ONLY` / `NOT_RUN`.
-5. **Verify, then continue:** commit, run target-native tests and One-Run at the **same SHA**. Use `--chat-step` and `--chat-bundle`; verify the ZIP and upload its latest copy to this Project chat. Read `iterations/000001/handoff.md`. ZIP is **not** automatic chat memory and **neither automatic chat capture nor authenticated review**. [Complete guide](docs/GETTING_STARTED.md#github-and-chatgpt-project-from-zero).
+5. **Verify, then continue:** commit, run target-native tests and One-Run at the **same SHA**. Use `--chat-step` and `--chat-bundle`; verify the ZIP and upload its latest copy to this Project chat. Read `iterations/000001/handoff.md` as caller history, not the reconciled NEXT. ZIP is **not** automatic chat memory and **neither automatic chat capture nor authenticated review**. [Complete guide](docs/GETTING_STARTED.md#github-and-chatgpt-project-from-zero).
 
 **Verified offline cockpit:**
 
@@ -147,7 +147,7 @@ The [LEVEL / NILO experiment](docs/CONTINUOUS_DEVELOPMENT.md#level-demonstration
 | **Software** | Agent implements. |
 | **Repository** | Two Git identities and replay. |
 
-**CORA is not an eleventh engineering method.** Its added value is packaging established AND-DoD, falsifiers, reversible Git slices, saturation and SHA-bound replay into one accessible workflow. Comparative product effectiveness is unmeasured; source/model checks are not product acceptance. [Method crosswalk](docs/CONVERGENT_ASSURANCE.md#method-crosswalk--borrowed-perspectives-not-full-implementations).
+**CORA is not an eleventh engineering method.** It packages AND-DoD, falsifiers, reversible Git slices, saturation and SHA-bound replay. Agent reasoning and comparative product effectiveness are unmeasured; source/model checks are not product acceptance. [Method crosswalk](docs/CONVERGENT_ASSURANCE.md#method-crosswalk--borrowed-perspectives-not-full-implementations).
 
 ## One-Run — one command, one evidence dossier
 
@@ -159,6 +159,8 @@ cora verify-process /tmp/cora-run.json --repo . --one-run --atlas-html /tmp/cora
 
 The dossier distinguishes `PASS_SCOPED`, `NOT_RUN`, `REFUTED` and `BLOCKED_EXTERNAL`. **The default does not execute arbitrary target tests**; native receipts remain separate. [Chat handoff](docs/AGENT_ADOPTION.md#portable-chatgpt-handoff-opt-in) uses `--chat-step` / `--chat-bundle` for a temporary operator-produced ZIP, **not** automatic memory, a signature or approval.
 
+**[Value Route](docs/CONVERGENT_ASSURANCE.md#value-route-inside-the-existing-one-run):** compare declared PoC alternatives using static dependency candidates, not runtime causality. Preference is for investigation, not authorization. Retain the original `--value-contract` independently for both run and replay. With a chat bundle, use only replayed `continuation.decision` and `value_next`; matching intent alone is insufficient. Historical receipts are not independently attested.
+
 **Change range:** `--change-base BASE_SHA` selects BASE→HEAD (default: one commit); PR metadata remains unverified.
 
 **Gold pilots:** Teddy Node/ICTC HTTP/SQLite only; LUMEN/NILO unobserved. [Evidence](docs/GOLD_ASSURANCE.md).
@@ -169,7 +171,7 @@ The dossier distinguishes `PASS_SCOPED`, `NOT_RUN`, `REFUTED` and `BLOCKED_EXTER
 
 **Micro-example — three evidence planes:** An AI agent says "done". **Product:** an issue survives restart and outsiders cannot close it. **Software:** UI/API behavior, durable database readback and access denial require **separate real observations**, including negative tests. **Repository:** bind test receipts and rollback to a named Git SHA; source PASS is not product acceptance.
 
-**Additional analytical lenses (research, not standards):** contradicted receipts and unknown consumers remain hypotheses.
+**Additional analytical lenses (research, not standards):** contradicted receipts and unknown consumers remain hypotheses. [Trace material evidence both ways and require inference readback](docs/AGENT_ADOPTION.md#material-evidence-inference-and-readback).
 
 **1. Specify the outcome.** Translate natural-language intent into an **AND-dependency graph**. Reason **backward**; an **unknown prerequisite** remains open. [Worked application contract](docs/CONTINUOUS_DEVELOPMENT.md#example-contract-and-evidence-ladder--portable-corrective-action-app).
 

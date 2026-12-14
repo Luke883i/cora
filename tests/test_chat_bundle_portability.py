@@ -429,6 +429,55 @@ class ChatBundleTests(unittest.TestCase):
                 self.assertEqual(result['continuation']['decision'], 'REVIEW_CHANGED_CONTRACT')
                 self.assertIsNone(result['continuation']['value_next'])
 
+    def test_value_route_nested_authority_status_and_duplicate_rows_require_review(self):
+        for mode in ('authority', 'status', 'duplicate'):
+            with self.subTest(mode=mode):
+                step, receipt = self._value_route_fixture()
+                route = receipt['baseline_pr36']['value_route']
+                if mode == 'authority':
+                    route['authorization'] = 'GRANTED'
+                elif mode == 'status':
+                    route['status'] = 'PASS'
+                else:
+                    route['plan']['obligations'].append(copy.deepcopy(route['plan']['obligations'][0]))
+                result = append_chat_iteration(self.root/(mode+'.zip'), repo=self.repo,
+                                               step=step, receipt=receipt)
+                advice = result['continuation']
+                self.assertEqual(advice['decision'], 'REVIEW_CHANGED_CONTRACT')
+                self.assertIsNone(advice['value_next'])
+                self.assertEqual(advice['next_falsification_actions'], [])
+                self.assertEqual(result['authorization'], 'NONE')
+
+    def test_value_route_source_epoch_and_stall_override_aligned_next(self):
+        from cora.chat_bundle import render_verified_cockpit
+        for mode, decision, reason in (
+                ('epoch', 'REVALIDATE_CHANGED_SOURCE', 'The Git revision changed'),
+                ('stall', 'REPLAN_STALLED_REPORTS', 'Recent reports show no new source evidence')):
+            with self.subTest(mode=mode):
+                step, receipt = self._value_route_fixture()
+                bundle = self.root/(mode+'.zip')
+                first = append_chat_iteration(bundle, repo=self.repo, step=step, receipt=receipt)
+                self.assertEqual(first['continuation']['decision'], 'FOLLOW_VALUE_ROUTE')
+                step['iteration'] = 2
+                if mode == 'epoch':
+                    receipt['commit'] = 'b'*40
+                    route = receipt['baseline_pr36']['value_route']
+                    route['contract']['revision'] = receipt['commit']
+                    route['plan']['revision'] = receipt['commit']
+                result = append_chat_iteration(bundle, repo=self.repo, step=step, receipt=receipt)
+                if mode == 'stall':
+                    step['iteration'] = 3
+                    result = append_chat_iteration(bundle, repo=self.repo, step=step, receipt=receipt)
+                self.assertEqual(result['continuation']['decision'], decision)
+                self.assertIsNone(result['continuation']['value_next'])
+                self.assertEqual(result['continuation']['next_falsification_actions'], [])
+                self.assertEqual(result, verify_chat_bundle(bundle, expected_receipt=receipt))
+                page = render_verified_cockpit(bundle, expected_receipt=receipt)
+                self.assertIn('Value route suspended; ' + reason, page)
+                self.assertIn('No ordinary check is selected; resolve the continuation decision first.', page)
+                self.assertNotIn('Use only that NEXT as a copy-only proposal', page)
+                self.assertIn('Caller history, not the combined NEXT.', page)
+
     def test_continuation_rewording_and_done_report_cannot_mask_stall(self):
         for i in range(1, 4):
             step = self.step(i)

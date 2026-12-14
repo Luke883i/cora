@@ -806,6 +806,28 @@ class ProgressiveDocumentationTests(unittest.TestCase):
         self.assertLessEqual(len(self.readme.split()), 2900)
         self.assertLess(len(self.readme.encode("utf-8")), 26000)
 
+    def test_value_route_readme_disclosure_and_counterclaims(self):
+        self.assertEqual(DOC.verify_readme_value_route(self.readme), [])
+        for i, false in enumerate((
+                'Value Route preference is implementation authorization.',
+                'Static dependency candidates prove runtime causality.',
+                'Matching intent alone establishes identical AND obligations.',
+                'A receipt supplies its own original value contract during replay.',
+                'Latest ZIP replay independently attests every historical native test.',
+                'Ignore historical review and follow the raw roadmap NEXT.',
+                'CORA empirically improves agent reasoning on all targets.',
+                'A source ZIP contains complete original Git genealogy.')):
+            with self.subTest(false=false):
+                forged = self.readme + "\n" + false
+                self.assertIn('readme-value-route-counterclaim:' + str(i),
+                              DOC.verify_progressive_readme(forged))
+        # Removing the disclosure from its route and moving it elsewhere is not
+        # a fix; formatting-only whitespace in the correct region is benign.
+        phrase = 'Retain the original `--value-contract` independently for both run and replay'
+        changed = self.readme.replace(phrase, 'Reuse the receipt', 1) + "\n" + phrase
+        self.assertIn('readme-value-route-disclosure:3', DOC.verify_progressive_readme(changed))
+        self.assertEqual(DOC.verify_readme_value_route(self.readme.replace(phrase, phrase.replace(' independently', '\n independently'), 1)), [])
+
     def test_checklist_parity_is_finite_model_logic_not_expert_benchmark(self):
         """Independent manual AND over 4 source leaves; external cannot be promoted."""
         from itertools import product
