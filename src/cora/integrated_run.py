@@ -618,6 +618,8 @@ def _artifact_payloads(bundle: dict, log: bytes | None) -> dict[str, bytes]:
              "gaps.json": _serialize(bundle["gaps"]),
              "dod.json": _serialize(bundle["dod"]),
              "execution-manifest.json": _serialize(bundle["execution_manifest"])}
+    if "value_route" in bundle["baseline_pr36"]:
+        files["value-route.json"] = _serialize(bundle["baseline_pr36"]["value_route"])
     if "genealogy" in bundle:
         files["genealogy.json"] = _serialize(bundle["genealogy"])
     if "qualification" in bundle:
@@ -643,7 +645,8 @@ def _manifest(bundle: dict, log: bytes | None, materialized: bool) -> dict:
 
 
 
-def _hforge_source(repo: Path, sha: str, baseline: dict) -> dict:
+def _hforge_source(repo: Path, sha: str, baseline: dict, *,
+                   value_contract: dict | None = None) -> dict:
     """Safe, replayable Git projection of H-FORGE, never target code execution."""
     from .integrated_registry import tree_paths
     names = set(tree_paths(repo, sha))
@@ -702,7 +705,7 @@ def _hforge_source(repo: Path, sha: str, baseline: dict) -> dict:
         return {"files": count, "bytes": byte_size, "gitlinks": links,
                 "tree_sha256": hashlib.sha256(raw).hexdigest()}
     before, after = measure(base), measure(sha)
-    if verify_one(repo, baseline) is not True:
+    if verify_one(repo, baseline, value_contract=value_contract) is not True:
         raise ValueError("original One-Run did not replay for H-FORGE")
     return {**common, "state": ("PASS_SCOPED_GIT_SOURCE_AND_REPLAY"
                                 if not (before["gitlinks"] or after["gitlinks"])
@@ -772,7 +775,8 @@ def run_integrated(repo: Path, revision: str = "HEAD", *, process: str = "full",
                    capability_intent: str | None = None,
                    capability_request: Path | None = None,
                    execute_capabilities: bool = False,
-                   portable_link: Path | None = None) -> dict:
+                   portable_link: Path | None = None,
+                   value_contract: dict | None = None) -> dict:
     repo = Path(repo).resolve(strict=True)
     preflight_comprehensive_history(repo, revision)
     sha = snapshot(repo, revision)["commit"]
@@ -795,8 +799,8 @@ def run_integrated(repo: Path, revision: str = "HEAD", *, process: str = "full",
     base = run_one(repo, sha, process=process, max_commits=max_commits,
                    focus=focus, execute_self_tests=False,
                    model_stress_cases=model_stress_cases,change_base=change_base,
-                   capability_intent=effective_intent)
-    hforge = _hforge_source(repo, sha, base)
+                   capability_intent=effective_intent, value_contract=value_contract)
+    hforge = _hforge_source(repo, sha, base, value_contract=value_contract)
     test, log = _test_observation(repo, sha, tree,
                                   authorized=authorization_file if execute_self_tests else None,
                                   evidence_dir=out, timeout=test_timeout)
@@ -862,7 +866,8 @@ def run_integrated(repo: Path, revision: str = "HEAD", *, process: str = "full",
 
 def verify_integrated(repo: Path, receipt: dict, *, html_page: str | None = None,
                       evidence_dir: Path | None = None,
-                      portable_link: Path | None = None) -> bool:
+                      portable_link: Path | None = None,
+                      value_contract: dict | None = None) -> bool:
     if (not isinstance(receipt, dict) or receipt.get("schema") != SCHEMA
             or receipt.get("authority") != "NONE"
             or receipt.get("authorization") != "NONE"
@@ -875,7 +880,7 @@ def verify_integrated(repo: Path, receipt: dict, *, html_page: str | None = None
     repo = Path(repo).resolve(strict=True)
     if receipt["tree"] != git(repo, "rev-parse", sha + "^{tree}").decode().strip():
         raise ValueError("wrong integrated Git tree")
-    if not verify_one(repo, receipt["baseline_pr36"]):
+    if not verify_one(repo, receipt["baseline_pr36"], value_contract=value_contract):
         raise ValueError("PR36 original source replay failed")
     if receipt["baseline_pr36"]["commit"] != sha:
         raise ValueError("cross revision PR36 report rejected")
@@ -933,7 +938,7 @@ def verify_integrated(repo: Path, receipt: dict, *, html_page: str | None = None
                 or x["state"] not in ("RUN_REPORTED_UNATTESTED", "SKIPPED", "FAIL")):
             raise ValueError("malformed individual test event")
         seen.add(x["activity_id"])
-    actual_hforge = _hforge_source(repo, sha, receipt["baseline_pr36"])
+    actual_hforge = _hforge_source(repo, sha, receipt["baseline_pr36"], value_contract=value_contract)
     if receipt.get("hforge") != actual_hforge:
         raise ValueError("H-FORGE evidence omitted, altered or cross-revision")
     if receipt["attempts"] != _attempts(expected, receipt["baseline_pr36"], test, actual_hforge):

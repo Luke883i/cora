@@ -49,6 +49,134 @@ Developing such a protocol means defining its threat boundary and canonical data
 
 Run `cora convergence-plan --goal G_R1_R4_COMPLETE` for source/external cuts. Run `cora dev-premerge TARGET --base BASE_SHA --head PR_SHA --contextual --intent "The scoped change and its acceptance criteria" --convergence-contract PROFILE --output /tmp/cora-context.json`; replay with `cora verify-contextual-gate /tmp/cora-context.json --repo TARGET --intent "The scoped change and its acceptance criteria" --convergence-contract PROFILE`. After integration, run `cora dev-postmerge TARGET --previous REAL_PREMERGE_MAIN --head ACTUAL_MERGE_MAIN --contextual --intent "The scoped change and its acceptance criteria" --convergence-contract PROFILE --output /tmp/post.json`. The legacy commands without `--contextual` remain unchanged. The contextual gate is DEBT_BLOCKED without an explicit change intent; replay requires the same intent. See [agent adoption](AGENT_ADOPTION.md) for the complete workflow.
 
+### End-user value cut (local PoC planning)
+
+The optional value-route flags are documented here rather than changing the frozen legacy `--help` output used by the 77-observation compatibility oracle.
+
+For a target with a committed source baseline, `convergence-plan --value-contract`
+uses the same AND kernel and committed-source ledger. The caller or coding agent
+translates the user's intent into actor, observable journey, exclusions, a local
+`TARGET_RUNTIME` PoC root, and a separate `EXTERNAL` enterprise root. Every node
+has a declared scope, prerequisites, outcome, positive oracle, distinct falsifier,
+rollback and committed owner paths (required for SOURCE leaves). A local PoC must
+contain source and native leaves and cannot conceal an external prerequisite;
+choose a smaller honest local PoC if external services are unavailable.
+
+Example `contract.json` (replace the revision and owner path with actual committed
+Git values; these oracles are proposals, not commands CORA executes):
+
+```json
+{
+  "schema": "cora-value-cut/1",
+  "revision": "REPLACE_WITH_EXACT_COMMIT_SHA",
+  "intent": "Understand my change before asking for review",
+  "actor": "Non-programmer with an authorized local agent",
+  "journey": "Request a plan; observe its next necessary obligation and limits",
+  "exclusions": "No merge, deployment or independent approval",
+  "goal": "enterprise", "poc": "poc",
+  "nodes": [
+    {"id":"enterprise","scope":"EXTERNAL","depends_on":["poc","review"],"outcome":"Candidate reviewed","oracle":"Independent acceptance","falsifier":"Unreviewed candidate","rollback":"Withhold release","paths":[]},
+    {"id":"review","scope":"EXTERNAL","depends_on":[],"outcome":"Human decision","oracle":"Reviewer readback","falsifier":"Self-approved review","rollback":"Withdraw request","paths":[]},
+    {"id":"poc","scope":"TARGET_RUNTIME","depends_on":["source","native"],"outcome":"Usable plan","oracle":"Observe actual local journey","falsifier":"Missing required obligation","rollback":"Revert feature","paths":[]},
+    {"id":"source","scope":"SOURCE","depends_on":[],"outcome":"Committed owner","oracle":"Read exact Git blob","falsifier":"Missing owner","rollback":"Restore owner","paths":["src/cora/reticulum.py"]},
+    {"id":"native","scope":"TARGET_RUNTIME","depends_on":["source"],"outcome":"Planning behavior","oracle":"Run target-native positive test","falsifier":"Break dependency edge and reject","rollback":"Revert change","paths":[]}
+  ]
+}
+```
+
+```sh
+cora convergence-plan --repo . --value-contract contract.json --output /tmp/value-plan.json
+cora convergence-plan --repo . --value-contract contract.json --verify-value-plan /tmp/value-plan.json
+```
+
+A successful command computes or replays a **plan**, not a product PASS. The route
+lists the necessary declared PoC prerequisites first and shared nodes once;
+`goal_status` is `BLOCKED_EXTERNAL`, `poc_status` is `NOT_RUN`. Owner evidence
+identifies committed regular bytes, not causal coverage; symlinks, LFS pointers,
+Git links and unresolved bytes are rejected. The plan makes no global optimality,
+automatic intent inference, actual test, authority or external acceptance claim.
+Run target-owned tests separately and retain their real results with the exact
+revision. Legacy convergence profiles and One-Run retain their original scope.
+
+
+### Forensic value route: compare before changing code
+
+The same `--value-contract` and `--verify-value-plan` accept `cora-value-cut/2`.
+Wrap the complete preceding v1 contract as `value`. A coding agent translates the
+end-user goal into explicit hard requirements; CORA does not infer a user's answer
+from prose or authenticate a caller's claim. For example, with the preceding
+`contract.json`, construct a comparison (choose real tracked paths on the target):
+
+```sh
+python - <<'PYTHON'
+import json
+from pathlib import Path
+value = json.loads(Path('contract.json').read_text())
+requirements = [{'id':'local', 'question':'Must private data stay local?', 'state':'REQUIRED'}]
+alternatives = [
+    {'id':'A', 'approach':'Reuse the existing local planner', 'effort':2,
+     'effort_basis':'Illustrative estimate of two edits', 'change_paths':['src/cora/reticulum.py'],
+     'claims':{'local':'SATISFIES'}, 'external':[]},
+    {'id':'B', 'approach':'Adapt an external service', 'effort':1,
+     'effort_basis':'Illustrative estimate of one edit', 'change_paths':['src/cora/cli.py'],
+     'claims':{'local':'CONTRADICTS'}, 'external':[]},
+]
+Path('route.json').write_text(json.dumps({'schema':'cora-value-cut/2','value':value,
+    'requirements':requirements,'priority':'REVIEW_SURFACE_FIRST','alternatives':alternatives}))
+PYTHON
+cora convergence-plan --repo . --value-contract route.json --output /tmp/route-plan.json
+cora convergence-plan --repo . --value-contract route.json --verify-value-plan /tmp/route-plan.json
+```
+
+A requirement is `REQUIRED`, `OPTIONAL` or `UNDECIDED`; alternatives declare
+`SATISFIES`, `CONTRADICTS` or `UNKNOWN` for every requirement. An undecided user
+requirement yields one question; an unresolved competing claim, equal score,
+missing analyzer or incomplete workflow scan prevents a preferred candidate.
+A contradiction is not compensated by cheaper effort. An alternative may
+explicitly declare independent `external` gates with `when` (`POC` or
+`ENTERPRISE`), `outcome`, `oracle`, `falsifier` and `rollback`. A POC gate
+blocks a local plan; enterprise gates remain independent AND leaves.
+
+CORA reads the existing consumer hypergraph and declared product/software graph
+on the exact Git commit, derives transitive candidate consumers and prerequisites,
+and inserts a native `FORENSIC_REVIEW` obligation into the local PoC cut.
+`REVIEW_SURFACE_FIRST` minimizes the number of distinct observed review paths,
+then caller-estimated effort; `DECLARED_EFFORT_FIRST` reverses these criteria.
+Both are explicit lexicographic comparisons of bounded alternatives, not measured
+cost, risk, equivalent behavior or a global optimum. Dynamic/relative imports,
+non-Python source, unknown external consumers and runtime causality remain open.
+The preferred candidate is **for investigation only**; freeze and execute native
+checks, test every affected contract and rollback on failure. No plan is an
+execution permission; independent acceptance remains open.
+
+### Value route inside the existing One-Run
+
+Use the same original contract (v1 or v2), with its exact Git revision. The
+existing process owner now consumes the value plan, returns one next action
+and its named oracle/falsifier/rollback, and embeds the plan in the receipt.
+A blocked source method prevents implementation advice; an undecided hard
+requirement still produces the question. No native test or change is authorized
+by this projection.
+
+```sh
+cora process-run . --one-run --process source --value-contract route.json --output /tmp/run.json --atlas-html /tmp/run.html
+cora verify-process /tmp/run.json --repo . --one-run --value-contract route.json --atlas-html /tmp/run.html
+```
+
+The original caller contract is required at CLI and Python API replay, not reconstructed from
+the potentially altered report. Supply it even if a report claims no value
+route; removal of the requested route is rejected. Without the independently
+retained contract, a newly rewritten report cannot establish the original
+intent. Python callers pass `value_contract` to `verify_one` or `verify_integrated`
+from their separately retained input, never from the receipt. The same opt-in
+is accepted by `--profile comprehensive`, which retains
+the route inside its existing baseline and evidence manifest. Comprehensive
+still requires authentic, non-shallow Git history and all existing checks;
+this extension does not promote source, local tests or external acceptance.
+The optional flags are documented here without changing historical CLI-help
+transcripts. Previous runs without a value contract retain their receipt shape.
+
+
 The contextual path uses `continuous.evaluate` (BASE-committed policy, exact commits and Git change list), `committed_ontology` (explicit product and software roots), `graph_from_commit` (static Python import **candidates**) and `gold_effects.audit_workflow` (potential CI effects). Missing ontology or unresolved source graph is **DEBT_BLOCKED**. Multiple declared owners and uncertain dynamic/relative imports remain review targets, never inferred runtime callpaths. The profile is PR-editable and must not authenticate its own acceptance.
 
 ## Selective witness invalidation, not inferred proof

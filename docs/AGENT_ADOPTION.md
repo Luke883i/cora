@@ -30,6 +30,8 @@ The agent identifies the product outcome, independent acceptance oracle, impacte
 cora convergence-plan --contract /path/to/cora/.cora/contracts/dod/convergence-dod.json
 ```
 
+For a declared end-user PoC and competing routes, use the [value route](CONVERGENT_ASSURANCE.md#value-route-inside-the-existing-one-run) with `process-run --one-run --value-contract PATH`. Preserve the original contract separately, replay with `verify-process --one-run --value-contract PATH`, and present only its next safe choice. A selected route is for investigation, not permission to implement. If the user cannot settle a required constraint, ask the one unresolved question; if source evidence is blocked, resolve it before implementation. Continue through the target-owned native tests, rollback and independent acceptance below.
+
 ## 3. Execute an opt-in contextual source gate
 
 After the target change is committed, replace the placeholders with real revisions. This is a source-only review workflow, not an implicit test runner or CI endorsement.
@@ -306,6 +308,7 @@ apply even when only a task packet can be produced.
 | Trigger | Existing owner and actual entry point | Mandatory consumer rule |
 | --- | --- | --- |
 | New target or source change | `process-run --one-run --profile comprehensive` and `verify-process --one-run` | On authorized original Git, pin CORA and target separately, run/replay; use target-native tests separately. |
+| End-user PoC or competing routes | `process-run --one-run --value-contract PATH`, `verify-process --one-run --value-contract PATH` | Retain the original contract; read `value_route.next` and its oracle. Do not supersede pending continuation review, source debt, native tests or external authority. |
 | Session continuation | `process-run --one-run --chat-step --chat-bundle`, `verify-process --one-run --chat-bundle` | Read current `continuation.decision`, `contract_review`, `historical_contract_review`, `first_unreconciled_contract_review` and `next_falsification_actions`; never bypass a pending review by using next_unresolved alone. |
 | Plan divergence | `cora.continuous.reconcile_committed_contract`, `verify_committed_contract` | Use exact ancestor/descendant Git revisions and an explicitly chosen committed compatible plan path, plus reported session; no invented plan or automatic sync. For three reported plans only, `cora.chat_bundle.reconcile_contracts` is advice, not Git proof. |
 | Changed evidence | `cora.reticulum.affected_cut`, `invalidated_witnesses`; `dev-premerge --contextual`, `verify-contextual-gate` | Review declared dependent nodes/leaves and evidence; preserve TARGET_RUNTIME scope and exact BASE; not invalidated still requires revalidation. No claim of dynamic causality. |

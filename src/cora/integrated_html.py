@@ -105,6 +105,8 @@ def render_integrated_html(receipt: dict) -> str:
              ("provenance","Provenance")]
     if receipt.get("baseline_pr36", {}).get("source_process", {}).get("practice_obligations"):
         links.insert(2, ("practices", "Change obligations"))
+    if "value_route" in receipt["baseline_pr36"]:
+        links.insert(2, ("value-route", "End-user value route"))
     if "genealogy" in receipt:
         links.insert(3, ("history", "PR / commit genealogy"))
     if "qualification" in receipt:
@@ -418,6 +420,9 @@ def render_integrated_html(receipt: dict) -> str:
                     'operated behavioral tests, observed usability sessions, '
                     'host isolation attestation and host-authorized review. '
                     'Nothing in this Atlas grants permission to release.</p></section>')
+    if "value_route" in receipt["baseline_pr36"]:
+        from .one_run import render_value_route_html
+        head.append(render_value_route_html(receipt["baseline_pr36"]["value_route"]))
     if "capability_operation" in receipt:
         operation = receipt["capability_operation"]
         head.append('<section class="panel" id="capability-operation"><h2>Selected capability operations</h2>'

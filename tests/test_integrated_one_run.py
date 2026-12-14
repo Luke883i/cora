@@ -91,6 +91,38 @@ class IntegratedOneRunTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HTML"):
             verify_integrated(ROOT, report, html_page=page + "<b>APPROVED</b>")
 
+    def test_comprehensive_value_route_requires_original_contract(self):
+        def node(key, scope, deps, paths=()):
+            return dict(id=key, scope=scope, depends_on=deps, paths=list(paths),
+                        outcome='Observe '+key, oracle='Accept '+key,
+                        falsifier='Reject broken '+key, rollback='Revert '+key)
+        contract = dict(schema='cora-value-cut/1', revision=self.sha,
+                        intent='Replay the intended route', actor='Operator',
+                        journey='Run and inspect the next obligation', exclusions='No deployment',
+                        goal='enterprise', poc='poc', nodes=[
+                            node('enterprise','EXTERNAL',['poc','review']),
+                            node('review','EXTERNAL',[]),
+                            node('poc','TARGET_RUNTIME',['source','native']),
+                            node('source','SOURCE',[],['src/cora/reticulum.py']),
+                            node('native','TARGET_RUNTIME',[])])
+        with tempfile.TemporaryDirectory() as out:
+            evidence = Path(out)
+            report = run_integrated(ROOT, self.sha, process='source',
+                                    value_contract=contract, evidence_dir=evidence)
+            route = report['baseline_pr36']['value_route']
+            self.assertEqual(route['authorization'], 'NONE')
+            self.assertEqual(report['product_status'], 'BLOCKED_EXTERNAL')
+            self.assertEqual(json.loads((evidence/'value-route.json').read_text()), route)
+            self.assertIn('value-route.json', {f['path'] for f in report['evidence_manifest']['files']})
+            self.assertEqual(report['hforge']['p4'], 'PASS_ORIGINAL_ONE_RUN_SOURCE_REPLAY')
+            with self.assertRaisesRegex(ValueError, 'original value contract required'):
+                verify_integrated(ROOT, report, evidence_dir=evidence)
+            other = copy.deepcopy(contract); other['intent'] = 'Unrelated outcome'
+            with self.assertRaisesRegex(ValueError, 'original value contract mismatch'):
+                verify_integrated(ROOT, report, evidence_dir=evidence, value_contract=other)
+            self.assertTrue(verify_integrated(ROOT, report, evidence_dir=evidence,
+                                            value_contract=contract))
+
     def test_registry_also_revalidates_against_original_git(self):
         source = build_registry(ROOT, self.sha)
         self.assertEqual(source, self.report["registry"])
