@@ -69,6 +69,129 @@ class GitSnapshotTests(unittest.TestCase):
         b=snapshot(self.repo)
         self.assertNotEqual(a['ledger_digest'],b['ledger_digest'])
         self.assertTrue(validate_ledger(a));self.assertTrue(validate_ledger(b))
+    def test_original_git_objects_survive_local_replacements(self):
+        from cora.git_snapshot import git
+        original = snapshot(self.repo, self.commit)
+        oid = g(self.repo, 'rev-parse', self.commit+':live.py')
+        (self.repo/'live.py').write_text('print("replaced")\n')
+        g(self.repo,'add','live.py');g(self.repo,'commit','-qm','next')
+        head = g(self.repo,'rev-parse','HEAD')
+        replacement = g(self.repo,'rev-parse',head+':live.py')
+        g(self.repo,'replace',oid,replacement)
+        self.assertEqual(original,snapshot(self.repo,self.commit))
+        self.assertEqual(git(self.repo,'cat-file','blob',oid),b'print("original")\n')
+        g(self.repo,'replace','-d',oid)
+        g(self.repo,'replace',self.commit,head)
+        self.assertEqual(original,snapshot(self.repo,self.commit))
+
+    def test_original_history_survives_local_grafts(self):
+        from cora.archaeology import mine_history, verify_history
+        (self.repo/'live.py').write_text('print("next")\n')
+        g(self.repo,'add','live.py');g(self.repo,'commit','-qm','next')
+        head = g(self.repo,'rev-parse','HEAD')
+        original = mine_history(self.repo,head)
+        self.assertEqual(len(original['events']),2)
+        (self.repo/'.git/info/grafts').write_text(head+'\n')
+        self.assertEqual(original,mine_history(self.repo,head))
+        self.assertTrue(verify_history(self.repo,original))
+
+    def test_original_git_readers_share_view_under_overlays(self):
+        import os
+        import shutil
+        from unittest.mock import patch
+        from cora import ci_repro, genealogy, gold_assurance, guard_runtime
+        from cora.git_snapshot import git, original_git_env
+        from tools import verify_operational_equivalence as operational
+        (self.repo/'entry.mjs').write_text('import "./first.mjs";\n')
+        for name in ('.cora/assurance/capability-atlas.json', '.cora/contracts/index.json'):
+            path = self.repo/name; path.parent.mkdir(parents=True,exist_ok=True); path.write_text('{}')
+        g(self.repo,'add','.'); g(self.repo,'commit','-qm','original JS')
+        original = g(self.repo,'rev-parse','HEAD')
+        ledger = snapshot(self.repo,original)
+        tree = ci_repro.git(self.repo,'rev-parse',original+'^{tree}')
+        with patch.object(genealogy, 'BASE', self.commit):
+            original_delta = genealogy._delta(self.repo,original)
+        # The replacement contains a different object tree and a corpus marker.
+        (self.repo/'live.py').write_text('print("replaced")\n')
+        (self.repo/'entry.mjs').write_text('import "./second.mjs";\n')
+        history = self.repo/genealogy.HISTORY
+        history.parent.mkdir(parents=True,exist_ok=True); history.write_text('{}')
+        g(self.repo,'add','.'); g(self.repo,'commit','-qm','replacement')
+        other = g(self.repo,'rev-parse','HEAD')
+        g(self.repo,'checkout','--detach',original)
+        g(self.repo,'replace',original,other)
+        # Also challenge ambient repository selection and shallow history override.
+        graft = self.repo/'.git/info/grafts'; graft.write_text(original+'\n')
+        shallow = self.repo/'artificial-shallow'; shallow.write_text(original+'\n')
+        with patch.dict(os.environ, {'GIT_SHALLOW_FILE':str(shallow),
+                                     'GIT_GRAFT_FILE':str(graft)}):
+            self.assertEqual(snapshot(self.repo,original),ledger)
+            self.assertEqual(ci_repro.git(self.repo,'rev-parse',original+'^{tree}'),tree)
+            self.assertEqual(operational.git(self.repo,'rev-parse',original+'^{tree}').decode().strip(),tree)
+            self.assertFalse(genealogy.corpus_available(self.repo,original))
+            with patch.object(genealogy, 'BASE', self.commit):
+                self.assertEqual(genealogy._delta(self.repo,original),original_delta)
+            self.assertEqual(gold_assurance._git_file(self.repo,original,'live.py'),b'print("original")\n')
+            self.assertEqual(guard_runtime._git(self.repo,'show',original+':live.py'),b'print("original")\n')
+            self.assertEqual(guard_runtime._original_git_env(),original_git_env())
+            self.assertEqual(git(self.repo,'rev-list','--count',original).strip(),b'2')
+            if shutil.which('node'):
+                parser = Path(__file__).resolve().parents[1]/'src/cora/portable_js_imports.mjs'
+                result = subprocess.run(['node','--experimental-vm-modules',str(parser),str(self.repo),original],
+                                        capture_output=True,check=True,timeout=30)
+                parsed = json.loads(result.stdout)
+                self.assertEqual([x['specifier'] for x in parsed['imports']],['./first.mjs'])
+        with tempfile.TemporaryDirectory() as foreign:
+            foreign = Path(foreign); g(foreign,'init','-q')
+            with patch.dict(os.environ, {'GIT_DIR':str(foreign/'.git')}):
+                self.assertEqual(snapshot(self.repo,original),ledger)
+        self.assertEqual(g(self.repo,'rev-parse','refs/replace/'+original),other)
+
+    def test_independent_native_git_oracle_reads_original_view(self):
+        from tools.independent_git_oracle import expected_native_git
+        expected = expected_native_git(self.repo,self.commit)
+        oid = g(self.repo,'rev-parse',self.commit+':live.py')
+        (self.repo/'live.py').write_text('print("replaced")\n')
+        g(self.repo,'add','live.py'); g(self.repo,'commit','-qm','replacement')
+        replacement = g(self.repo,'rev-parse','HEAD:live.py')
+        g(self.repo,'replace',oid,replacement)
+        self.assertEqual(expected_native_git(self.repo,self.commit),expected)
+
+    def test_documentation_source_oracle_reads_original_view(self):
+        from unittest.mock import patch
+        from tools import verify_claim_evidence as proof
+        oid = g(self.repo,'rev-parse',self.commit+':live.py')
+        (self.repo/'live.py').write_text('print("replaced")\n')
+        g(self.repo,'add','live.py'); g(self.repo,'commit','-qm','replacement')
+        replacement = g(self.repo,'rev-parse','HEAD:live.py')
+        g(self.repo,'replace',oid,replacement)
+        with patch.object(proof,'BASELINE',self.commit), patch.object(proof,'DOCUMENT_BASELINE',self.commit):
+            store = proof.SourceStore(self.repo,self.commit)
+            store.read({'live.py'})
+            self.assertEqual(store.bytes_by_path['live.py'],b'print("original")\n')
+
+    def test_batch_object_bytes_must_match_native_oid(self):
+        import zlib
+        oid = g(self.repo,'rev-parse',self.commit+':live.py')
+        object_file = self.repo/'.git/objects'/oid[:2]/oid[2:]
+        original = object_file.read_bytes()
+        try:
+            # Keep the original loose-object filename and valid framing, but
+            # corrupt same-length bytes. Header agreement is not identity.
+            payload = b'print("alteredd")\n'
+            object_file.write_bytes(zlib.compress(b'blob '+str(len(payload)).encode()+b'\0'+payload))
+            with self.assertRaisesRegex(ValueError,'content does not match object identity'):
+                snapshot(self.repo,self.commit)
+            from unittest.mock import patch
+            from tools import verify_claim_evidence as proof
+            with patch.object(proof,'BASELINE',self.commit), patch.object(proof,'DOCUMENT_BASELINE',self.commit):
+                store = proof.SourceStore(self.repo,self.commit)
+                with self.assertRaisesRegex(ValueError,'evidence-blob-identity-mismatch'):
+                    store.read({'live.py'})
+        finally:
+            object_file.write_bytes(original)
+        self.assertTrue(validate_ledger(snapshot(self.repo,self.commit)))
+
     def test_symlink_is_not_followed(self):
         (self.repo/'pointer').symlink_to('/etc/passwd')
         g(self.repo,'add','pointer');g(self.repo,'commit','-qm','symlink')

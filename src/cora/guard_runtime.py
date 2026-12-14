@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import os
 import re
 import subprocess
 import sys
@@ -18,8 +19,19 @@ METHOD_GATE = 'COMMITTED_SOURCE_PLAN_REQUIRED'
 PROTECTED = ('.cora/', '.github/workflows/cora-architecture-guard.yml')
 
 
+def _original_git_env() -> dict[str, str]:
+    # This file is copied standalone; keep parity with git_snapshot.original_git_env.
+    env = os.environ.copy()
+    for key in ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
+                "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+                "GIT_NAMESPACE", "GIT_SHALLOW_FILE", "GIT_REPLACE_REF_BASE"):
+        env.pop(key, None)
+    env.update(GIT_NO_REPLACE_OBJECTS="1", GIT_GRAFT_FILE=os.devnull)
+    return env
+
+
 def _git(repo: Path,*args: str) -> bytes:
-    p=subprocess.run(['git','-C',str(repo),*args],capture_output=True,timeout=45,check=False)
+    p=subprocess.run(['git','-C',str(repo),*args],capture_output=True,timeout=45,check=False,env=_original_git_env())
     if p.returncode:
         raise ValueError('git guard query failed: '+p.stderr.decode('utf-8','replace')[:160])
     return p.stdout
@@ -134,7 +146,7 @@ def verify(repo:Path,base:str|None=None) -> dict:
     _git(repo,'rev-parse','--verify','--end-of-options',base+'^{commit}')
     changes=_changes(repo,base)
     # Bootstrap exception only when policy did not exist at the trusted base.
-    p=subprocess.run(['git','-C',str(repo),'cat-file','-e',base+':.cora/policy.json'],capture_output=True,check=False)
+    p=subprocess.run(['git','-C',str(repo),'cat-file','-e',base+':.cora/policy.json'],capture_output=True,timeout=45,check=False,env=_original_git_env())
     bootstrap=p.returncode!=0
     violations=[]
     def add(kind,source,detail):violations.append({'kind':kind,'path':source,'detail':detail})

@@ -17,6 +17,7 @@ import sys
 import time
 from pathlib import Path
 
+from .git_snapshot import git as read_git
 from .reticulum import EXTERNAL, MODEL, assess_cut, ordered_cut
 
 SCHEMA = "cora-postmerge-repro-metrics/1"
@@ -54,15 +55,11 @@ SECRET_ENV = {"GITHUB_TOKEN", "GH_TOKEN", "ACTIONS_RUNTIME_TOKEN",
 
 
 def git(repo: Path, *args: str) -> str:
-    result = subprocess.run(["git", "-C", str(repo), *args], check=True,
-                            capture_output=True, text=True, timeout=15)
-    return result.stdout.strip()
+    return read_git(repo, *args, timeout=15).decode("utf-8").strip()
 
 
 def original_contract(repo: Path, sha: str) -> dict:
-    raw = subprocess.run(
-        ["git", "-C", str(repo), "show", sha + ":" + DOD],
-        check=True, capture_output=True, text=True, timeout=15).stdout
+    raw = read_git(repo, "show", sha + ":" + DOD, timeout=15)
     doc = json.loads(raw)
     if (doc.get("schema") != "cora-postmerge-repro-dod/1"
             or doc.get("authority") != "NONE"

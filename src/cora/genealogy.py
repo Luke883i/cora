@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-from .git_snapshot import git, _sizes, _read_objects
+from .git_snapshot import git, _sizes, _read_objects, original_git_env
 
 HISTORY = ".cora/assurance/history/pr01-37-commit-diff-audit.json"
 DOD = ".cora/contracts/dod/history-convergence-dod.json"
@@ -249,7 +249,7 @@ def corpus_available(repo: Path, revision: str) -> bool:
     result = __import__("subprocess").run(
         ["git", "-C", str(repo), "cat-file", "-e", revision + ":" + HISTORY],
         stdout=__import__("subprocess").PIPE,
-        stderr=__import__("subprocess").PIPE, timeout=30, check=False)
+        stderr=__import__("subprocess").PIPE, timeout=30, check=False, env=original_git_env())
     return result.returncode == 0
 
 
@@ -259,7 +259,7 @@ def _delta(repo: Path, sha: str) -> dict:
     else:
         proc = __import__("subprocess").run(
             ["git", "-C", str(repo), "merge-base", "--is-ancestor", BASE, sha],
-            capture_output=True, timeout=30, check=False)
+            capture_output=True, timeout=30, check=False, env=original_git_env())
         if proc.returncode:
             return {"status": "BASE_NOT_ANCESTOR_DEBT_BLOCKED",
                     "new_paths": [], "affected_paths": [],

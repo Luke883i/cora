@@ -19,7 +19,15 @@ from pathlib import Path
 
 
 def _call(args: list[str], *, cwd: Path | None = None) -> bytes:
-    proc = subprocess.run(args, cwd=cwd, capture_output=True, timeout=30, check=False)
+    # Independent reference, not an import of CORA's Git reader. Both sides
+    # must observe original objects, not a local replacement/graft view.
+    env = os.environ.copy()
+    for key in ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
+                "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+                "GIT_NAMESPACE", "GIT_SHALLOW_FILE", "GIT_REPLACE_REF_BASE"):
+        env.pop(key, None)
+    env.update(GIT_NO_REPLACE_OBJECTS="1", GIT_GRAFT_FILE=os.devnull)
+    proc = subprocess.run(args, cwd=cwd, capture_output=True, timeout=30, check=False, env=env)
     if proc.returncode:
         raise ValueError("bounded native Git/CLI oracle failed: " +
                          proc.stderr.decode("utf-8", "replace")[:300])
@@ -45,6 +53,9 @@ def expected_native_git(repo: Path, rev: str = "HEAD") -> dict:
         name = rawpath.decode("utf-8")
         if mode in ("100644", "100755"):
             content = git(repo, "cat-file", "blob", oid)
+            native = hashlib.sha1 if len(oid) == 40 else hashlib.sha256
+            if native(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest() != oid:
+                raise ValueError("reference Git blob identity mismatch")
             if content.startswith(b"version https://git-lfs.github.com/spec/v1\n"):
                 status, size, digest = "lfs_pointer_unresolved", None, None
             else:

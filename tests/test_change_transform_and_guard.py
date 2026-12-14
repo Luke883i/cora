@@ -149,6 +149,28 @@ class LocalGuardFixtures(unittest.TestCase):
         (self.repo/'apps/alpha/main.py').write_text('import apps.beta.core\n')
         g(self.repo,'add','.');g(self.repo,'commit','-qm','cross import')
         self.assertIn('cross_product_import',{x['kind'] for x in verify(self.repo,self.base)['violations']})
+    def test_guard_replacement_cannot_hide_cross_product_change(self):
+        import os
+        (self.repo/'apps/alpha/main.py').write_text('import apps.beta.core\n')
+        g(self.repo,'add','.');g(self.repo,'commit','-qm','cross import')
+        head=g(self.repo,'rev-parse','HEAD')
+        expected=verify(self.repo,self.base)
+        self.assertIn('cross_product_import',{x['kind'] for x in expected['violations']})
+        g(self.repo,'replace',head,self.base)
+        self.assertEqual(verify(self.repo,self.base),expected)
+        # Execute the copied stdlib-only guard, not an installed package import.
+        proc=subprocess.run(['python',str(self.repo/'.cora/verify.py'),'--repo',str(self.repo),
+                             '--base',self.base],capture_output=True,timeout=30,
+                            env={**os.environ,'GIT_NO_REPLACE_OBJECTS':'0'})
+        self.assertNotEqual(proc.returncode,0)
+        self.assertEqual(json.loads(proc.stdout),expected)
+
+    def test_guard_bootstrap_reads_original_base_policy(self):
+        expected = verify(self.repo,self.base)
+        earlier = g(self.repo,'rev-parse',self.base+'^')
+        g(self.repo,'replace',self.base,earlier)
+        self.assertEqual(verify(self.repo,self.base),expected)
+
     def test_dynamic_import_blocks(self):
         (self.repo/'apps/alpha/main.py').write_text("__import__('apps.beta.core')\n")
         g(self.repo,'add','.');g(self.repo,'commit','-qm','dynamic')

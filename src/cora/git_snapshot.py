@@ -20,6 +20,20 @@ MAX_SNAPSHOT_OBJECTS = 50000
 OID = re.compile(rb'^[0-9a-f]{40}(?:[0-9a-f]{24})?$')
 
 
+def original_git_env() -> dict[str, str]:
+    """Bind reads to the explicit repository and original Git object graph.
+
+    This is not host authentication, fsck or a complete Git-config sandbox.
+    A real shallow checkout stays shallow; only ambient redirection is ignored.
+    """
+    env = os.environ.copy()
+    for key in ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
+                "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+                "GIT_NAMESPACE", "GIT_SHALLOW_FILE", "GIT_REPLACE_REF_BASE"):
+        env.pop(key, None)
+    env.update(GIT_NO_REPLACE_OBJECTS="1", GIT_GRAFT_FILE=os.devnull)
+    return env
+
 
 def _run_bounded_git(command: list[str], *, input_data: bytes | None = None,
                      output_limit: int, timeout: int, batch: bool = False) -> bytes:
@@ -32,7 +46,8 @@ def _run_bounded_git(command: list[str], *, input_data: bytes | None = None,
     streams = {'stdout': bytearray(), 'stderr': bytearray()}
     failures: list[str] = []
     stop = threading.Event()
-    proc = subprocess.Popen(command, stdin=subprocess.PIPE if input_data is not None else subprocess.DEVNULL,
+    # Read original objects and parent links, not local replacement/graft overlays.
+    proc = subprocess.Popen(command, env=original_git_env(), stdin=subprocess.PIPE if input_data is not None else subprocess.DEVNULL,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             start_new_session=(os.name == 'posix'))
 
@@ -190,7 +205,12 @@ def _read_objects(repo: Path, ids: list[str], sizes: dict[str, int]) -> dict[str
             start = end + 1
             if raw[start+actual:start+actual+1] != b'\n':
                 raise ValueError('Git batch framing mismatch')
-            result[oid] = raw[start:start+actual]
+            content = raw[start:start+actual]
+            # Native object ID is independent of the batch header and SHA-256 ledger.
+            native = hashlib.sha1 if len(oid) == 40 else hashlib.sha256
+            if native(b'blob ' + str(actual).encode('ascii') + b'\0' + content).hexdigest() != oid:
+                raise ValueError('Git blob content does not match object identity')
+            result[oid] = content
             offset = start+actual+1
         if offset != len(raw):
             raise ValueError('Git batch trailing bytes')

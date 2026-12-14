@@ -18,6 +18,8 @@ import tempfile
 
 CONTRACT = ".cora/assurance/operational-universe.json"
 ATLAS = ".cora/assurance/capability-atlas.json"
+from cora.git_snapshot import original_git_env
+
 SCHEMA = "cora-operational-observation/1"
 NATIVE = ("version", "process-list", "snapshot-pinned", "graph-pinned",
           "dod-plan-pinned", "stress-128")
@@ -47,7 +49,7 @@ ENVIRONMENT = {
 def git(repo: Path, *args: str) -> bytes:
     result = subprocess.run(
         ["git", "-C", str(repo), *args], capture_output=True,
-        timeout=90, check=False)
+        timeout=90, check=False, env=original_git_env())
     if result.returncode or len(result.stdout) > MAX_OUTPUT:
         raise ValueError("original Git operation failed or exceeded size bound: "
                          + " ".join(args[:2]))
@@ -138,7 +140,7 @@ def arguments(case: str, repo: Path, base: str, fixture: Path) -> list[str]:
 
 
 def execute(checkout: Path, argv: list[str], *, workdir: Path | None = None) -> dict:
-    env = dict(os.environ)
+    env = original_git_env()
     env.update({
         "PYTHONPATH": str(checkout / "src"),
         "PYTHONHASHSEED": "0",
@@ -214,7 +216,7 @@ def run(repo: Path, base: str, head: str, *, execute_pinned_native: bool) -> dic
         raise ValueError("BASE and HEAD must be distinct")
     ancestry = subprocess.run(
         ["git", "-C", str(repo), "merge-base", "--is-ancestor",
-         base_sha, head_sha], capture_output=True, timeout=30, check=False)
+         base_sha, head_sha], capture_output=True, timeout=30, check=False, env=original_git_env())
     if ancestry.returncode != 0:
         raise ValueError("BASE must be an ancestor of HEAD")
     cases, contract = universe(repo, base_sha, head_sha)
@@ -228,7 +230,7 @@ def run(repo: Path, base: str, head: str, *, execute_pinned_native: bool) -> dic
             checkout = root / ("baseline" if index == 0 else "candidate")
             cloned = subprocess.run(
                 ["git", "clone", "--no-local", "-q", "--", str(repo), str(checkout)],
-                capture_output=True, timeout=120, check=False)
+                capture_output=True, timeout=120, check=False, env=original_git_env())
             if cloned.returncode:
                 raise ValueError("isolated original Git clone failed")
             git(checkout, "checkout", "--detach", "-q", sha)
@@ -320,7 +322,7 @@ def native_counterfactual(repo: Path, base: str, head: str,
         raise ValueError('P3 distinct Git revisions required')
     ancestor = subprocess.run(['git', '-C', str(repo), 'merge-base',
                                '--is-ancestor', b, h],
-                              capture_output=True, timeout=30, check=False)
+                              capture_output=True, timeout=30, check=False, env=original_git_env())
     if ancestor.returncode:
         raise ValueError('P3 source revisions must have original ancestry')
     def original_oid(sha, path):

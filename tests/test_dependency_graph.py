@@ -49,6 +49,11 @@ class GraphTests(unittest.TestCase):
         a=explain_path(g,'product:worker','file:apps/api/main.py')
         self.assertFalse(a['reachable_in_declared_graph'])
         self.assertIn('not safe deletion',a['caveat'])
+    def test_explanation_unknown_self_is_not_reachable(self):
+        graph = graph_from_commit(self.repo)
+        with self.assertRaisesRegex(ValueError,'endpoints'):
+            explain_path(graph,'file:ghost.py','file:ghost.py')
+        self.assertTrue(explain_path(graph,'file:src/shared/util.py','file:src/shared/util.py')['reachable_in_declared_graph'])
     def test_no_ontology_rejected(self):
         (self.repo/'cora.ontology.json').unlink()
         git(self.repo,'add','-A');git(self.repo,'commit','-qm','remove')

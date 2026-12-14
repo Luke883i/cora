@@ -17,6 +17,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+from cora.git_snapshot import original_git_env
 from cora.reticulum import ordered_cut
 
 SCHEMA = "cora-documentation-proof-receipt/1"
@@ -81,7 +82,7 @@ class SourceStore:
         self.calls += 1
         result = subprocess.run(["git", "-C", str(self.repo), *cmd],
                                 input=input_data, capture_output=True,
-                                timeout=75, check=False)
+                                timeout=75, check=False, env=original_git_env())
         if result.returncode:
             raise ValueError("git-source-unavailable:" + " ".join(cmd[:2]))
         if len(result.stdout) > 32 * 1024 * 1024:
@@ -127,7 +128,10 @@ class SourceStore:
             start = eol + 1
             if stream[start + size:start + size + 1] != b"\n":
                 raise ValueError("invalid-batch-framing")
-            targets[oid] = stream[start:start + size]
+            content = stream[start:start + size]
+            if hashlib.sha1(b'blob ' + str(size).encode('ascii') + b'\0' + content).hexdigest() != oid:
+                raise ValueError("evidence-blob-identity-mismatch")
+            targets[oid] = content
             offset = start + size + 1
         if offset != len(stream):
             raise ValueError("unexpected-batch-trailer")
