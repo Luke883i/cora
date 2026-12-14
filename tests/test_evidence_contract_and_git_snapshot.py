@@ -172,25 +172,90 @@ class GitSnapshotTests(unittest.TestCase):
 
     def test_batch_object_bytes_must_match_native_oid(self):
         import zlib
+        from unittest.mock import patch
+        from cora import git_snapshot as source
+        from tools import verify_claim_evidence as proof
         oid = g(self.repo,'rev-parse',self.commit+':live.py')
         object_file = self.repo/'.git/objects'/oid[:2]/oid[2:]
         original = object_file.read_bytes()
-        try:
-            # Keep the original loose-object filename and valid framing, but
-            # corrupt same-length bytes. Header agreement is not identity.
-            payload = b'print("alteredd")\n'
-            object_file.write_bytes(zlib.compress(b'blob '+str(len(payload)).encode()+b'\0'+payload))
+        original_ledger = snapshot(self.repo,self.commit)
+        content = b'print("original")\n'
+        payload = b'print("alteredd")\n'
+        self.assertEqual(len(content),len(payload))
+        header = f'{oid} blob {len(content)}\n'.encode('ascii')
+        good_frame = header+content+b'\n'
+        bad_frame = header+payload+b'\n'
+
+        def probe(mode):
+            return subprocess.run(['git','-C',str(self.repo),'cat-file',mode],
+                                  input=(oid+'\n').encode('ascii'),
+                                  capture_output=True,timeout=30,check=False)
+
+        # First isolate CORA's own digest oracle from Git-version-dependent
+        # refusal of corrupt loose objects. Only the returned batch bytes change;
+        # the genuine tree, size, type and requested OID remain independent.
+        clean = probe('--batch')
+        self.assertEqual(clean.returncode,0,clean.stderr)
+        self.assertEqual(clean.stdout,good_frame)
+        read_batch = source._batch
+        def corrupt_batch(repo, mode, ids, limit):
+            raw = read_batch(repo,mode,ids,limit)
+            if mode == '--batch':
+                self.assertEqual(raw,good_frame)
+                return bad_frame
+            return raw
+        with patch.object(source,'_batch',side_effect=corrupt_batch):
             with self.assertRaisesRegex(ValueError,'content does not match object identity'):
                 snapshot(self.repo,self.commit)
-            from unittest.mock import patch
-            from tools import verify_claim_evidence as proof
+        with patch.object(proof,'BASELINE',self.commit), patch.object(proof,'DOCUMENT_BASELINE',self.commit):
+            store = proof.SourceStore(self.repo,self.commit)
+            store.read({'live.py'})
+            self.assertEqual(store.bytes_by_path['live.py'],content)
+            with patch.object(store,'run',return_value=bad_frame) as read:
+                with self.assertRaisesRegex(ValueError,'evidence-blob-identity-mismatch'):
+                    store.read({'live.py'})
+                read.assert_called_once_with('cat-file','--batch',input_data=(oid+'\n').encode('ascii'))
+
+        # Then retain the real physical mutation. A native Git refusal is also
+        # a fail-closed outcome, but must be observed independently, not inferred
+        # from a broad exception or counted as proof of CORA's hash guard.
+        missing = (oid+' missing\n').encode('ascii')
+        clean_size = probe('--batch-check')
+        self.assertEqual(clean_size.returncode,0,clean_size.stderr)
+        self.assertEqual(clean_size.stdout,header)
+        try:
+            object_file.write_bytes(zlib.compress(b'blob '+str(len(payload)).encode()+b'\0'+payload))
+            size = probe('--batch-check')
+            data = probe('--batch')
+            if size.returncode:
+                self.assertTrue(size.stderr)
+                snapshot_error = 'Git batch failed:'
+            elif size.stdout == missing:
+                snapshot_error = 'Git object type or identity mismatch'
+            else:
+                self.assertEqual(size.stdout,header)
+                snapshot_error = None
+            if data.returncode:
+                self.assertTrue(data.stderr)
+                data_error = 'Git batch failed:'
+                proof_error = 'git-source-unavailable:cat-file --batch'
+            elif data.stdout == missing:
+                data_error = 'Git batch identity/type mismatch'
+                proof_error = 'incorrect-batch-object'
+            else:
+                self.assertEqual(data.stdout,bad_frame)
+                data_error = 'content does not match object identity'
+                proof_error = 'evidence-blob-identity-mismatch'
+            with self.assertRaisesRegex(ValueError,snapshot_error or data_error):
+                snapshot(self.repo,self.commit)
             with patch.object(proof,'BASELINE',self.commit), patch.object(proof,'DOCUMENT_BASELINE',self.commit):
                 store = proof.SourceStore(self.repo,self.commit)
-                with self.assertRaisesRegex(ValueError,'evidence-blob-identity-mismatch'):
+                with self.assertRaisesRegex(ValueError,proof_error):
                     store.read({'live.py'})
         finally:
             object_file.write_bytes(original)
-        self.assertTrue(validate_ledger(snapshot(self.repo,self.commit)))
+        self.assertEqual(snapshot(self.repo,self.commit),original_ledger)
+        self.assertTrue(validate_ledger(original_ledger))
 
     def test_symlink_is_not_followed(self):
         (self.repo/'pointer').symlink_to('/etc/passwd')
