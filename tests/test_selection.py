@@ -387,9 +387,9 @@ class CiSchedulingSourceContract(unittest.TestCase):
         # Independent negative controls: a raised timeout is not permission to
         # hide a timeout, skip physical lesions or forge source acceptance.
         alterations = (
-            ('    timeout-minutes: 75', '    timeout-minutes: 50',
+            ('    timeout-minutes: 90', '    timeout-minutes: 50',
              'semantic-lattice:bounded-runtime-budget'),
-            ('    timeout-minutes: 75', '    timeout-minutes: 121',
+            ('    timeout-minutes: 90', '    timeout-minutes: 121',
              'semantic-lattice:bounded-runtime-budget'),
             ('Rebuild scientific paper and falsify 162 physical DOCX faults on exact HEAD',
              'Paper review skipped', 'semantic-lattice:original-oracles-bypassed'),
@@ -398,11 +398,11 @@ class CiSchedulingSourceContract(unittest.TestCase):
              'semantic-lattice:original-oracles-bypassed'),
             ('Rebuild byte-pinned observer paper and replay 147 Word / 10k model faults',
              'Paper replay skipped', 'semantic-lattice:original-oracles-bypassed'),
-            ('    timeout-minutes: 75',
-             '    timeout-minutes: 75\n    continue-on-error: true',
+            ('    timeout-minutes: 90',
+             '    timeout-minutes: 90\n    continue-on-error: true',
              'semantic-lattice:original-oracles-bypassed'),
-            ('    timeout-minutes: 75',
-             '    timeout-minutes: 75\n    if: false',
+            ('    timeout-minutes: 90',
+             '    timeout-minutes: 90\n    if: false',
              'semantic-lattice:original-oracles-bypassed'),
             ("assert audit['survivors']==[] and audit['false_positives']==[]",
              'print("falsifier passed")',

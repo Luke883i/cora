@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import subprocess
+from .git_snapshot import git
 from pathlib import Path, PurePosixPath
 from .evidence import domain_hash
 from .reticulum import ordered_cut
@@ -110,14 +111,9 @@ def blob_sha(data: bytes) -> str:
     return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
 
 def _git_file(root: Path, revision: str, path: str) -> bytes:
-    rev = subprocess.run(["git","-C",str(root),"rev-parse","HEAD"],capture_output=True,timeout=15)
-    if rev.returncode or rev.stdout.decode().strip() != revision:
+    if git(root, "rev-parse", "HEAD", timeout=15).decode().strip() != revision:
         raise ValueError("source checkout not on pinned exact HEAD")
-    p = subprocess.run(["git","-C",str(root),"show",revision+":"+path],
-                       capture_output=True,timeout=30)
-    if p.returncode or len(p.stdout) > 524288:
-        raise ValueError("committed file missing/oversized")
-    return p.stdout
+    return git(root, "show", revision+":"+path, timeout=30, max_output=524288)
 
 def pilot_sources(contract: dict, roots: dict[str, Path]) -> dict:
     """Read from explicit local checkouts. No network, target execution or mutation."""

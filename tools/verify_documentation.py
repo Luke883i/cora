@@ -1226,11 +1226,12 @@ def census_markdown(root: Path, *, revision: str = "HEAD",
     Links and headings are local observations; external HTTP is NOT_PROBED.
     """
     import subprocess
+    from cora.git_snapshot import original_git_env
 
     root = Path(root).resolve(strict=True)
     def git(*args: str) -> bytes:
         proc = subprocess.run(("git", "-C", str(root), *args),
-                              capture_output=True, timeout=45, check=False)
+                              capture_output=True, timeout=45, check=False, env=original_git_env())
         if proc.returncode:
             raise ValueError("census-original-git-unavailable")
         return proc.stdout

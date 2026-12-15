@@ -588,7 +588,7 @@ class EngineeringKnowledgeClosureTests(unittest.TestCase):
             ROOT, base, "84fd1f4515418afcb2bf8f0638ce6f7baeb99a4b")
         self.assertEqual(pr84["changed_blobs"], 9)
         changed = sorted(git(ROOT, "diff", "--name-only", base, self.sha,
-                             "--", "src/cora").splitlines())
+                             "--", ":(glob)src/cora/**/*.py").splitlines())
         # Review exactly two intentional source additions against the immutable
         # historical baseline; no unregistered future module may pass.
         added = sorted(r["path"] for r in universe["rows"] if r["difference"] == "ADDED")
@@ -655,7 +655,7 @@ class EngineeringKnowledgeClosureTests(unittest.TestCase):
                 "src/cora/continuous.py", "src/cora/git_snapshot.py"])
             baseline = ekc.git_engine_source_universe(clone, base, "HEAD")
             changed_paths = sorted(git(clone, "diff", "--name-only", base, "HEAD",
-                                       "--", "src/cora").splitlines())
+                                       "--", ":(glob)src/cora/**/*.py").splitlines())
             self.assertEqual(baseline["source_byte_identity"], "REFUTED")
             # The comparison spans the union of base and HEAD paths. A newly
             # tracked module is ADDED, never CHANGED, and cannot have two
@@ -765,6 +765,22 @@ class EngineeringKnowledgeClosureTests(unittest.TestCase):
                              ["src/cora/reticulum.py", "src/cora/stable.py"])
             self.assertEqual(third["added_blobs"], 0)
             self.assertEqual(third["removed_blobs"], 0)
+            # The frozen Python universe is not the whole source directory.
+            # Keep a real non-Python delta visible in the independent Git diff.
+            parser = engine / "parser.mjs"
+            parser.write_text("export const VALUE = 1;\n", "utf-8")
+            git(repo, "add", ".")
+            git(repo, "commit", "-qm", "independent non-Python source delta")
+            fourth = ekc.git_engine_source_universe(repo, base, "HEAD")
+            all_delta = set(git(repo, "diff", "--name-only", base, "HEAD",
+                                "--", "src/cora").splitlines())
+            python_delta = set(git(repo, "diff", "--name-only", base, "HEAD",
+                                   "--", ":(glob)src/cora/**/*.py").splitlines())
+            self.assertEqual(all_delta - python_delta, {"src/cora/parser.mjs"})
+            self.assertEqual(python_delta, set(third["content_byte_different_paths"]))
+            self.assertEqual(fourth["denominator"], third["denominator"])
+            self.assertEqual(fourth["content_byte_different_paths"],
+                             third["content_byte_different_paths"])
 
     def test_added_module_has_no_before_bytes_and_does_not_mask_mutant(self):
         # Counterexample to the prior test oracle: a newly tracked module
@@ -850,7 +866,7 @@ class EngineeringKnowledgeClosureTests(unittest.TestCase):
             self.assertEqual(added_paths, ["src/cora/foreign_pilot.py", "src/cora/process_bounds.py"])
             self.assertEqual(universe["removed_blobs"], 0)
             changed_paths = set(git(ROOT, "diff", "--name-only", base, self.sha,
-                                    "--", "src/cora").splitlines())
+                                    "--", ":(glob)src/cora/**/*.py").splitlines())
             self.assertEqual(universe["content_byte_different_paths"],
                              sorted(changed_paths - set(added_paths)))
             replay = subprocess.run(
@@ -1084,7 +1100,7 @@ class EngineeringKnowledgeClosureTests(unittest.TestCase):
         after_pr84 = {p for p in pr84 if pr84[p] != current[p]}
         self.assertEqual(after_pr84, set(git(ROOT, "diff", "--name-only",
             "84fd1f4515418afcb2bf8f0638ce6f7baeb99a4b", self.sha,
-            "--", "src/cora").splitlines()) - added_current)
+            "--", ":(glob)src/cora/**/*.py").splitlines()) - added_current)
         # The assurance verifier does change; do not call the entire repo equal.
         verifier = "tools/verify_engineering_closure.py"
         self.assertNotEqual(git(ROOT, "rev-parse", base + ":" + verifier),

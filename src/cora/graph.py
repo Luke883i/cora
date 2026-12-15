@@ -114,6 +114,11 @@ def graph_from_commit(repo: Path, revision='HEAD', ontology_path='cora.ontology.
 
 
 def explain_path(graph:dict, source:str, target:str) -> dict:
+    # The historical topology-only stress model has no declared node inventory.
+    if graph.get("schema") == "cora-graph/1":
+        known = {node["id"] for node in graph["nodes"]}
+        if source not in known or target not in known:
+            raise ValueError("explanation endpoints must exist in the declared graph")
     by_source:dict[str,list[dict]]={}
     for e in graph['edges']:
         by_source.setdefault(e['source'],[]).append(e)

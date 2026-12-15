@@ -5,8 +5,14 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import posix from 'node:path/posix';
+import {devNull} from 'node:os';
 const [repo,revision='HEAD',action,file]=process.argv.slice(2);
-const git=(...args)=>execFileSync('git',['-C',repo,...args],{encoding:'utf8',maxBuffer:34000000,timeout:120000});
+// Standalone parser: same original-object boundary as Python Git readers.
+const gitEnv={...process.env,GIT_NO_REPLACE_OBJECTS:'1',GIT_GRAFT_FILE:devNull};
+for(const key of ['GIT_DIR','GIT_COMMON_DIR','GIT_WORK_TREE','GIT_INDEX_FILE',
+  'GIT_OBJECT_DIRECTORY','GIT_ALTERNATE_OBJECT_DIRECTORIES','GIT_NAMESPACE',
+  'GIT_SHALLOW_FILE','GIT_REPLACE_REF_BASE']) delete gitEnv[key];
+const git=(...args)=>execFileSync('git',['-C',repo,...args],{encoding:'utf8',maxBuffer:34000000,timeout:120000,env:gitEnv});
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 function report(){
   if(!repo || revision.startsWith('-') || revision.includes('\0'))throw Error('unsafe arguments');
