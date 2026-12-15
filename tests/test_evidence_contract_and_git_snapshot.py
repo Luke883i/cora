@@ -171,6 +171,7 @@ class GitSnapshotTests(unittest.TestCase):
             self.assertEqual(store.bytes_by_path['live.py'],b'print("original")\n')
 
     def test_batch_object_bytes_must_match_native_oid(self):
+        import stat
         import zlib
         from unittest.mock import patch
         from cora import git_snapshot as source
@@ -178,6 +179,7 @@ class GitSnapshotTests(unittest.TestCase):
         oid = g(self.repo,'rev-parse',self.commit+':live.py')
         object_file = self.repo/'.git/objects'/oid[:2]/oid[2:]
         original = object_file.read_bytes()
+        original_mode = stat.S_IMODE(object_file.stat().st_mode)
         original_ledger = snapshot(self.repo,self.commit)
         content = b'print("original")\n'
         payload = b'print("alteredd")\n'
@@ -223,37 +225,51 @@ class GitSnapshotTests(unittest.TestCase):
         clean_size = probe('--batch-check')
         self.assertEqual(clean_size.returncode,0,clean_size.stderr)
         self.assertEqual(clean_size.stdout,header)
-        try:
-            object_file.write_bytes(zlib.compress(b'blob '+str(len(payload)).encode()+b'\0'+payload))
-            size = probe('--batch-check')
-            data = probe('--batch')
-            if size.returncode:
-                self.assertTrue(size.stderr)
-                snapshot_error = 'Git batch failed:'
-            elif size.stdout == missing:
-                snapshot_error = 'Git object type or identity mismatch'
-            else:
-                self.assertEqual(size.stdout,header)
-                snapshot_error = None
-            if data.returncode:
-                self.assertTrue(data.stderr)
-                data_error = 'Git batch failed:'
-                proof_error = 'git-source-unavailable:cat-file --batch'
-            elif data.stdout == missing:
-                data_error = 'Git batch identity/type mismatch'
-                proof_error = 'incorrect-batch-object'
-            else:
-                self.assertEqual(data.stdout,bad_frame)
-                data_error = 'content does not match object identity'
-                proof_error = 'evidence-blob-identity-mismatch'
-            with self.assertRaisesRegex(ValueError,snapshot_error or data_error):
-                snapshot(self.repo,self.commit)
-            with patch.object(proof,'BASELINE',self.commit), patch.object(proof,'DOCUMENT_BASELINE',self.commit):
-                store = proof.SourceStore(self.repo,self.commit)
-                with self.assertRaisesRegex(ValueError,proof_error):
-                    store.read({'live.py'})
-        finally:
-            object_file.write_bytes(original)
+        # Git creates loose objects read-only (normally 0444). Replace the
+        # fixture path, not its protected contents; never require root or
+        # modify the original inode/mode. Both paths are on this fixture FS.
+        with tempfile.TemporaryDirectory(dir=self.repo) as td:
+            saved = Path(td)/'original-object'
+            corrupted = Path(td)/'corrupted-object'
+            raw = b'blob '+str(len(payload)).encode()+b'\0'+payload
+            corrupted.write_bytes(zlib.compress(raw))
+            corrupted.chmod(original_mode)
+            object_file.replace(saved)
+            try:
+                corrupted.replace(object_file)
+                self.assertEqual(zlib.decompress(object_file.read_bytes()),raw)
+                self.assertEqual(stat.S_IMODE(object_file.stat().st_mode),original_mode)
+                size = probe('--batch-check')
+                data = probe('--batch')
+                if size.returncode:
+                    self.assertTrue(size.stderr)
+                    snapshot_error = 'Git batch failed:'
+                elif size.stdout == missing:
+                    snapshot_error = 'Git object type or identity mismatch'
+                else:
+                    self.assertEqual(size.stdout,header)
+                    snapshot_error = None
+                if data.returncode:
+                    self.assertTrue(data.stderr)
+                    data_error = 'Git batch failed:'
+                    proof_error = 'git-source-unavailable:cat-file --batch'
+                elif data.stdout == missing:
+                    data_error = 'Git batch identity/type mismatch'
+                    proof_error = 'incorrect-batch-object'
+                else:
+                    self.assertEqual(data.stdout,bad_frame)
+                    data_error = 'content does not match object identity'
+                    proof_error = 'evidence-blob-identity-mismatch'
+                with self.assertRaisesRegex(ValueError,snapshot_error or data_error):
+                    snapshot(self.repo,self.commit)
+                with patch.object(proof,'BASELINE',self.commit), patch.object(proof,'DOCUMENT_BASELINE',self.commit):
+                    store = proof.SourceStore(self.repo,self.commit)
+                    with self.assertRaisesRegex(ValueError,proof_error):
+                        store.read({'live.py'})
+            finally:
+                saved.replace(object_file)
+        self.assertEqual(object_file.read_bytes(),original)
+        self.assertEqual(stat.S_IMODE(object_file.stat().st_mode),original_mode)
         self.assertEqual(snapshot(self.repo,self.commit),original_ledger)
         self.assertTrue(validate_ledger(original_ledger))
 
