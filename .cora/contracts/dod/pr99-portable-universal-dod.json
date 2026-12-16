@@ -1524,7 +1524,241 @@
     },
     "nonpromotion": "SOURCE tests, finite mutations, Git hashes and CI green are neither independent target acceptance nor human approval.",
     "roadmap": "NONE_NEW: reuse src/cora/continuous.py and the target canonical roadmap",
-    "rollback": "Revert these semantic commits on the PR branch; do not merge or deploy implicitly."
+    "rollback": "Revert these semantic commits on the PR branch; do not merge or deploy implicitly.",
+    "engineering_tomography": {
+      "authority": "NONE",
+      "default": "ADOPTED_HOST_METHOD_ONLY",
+      "step_schema": "cora-chat-iteration/2",
+      "legacy_step_schema": "cora-chat-iteration/1",
+      "lenses": [
+        "ontological",
+        "purpose",
+        "static",
+        "historical",
+        "dynamic",
+        "causal",
+        "economic",
+        "epistemic",
+        "governance"
+      ],
+      "scope_review": {
+        "default_for_new_host_work": true,
+        "historical_without_review": "READABLE_NOT_NEW_DEFAULT",
+        "axes": ["value", "experience", "domain", "data", "software", "repository", "runtime", "security", "operations", "economics", "governance", "legal-ethical"],
+        "boundary": "DECLARED_REVIEW_NOT_SEMANTIC_COMPLETENESS"
+      },
+      "domain_dispositions": [
+        "REQUIRED",
+        "UNKNOWN",
+        "EXCLUDED"
+      ],
+      "qualification_template": {
+        "schema": "cora-value-cut/1",
+        "intent": "Make the default CORA Host method a multi-abstraction engineering tomography with adaptive backward DoD and accessible evidence.",
+        "actor": "Nontechnical operator and authorized coding agent",
+        "journey": "Express goal, observe exact target, derive necessary domains and AND obligations, choose one safe next, replay and replan.",
+        "exclusions": "No automatic execution, new engine, target ontology replacement, AOSP relay activation, merge, release or independent approval.",
+        "goal": "DODA_ROOT",
+        "poc": "G_SCOPED_POC",
+        "nodes": [
+          {
+            "id": "S_INTENT",
+            "depends_on": [],
+            "scope": "SOURCE",
+            "outcome": "Derive actor, observable outcome, exclusions and minimum applicable engineering domains.",
+            "oracle": "Every declared necessary domain maps to a leaf and oracle; a separate target-specific oracle detects an omitted necessary domain.",
+            "falsifier": "Remove the necessary data-retention domain from a fixture with persistent data.",
+            "rollback": "Retain previous committed owner; revert only authorized slice and revalidate affected SHA.",
+            "paths": [
+              ".cora/contracts/dod/pr99-portable-universal-dod.json",
+              "docs/AGENT_ADOPTION.md"
+            ]
+          },
+          {
+            "id": "S_EVIDENCE",
+            "depends_on": [],
+            "scope": "SOURCE",
+            "outcome": "Bind static, historical and runtime claims to target identity, scope and actual evidence.",
+            "oracle": "Every claim has identity, status, evidence or explicit unknown; compare Git tree and focus to independent oracle.",
+            "falsifier": "Substitute another focus or commit while retaining a valid receipt schema.",
+            "rollback": "Retain previous committed owner; revert only authorized slice and revalidate affected SHA.",
+            "paths": [
+              "src/cora/process_suite.py",
+              "src/cora/method_synthesis.py"
+            ]
+          },
+          {
+            "id": "S_RETICULUM",
+            "depends_on": [],
+            "scope": "SOURCE",
+            "outcome": "Derive a single reachable AND cut from root to operational and local obligations.",
+            "oracle": "All necessary leaves reachable, typed, with distinct positive and negative oracle and rollback.",
+            "falsifier": "Drop a required leaf, insert a cycle or promote an external leaf.",
+            "rollback": "Retain previous committed owner; revert only authorized slice and revalidate affected SHA.",
+            "paths": [
+              "src/cora/reticulum.py",
+              ".cora/contracts/dod/pr99-portable-universal-dod.json"
+            ]
+          },
+          {
+            "id": "S_CONTINUITY",
+            "depends_on": [],
+            "scope": "SOURCE",
+            "outcome": "Reconcile global, intermediate and local goals after each iteration.",
+            "oracle": "Native continuation governs next action; changed SHA, changed contract and stall suppress stale next.",
+            "falsifier": "Change source or contract and attempt to reuse previous next action.",
+            "rollback": "Retain previous committed owner; revert only authorized slice and revalidate affected SHA.",
+            "paths": [
+              "src/cora/chat_bundle.py"
+            ]
+          },
+          {
+            "id": "S_DEFAULT",
+            "depends_on": [],
+            "scope": "SOURCE",
+            "outcome": "Default CORA host method routes to existing One-Run or honest METHOD_ONLY.",
+            "oracle": "One canonical prompt, one existing acquisition command; no auto-execution, no new public CLI surface. Versioned caller projection only.",
+            "falsifier": "Remove runner or permissions and assert execution or create a new command.",
+            "rollback": "Retain previous committed owner; revert only authorized slice and revalidate affected SHA.",
+            "paths": [
+              "docs/AGENT_ADOPTION.md",
+              "src/cora/cli.py"
+            ]
+          },
+          {
+            "id": "S_PRESENTATION",
+            "depends_on": [],
+            "scope": "SOURCE",
+            "outcome": "OneShell exposes complete plain-language A, visible blocker and next, optional technical details.",
+            "oracle": "Six slots in order; no blocker hidden; same status and evidence refs in compact and expert views.",
+            "falsifier": "Hide external blocker or replace NOT_RUN with PASS.",
+            "rollback": "Retain previous committed owner; revert only authorized slice and revalidate affected SHA.",
+            "paths": [
+              "docs/project/ONESHELL_PRESENTATION.md",
+              "src/cora/chat_bundle.py"
+            ]
+          },
+          {
+            "id": "S_COMPAT",
+            "depends_on": [],
+            "scope": "SOURCE",
+            "outcome": "Preserve historical contracts and replay.",
+            "oracle": "77/77 exact registered observations; historical receipts remain verifiable; no workflow relaxation.",
+            "falsifier": "Alter historical help or a receipt digest.",
+            "rollback": "Retain previous committed owner; revert only authorized slice and revalidate affected SHA.",
+            "paths": [
+              "tests/test_bounded_operational_equivalence.py"
+            ]
+          },
+          {
+            "id": "T_JOURNEY",
+            "depends_on": [],
+            "scope": "TARGET_RUNTIME",
+            "outcome": "Demonstrate the host workflow on two bounded journeys: existing target and create/no runner.",
+            "oracle": "One real authorized run and replay, one honest no-run route; no unintended write; correct next and rollback.",
+            "falsifier": "Wrong focus, stale evidence, or fabricated run in no-run journey.",
+            "rollback": "Retain previous committed owner; revert only authorized slice and revalidate affected SHA.",
+            "paths": [
+              "tests/test_continuous_convergence_contract.py"
+            ]
+          },
+          {
+            "id": "E_USER",
+            "depends_on": [],
+            "scope": "EXTERNAL",
+            "outcome": "Independent users understand outcome, blocker, evidence and next action.",
+            "oracle": "Independent paired pilot using existing OneShell criteria; zero critical false promotion.",
+            "falsifier": "A participant interprets source PASS as release authorization.",
+            "rollback": "Retain previous committed owner; revert only authorized slice and revalidate affected SHA.",
+            "paths": []
+          },
+          {
+            "id": "E_REVIEW",
+            "depends_on": [],
+            "scope": "EXTERNAL",
+            "outcome": "Independent reviewer and applicable host/target acceptance remain separate.",
+            "oracle": "Authenticated non-author review and applicable target-owned evidence.",
+            "falsifier": "Caller claims external approval without trusted witness.",
+            "rollback": "Retain previous committed owner; revert only authorized slice and revalidate affected SHA.",
+            "paths": []
+          },
+          {
+            "id": "DODA_OBSERVE",
+            "depends_on": [
+              "S_INTENT",
+              "S_EVIDENCE"
+            ],
+            "scope": "SOURCE",
+            "outcome": "Understand target and evidence limits",
+            "oracle": "All declared prerequisites satisfy their own independent oracle within scope.",
+            "falsifier": "Any necessary prerequisite absent or refuted prevents closure.",
+            "rollback": "Reopen affected prerequisite; retain original evidence.",
+            "paths": []
+          },
+          {
+            "id": "DODA_PLAN",
+            "depends_on": [
+              "S_RETICULUM",
+              "S_CONTINUITY"
+            ],
+            "scope": "SOURCE",
+            "outcome": "Derive and re-falsify one roadmap",
+            "oracle": "All declared prerequisites satisfy their own independent oracle within scope.",
+            "falsifier": "Any necessary prerequisite absent or refuted prevents closure.",
+            "rollback": "Reopen affected prerequisite; retain original evidence.",
+            "paths": []
+          },
+          {
+            "id": "DODA_ACCESS",
+            "depends_on": [
+              "S_DEFAULT",
+              "S_PRESENTATION",
+              "S_COMPAT"
+            ],
+            "scope": "SOURCE",
+            "outcome": "Accessible default with compatibility",
+            "oracle": "All declared prerequisites satisfy their own independent oracle within scope.",
+            "falsifier": "Any necessary prerequisite absent or refuted prevents closure.",
+            "rollback": "Reopen affected prerequisite; retain original evidence.",
+            "paths": []
+          },
+          {
+            "id": "G_SCOPED_POC",
+            "depends_on": [
+              "DODA_OBSERVE",
+              "DODA_PLAN",
+              "DODA_ACCESS",
+              "T_JOURNEY"
+            ],
+            "scope": "TARGET_RUNTIME",
+            "outcome": "Demonstrate bounded end-to-end journey",
+            "oracle": "All declared prerequisites satisfy their own independent oracle within scope.",
+            "falsifier": "Any necessary prerequisite absent or refuted prevents closure.",
+            "rollback": "Reopen affected prerequisite; retain original evidence.",
+            "paths": []
+          },
+          {
+            "id": "DODA_ROOT",
+            "depends_on": [
+              "G_SCOPED_POC",
+              "E_USER",
+              "E_REVIEW"
+            ],
+            "scope": "EXTERNAL",
+            "outcome": "Accessible evidence-driven engineering convergence without self-approval",
+            "oracle": "All declared prerequisites satisfy their own independent oracle within scope.",
+            "falsifier": "Any necessary prerequisite absent or refuted prevents closure.",
+            "rollback": "Reopen affected prerequisite; retain original evidence.",
+            "paths": []
+          }
+        ]
+      },
+      "runtime_owner": "src/cora/chat_bundle.py",
+      "root_owner": "src/cora/reticulum.py",
+      "presentation_owner": "docs/project/ONESHELL_PRESENTATION.md",
+      "boundary": "DECLARED_COVERAGE_NOT_SEMANTIC_COMPLETENESS_OR_RUNTIME_ATTESTATION",
+      "relay": "EXPLICIT_OPT_IN_ONLY"
+    }
   },
   "main_hardening_extension": {
     "schema": "cora-main-hardened-reticulum/1",

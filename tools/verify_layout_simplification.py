@@ -488,7 +488,9 @@ def _validate_current_documentation_dod(historical: dict, current: dict) -> None
                 "cc7718c9885db772c6de3100a5791b4bb3aaf4e035ae9854451bce1a38745f98",
                 # Exact successor: mandatory R0 route, source pins and Host witness;
                 # no change to historical data, rights or acceptance authority.
-                "4bfdd763261af9692da63149c55900547e14e41b6171ef6fc14cc58684ae645a"):
+                "4bfdd763261af9692da63149c55900547e14e41b6171ef6fc14cc58684ae645a",
+                # Engineering Tomography: exact method source rebind; R0 unchanged.
+                "3b8cab92ab4b3fded91d9452c9cf1e3fb893afad95d436b021245b50ab35782d"):
 
             raise ValueError("unauthorized postmigration OneShell experience DoD evolution")
 
