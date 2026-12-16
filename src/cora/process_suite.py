@@ -135,9 +135,13 @@ def run_suite(repo:Path,revision:str='HEAD',*,process:str='full',
               max_commits:int=64,focus:str|None=None,measure:bool=False,
               change_base:str|None=None,source_mode:str='strict',
               role_manifest:str='cora.artifact-roles.json',
-              ontology_manifest:str='cora.ontology.json')->dict:
+              ontology_manifest:str='cora.ontology.json',graph_version:int=1)->dict:
     if process not in PROCESSES or type(max_commits) is not int or not 1<=max_commits<=1000:
         raise ValueError('unknown CORA process or invalid history limit')
+    if type(graph_version) is not int or graph_version not in (1,2):
+        raise ValueError('invalid process graph version')
+    if graph_version == 2 and (process not in ('forensics','full') or focus is None or source_mode != 'strict'):
+        raise ValueError('process graph v2 requires strict focused forensics or full')
     if source_mode not in ('strict', 'target_neutral') or not valid_path(role_manifest) or not valid_path(ontology_manifest):
         raise ValueError('unknown source manifest policy or unsafe manifest path')
     if focus is not None and not valid_path(focus):
@@ -168,6 +172,8 @@ def run_suite(repo:Path,revision:str='HEAD',*,process:str='full',
         try:
             v=fn()
             digest=next((v[k] for k in ('report_digest','ledger_digest','graph_digest','digest','selection_digest') if k in v),None)
+            if graph_version == 2 and name == 'file_selection_if_focus':
+                digest=v['selection_digest']  # Bind the actual selection, not just its graph.
             item={'method':name,'status':'EXECUTED_SCOPED','source_digest':digest}
         except (ValueError, KeyError, TypeError) as exc:
             item={'method':name,'status':'DEBT_BLOCKED','reason':type(exc).__name__}
@@ -186,7 +192,8 @@ def run_suite(repo:Path,revision:str='HEAD',*,process:str='full',
         try:
             holistic = holistic_audit(repo,commit,max_commits=max_commits,focus=focus,
                                        manifest_mode=source_mode,role_manifest=role_manifest,
-                                       ontology_manifest=ontology_manifest)
+                                       ontology_manifest=ontology_manifest,graph_version=graph_version,
+                                       focus_graph_version=graph_version)
         except (ValueError,KeyError,TypeError):
             pass  # Explicit fallback below still records failed methods.
         if measure:
@@ -204,12 +211,14 @@ def run_suite(repo:Path,revision:str='HEAD',*,process:str='full',
         'artifact_roles': lambda:artifact_audit(repo,commit,manifest=role_manifest),
         'manifest_adapters': lambda:adapter_audit(repo,commit),
         'git_archaeology': lambda:mine_history(repo,commit,max_commits=max_commits),
-        'python_candidate_graph': lambda:graph_from_commit(repo,commit,ontology_path=ontology_manifest),
+        'python_candidate_graph': lambda:graph_from_commit(repo,commit,ontology_path=ontology_manifest,version=graph_version),
         'holistic_archaeology': lambda:holistic_audit(repo,commit,max_commits=max_commits,
                                                         focus=focus,manifest_mode=source_mode,
-                                                        role_manifest=role_manifest,ontology_manifest=ontology_manifest),
-        'debt_signals': lambda:debt_scan(repo,commit,max_commits=max_commits,_holistic_report=holistic),
-        'file_selection_if_focus': lambda:select_file(repo,focus,revision=commit),
+                                                        role_manifest=role_manifest,ontology_manifest=ontology_manifest,graph_version=graph_version,
+                                                        focus_graph_version=graph_version),
+        'debt_signals': lambda:debt_scan(repo,commit,max_commits=max_commits,_holistic_report=holistic if graph_version == 1 else None),
+        'file_selection_if_focus': lambda:select_file(repo,focus,revision=commit,
+                graph_version=graph_version,ontology_path=ontology_manifest if graph_version == 2 else 'cora.ontology.json'),
     }
     for name in IMPLEMENTED[process]:
         if name == 'file_selection_if_focus' and focus is None:
@@ -272,7 +281,11 @@ def run_suite(repo:Path,revision:str='HEAD',*,process:str='full',
                           'basis':'MONOTONIC_LOCAL_OBSERVATION_NOT_REPLAYABLE'}
     if (role_manifest,ontology_manifest)!=('cora.artifact-roles.json','cora.ontology.json'):
         result['manifest_paths']={'artifact_roles':role_manifest,'ontology':ontology_manifest}
-    result['run_digest']=domain_hash('CORA:process-run:1',result)
+    if graph_version == 2:
+        result['schema']='cora-process-run/2'
+        result['graph_version']=2
+        result['graph_version_scope']='HOLISTIC_AND_FOCUSED_SELECTION; DEBT_USES_LEGACY_DEFAULT'
+    result['run_digest']=domain_hash(f'CORA:process-run:{graph_version}',result)
     return result
 
 
@@ -282,9 +295,12 @@ PRE_PR58_MAIN = '0ddb9024d0d6b31dd7734793173906c9c4d38a48'
 
 
 def verify_suite(repo:Path,report:dict)->bool:
-    if not isinstance(report,dict) or report.get('schema')!='cora-process-run/1':
+    if not isinstance(report,dict) or report.get('schema') not in ('cora-process-run/1','cora-process-run/2'):
         raise ValueError('invalid process report')
     repo=Path(repo).resolve(strict=True)
+    version=int(report['schema'][-1])
+    if version == 2 and (type(report.get('graph_version')) is not int or report['graph_version'] != 2 or 'practice_obligations' not in report):
+        raise ValueError('invalid versioned process report')
     has_practices='practice_obligations' in report
     if not has_practices and 'change_base' in report:
         raise ValueError('legacy receipt cannot declare new range')
@@ -293,7 +309,8 @@ def verify_suite(repo:Path,report:dict)->bool:
                        change_base=report.get('change_base'),
                        source_mode=report.get('source_mode','strict'),
                        role_manifest=report.get('manifest_paths',{}).get('artifact_roles','cora.artifact-roles.json'),
-                       ontology_manifest=report.get('manifest_paths',{}).get('ontology','cora.ontology.json'))
+                       ontology_manifest=report.get('manifest_paths',{}).get('ontology','cora.ontology.json'),
+                       graph_version=version)
     if not has_practices:
         # An old, source-replayed receipt does not magically acquire the
         # implementation added after its commit; historical bytes stay intact.

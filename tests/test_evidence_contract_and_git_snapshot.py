@@ -56,6 +56,25 @@ class GitSnapshotTests(unittest.TestCase):
         g(self.repo,'add','live.py');g(self.repo,'commit','-qm','baseline')
         self.commit=g(self.repo,'rev-parse','HEAD')
     def tearDown(self):self.t.cleanup()
+    def test_purpose_snapshot_inventory_matches_native_git(self):
+        # Same bytes at distinct paths must not be collapsed; schema and digest
+        # validity alone cannot establish completeness of the inventory.
+        (self.repo/'copy.py').write_bytes((self.repo/'live.py').read_bytes())
+        g(self.repo,'add','copy.py');g(self.repo,'commit','-qm','duplicate blob distinct path')
+        sha=g(self.repo,'rev-parse','HEAD')
+        ledger=snapshot(self.repo,sha)
+        self.assertTrue(validate_ledger(ledger))
+        raw=subprocess.check_output(['git','-C',str(self.repo),'ls-tree','-rz','--full-tree',sha])
+        native={}
+        for row in raw.split(b'\0'):
+            if row:
+                header,path=row.split(b'\t',1)
+                mode,kind,oid=header.decode().split()
+                native[path.decode()]=(mode,oid)
+        self.assertEqual(ledger['schema'],'cora-ledger/1')
+        self.assertEqual(ledger['commit'],sha)
+        self.assertEqual({r['path']:(r['mode'],r['git_oid']) for r in ledger['records']},native)
+
     def test_stable_against_uncommitted_changes(self):
         a=snapshot(self.repo,self.commit)
         (self.repo/'live.py').write_text('print("tampered")\n')

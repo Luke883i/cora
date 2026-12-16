@@ -730,7 +730,7 @@ def render_one_html(receipt: dict) -> str:
         obligations = "".join(
             '<li><strong>' + safe(x["id"]) + '</strong> · ' + safe(x["state"]) +
             ' · ' + safe(x["requirement"]) + '</li>'
-            for x in practice["obligations"] if x["applicable"])
+            for x in practice["obligations"] if x["applicable"] is not False)
         docs = "".join('<li><code>' + safe(p) + '</code></li>'
                        for p in practice["editorial_refactor"]["surfaces"])
         practice_html = ('<section id="practices"><h3>Change obligations, not a PASS</h3>'

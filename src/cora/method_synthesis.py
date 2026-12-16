@@ -77,6 +77,94 @@ def _validate_atlas(repo, sha, paths):
     return atlas, dod, ontology
 
 
+def _dispatch_bindings(repo, sha, atlas, paths):
+    """Bounded syntactic call witnesses, not proof of execution or oracle adequacy.
+
+    Inspect literal args.cmd branches of the committed main, not all imports.
+    Ambiguous or locally rebound names are not attributed to an owner.
+    """
+    cli_path = 'src/cora/cli.py'
+    tree = ast.parse(git(repo, 'show', sha + ':' + cli_path,
+                         max_output=512 * 1024).decode('utf-8'))
+    mains = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'main']
+    if len(mains) != 1:
+        raise ValueError('ambiguous CLI main')
+    main = mains[0]
+    imports = {}
+    for n in tree.body:
+        if isinstance(n, ast.ImportFrom) and n.level == 1 and n.module:
+            path = 'src/cora/' + n.module.replace('.', '/') + '.py'
+            if path in paths:
+                for a in n.names:
+                    imports.setdefault(a.asname or a.name, []).append((path, a.name))
+    rebound = {n.id for n in ast.walk(main) if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del))}
+    rebound.update(n.arg for n in ast.walk(main) if isinstance(n, ast.arg))
+    for n in ast.walk(main):
+        if isinstance(n, (ast.Import, ast.ImportFrom)):
+            rebound.update(a.asname or a.name.split('.')[0] for a in n.names)
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            rebound.add(n.name)
+        elif isinstance(n, ast.ExceptHandler) and n.name:
+            rebound.add(n.name)
+    # Module-level rebinding is also not a reliable witness.
+    for n in tree.body:
+        if isinstance(n, (ast.Import, ast.ImportFrom)) and not (isinstance(n, ast.ImportFrom) and n.level == 1 and n.module and 'src/cora/' + n.module.replace('.', '/') + '.py' in paths):
+            rebound.update(a.asname or a.name.split('.')[0] for a in n.names)
+            if any(a.name == '*' for a in n.names):
+                rebound.update(imports)
+        if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            rebound.update(x.id for x in ast.walk(n) if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store))
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            rebound.add(n.name)
+    defs = {}
+    branches = {}
+    for n in ast.walk(main):
+        if not isinstance(n, ast.If) or not isinstance(n.test, ast.Compare):
+            continue
+        t = n.test
+        if (not isinstance(t.left, ast.Attribute) or t.left.attr != 'cmd' or
+                not isinstance(t.left.value, ast.Name) or t.left.value.id != 'args' or
+                len(t.ops) != 1 or not isinstance(t.ops[0], ast.Eq) or
+                not isinstance(t.comparators[0], ast.Constant) or
+                not isinstance(t.comparators[0].value, str)):
+            continue
+        command = t.comparators[0].value
+        calls = []
+        for statement in n.body:
+            for call in ast.walk(statement):
+                if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Name):
+                    continue
+                name = call.func.id
+                choices = imports.get(name, [])
+                if name in rebound or len(choices) != 1:
+                    continue
+                path, symbol = choices[0]
+                if path not in defs:
+                    source = ast.parse(git(repo, 'show', sha + ':' + path,
+                                           max_output=1024 * 1024).decode('utf-8'))
+                    defs[path] = {x.name for x in source.body if isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef))}
+                if symbol in defs[path]:
+                    calls.append({'owner':path,'symbol':symbol,'line':call.lineno})
+        branches.setdefault(command, []).append({'branch_line':n.lineno,
+            'calls':sorted(calls,key=lambda x:(x['line'],x['owner'],x['symbol']))})
+    result = []
+    for p in atlas['procedures']:
+        branch = branches.get(p['cli'], [])
+        calls = branch[0]['calls'] if len(branch) == 1 else []
+        matching = [x for x in calls if x['owner'] == p['source']]
+        verifiers = [{'command':cmd, **x} for cmd, blocks in sorted(branches.items())
+                     if cmd.startswith('verify-') and len(blocks) == 1
+                     for x in blocks[0]['calls'] if x['owner'] == p['source']]
+        state = ('NO_CLI_DECLARED' if p['cli'] is None else
+                 'DIRECT_CALL_CANDIDATE' if matching else 'UNRESOLVED_DISPATCH_OWNER')
+        result.append({'procedure':p['id'],'command':p['cli'],'declared_owner':p['source'],
+                       'dispatch':branch,'matching_calls':matching,'state':state,
+                       'same_owner_verifier_candidates':verifiers,
+                       'oracle_status':'NOT_RUN','authority':'NONE'})
+    return {'scope':'LITERAL_BRANCH_SYNTACTIC_CALL_CANDIDATES_NOT_CAUSALITY',
+            'cli_path':cli_path,'rows':result,'runtime_status':'NOT_RUN','authority':'NONE'}
+
+
 def _bind(repo, sha, artifacts, workflows, process):
     if artifacts is None:
         artifacts = artifact_audit(repo, sha)
@@ -129,7 +217,9 @@ def _ground_hypotheses(data, sha, valid):
 
 
 def synthesize(repo: Path, revision='HEAD', *, artifacts=None, workflows=None,
-               process=None, hypotheses=None):
+               process=None, hypotheses=None, version=1):
+    if type(version) is not int or version not in (1, 2):
+        raise ValueError("unsupported synthesis version")
     repo = Path(repo).resolve(strict=True)
     if not isinstance(revision, str) or not revision or revision.startswith('-') or '\0' in revision:
         raise ValueError('invalid revision')
@@ -207,23 +297,28 @@ def synthesize(repo: Path, revision='HEAD', *, artifacts=None, workflows=None,
               'governed_model':assessment['status'],
               'interpretation':'CORRELATION_NOT_CAUSALITY_OR_CORRECTNESS',
               'authorization':'NONE'}
-    report['receipt_digest'] = domain_hash('CORA:method-synthesis:1',report)
+    if version == 2:
+        report['schema'] = 'cora-method-synthesis/2'
+        report['dispatch_bindings'] = _dispatch_bindings(repo, sha, atlas, set(rows))
+        report['binding_status'] = 'STATIC_CANDIDATES_ORACLE_UNQUALIFIED'
+    report['receipt_digest'] = domain_hash(f'CORA:method-synthesis:{version}',report)
     return report
 
 
 def verify_synthesis(repo, report, *, artifacts=None, workflows=None,
                      process=None, hypotheses=None):
-    if not isinstance(report,dict) or report.get('schema') != SCHEMA:
+    if not isinstance(report,dict) or report.get('schema') not in (SCHEMA, 'cora-method-synthesis/2'):
         raise ValueError('invalid synthesis report')
     rebuilt = synthesize(repo,report['commit'],artifacts=artifacts,
-                         workflows=workflows,process=process,hypotheses=hypotheses)
+                         workflows=workflows,process=process,hypotheses=hypotheses,
+                         version=int(report['schema'][-1]))
     if rebuilt != report:
         raise ValueError('synthesis proof replay mismatch')
     return True
 
 
 def analyst_request(report):
-    if not isinstance(report,dict) or report.get('schema') != SCHEMA:
+    if not isinstance(report,dict) or report.get('schema') not in (SCHEMA, 'cora-method-synthesis/2'):
         raise ValueError('invalid case')
     return {'schema':'cora-method-analyst-request/1',
             'source_commit':report['commit'],'receipt_digest':report['receipt_digest'],

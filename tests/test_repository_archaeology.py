@@ -71,6 +71,88 @@ class HistoryFixture(unittest.TestCase):
         self.assertIn('POSSIBLE_SCAFFOLD_WASTE_REVIEW',files['src/p/scaffold_v2.py']['review_flags'])
         self.assertTrue(all(not x['safe_to_delete'] for x in r['files']))
         self.assertTrue(verify_holistic(self.repo,r))
+    def test_versioned_holistic_graph_replay(self):
+        from cora.graph import graph_from_commit
+        old=holistic_audit(self.repo)
+        new=holistic_audit(self.repo,graph_version=2)
+        self.assertEqual(old,holistic_audit(self.repo))
+        self.assertTrue(verify_holistic(self.repo,old))
+        self.assertTrue(verify_holistic(self.repo,new))
+        self.assertEqual(new['graph_digest'],graph_from_commit(self.repo,version=2)['graph_digest'])
+        self.assertTrue(all(not x['safe_to_delete'] for x in new['files']))
+        new['graph_version']=1
+        with self.assertRaises(ValueError):verify_holistic(self.repo,new)
+
+    def test_versioned_suite_binds_focus_and_preserves_debt_boundary(self):
+        from cora.process_suite import run_suite,verify_suite
+        from cora.graph import graph_from_commit
+        from cora.selection import select_file
+        from cora.debt import debt_scan,verify_debt
+        (self.repo/'src/p/__init__.py').write_text('')
+        (self.repo/'src/p/main.py').write_text('from .util import VALUE\n')
+        git(self.repo,'add','.');git(self.repo,'commit','-qm','relative import fixture')
+        focus='src/p/util.py'; before=git(self.repo,'rev-parse','HEAD')
+        legacy=select_file(self.repo,focus)
+        selection=select_file(self.repo,focus,graph_version=2)
+        self.assertNotEqual(legacy['selection_digest'],selection['selection_digest'])
+        self.assertEqual(selection['selection']['state'],'RETAIN_EVIDENCED')
+        graph=graph_from_commit(self.repo,version=2)
+        holistic=holistic_audit(self.repo,max_commits=2,focus=focus,graph_version=2,focus_graph_version=2)
+        self.assertEqual(holistic['focused_file']['selection_digest'],selection['selection_digest'])
+        self.assertEqual(graph['graph_digest'],selection['graph_digest'])
+        debt=debt_scan(self.repo,max_commits=2)
+        self.assertTrue(verify_debt(self.repo,debt))
+        for process in ('forensics','full'):
+            report=run_suite(self.repo,process=process,max_commits=2,focus=focus,graph_version=2)
+            self.assertEqual(report['schema'],'cora-process-run/2')
+            self.assertEqual(report['graph_version'],2)
+            self.assertEqual(report['authorized_action'],'NONE')
+            rows={x['method']:x for x in report['results']}
+            self.assertEqual(rows['file_selection_if_focus']['source_digest'],selection['selection_digest'])
+            self.assertEqual(rows['holistic_archaeology']['source_digest'],holistic['report_digest'])
+            if process=='full':
+                self.assertEqual(rows['python_candidate_graph']['source_digest'],graph['graph_digest'])
+                self.assertEqual(rows['debt_signals']['source_digest'],debt['report_digest'])
+            self.assertTrue(verify_suite(self.repo,report))
+            rows['file_selection_if_focus']['source_digest']=legacy['selection_digest']
+            report['run_digest']=domain_hash('CORA:process-run:2',{k:v for k,v in report.items() if k!='run_digest'})
+            with self.assertRaises(ValueError):verify_suite(self.repo,report)
+        with self.assertRaises(ValueError):run_suite(self.repo,graph_version=2)
+        with self.assertRaises(ValueError):run_suite(self.repo,focus=focus,graph_version=True)
+        self.assertEqual(git(self.repo,'rev-parse','HEAD'),before)
+        self.assertEqual(git(self.repo,'status','--porcelain'),'')
+
+    def test_aligned_focus_preserves_legacy_and_relative_candidate(self):
+        from cora.file_lab import examine_file,verify_lab
+        from cora.selection import select_file,verify_selection
+        (self.repo/'src/p/__init__.py').write_text('')
+        (self.repo/'src/p/main.py').write_text('from .util import VALUE\n')
+        git(self.repo,'add','.');git(self.repo,'commit','-qm','relative import fixture')
+        focus='src/p/util.py'
+        old=examine_file(self.repo,focus)
+        legacy=select_file(self.repo,focus)
+        mixed=holistic_audit(self.repo,focus=focus,graph_version=2)
+        lab=examine_file(self.repo,focus,graph_version=2)
+        selection=select_file(self.repo,focus,graph_version=2)
+        aligned=holistic_audit(self.repo,focus=focus,graph_version=2,focus_graph_version=2)
+        self.assertEqual(legacy['selection']['state'],'INVESTIGATE')
+        self.assertEqual(selection['selection']['state'],'RETAIN_EVIDENCED')
+        self.assertEqual(selection['graph_digest'],lab['graph_digest'])
+        self.assertEqual(aligned['graph_digest'],selection['graph_digest'])
+        self.assertIn('graph_digest',aligned['focused_file'],aligned['focused_file'])
+        self.assertEqual(aligned['focused_file']['graph_digest'],selection['graph_digest'])
+        self.assertEqual(aligned['focused_file']['selection_digest'],selection['selection_digest'])
+        self.assertEqual(mixed['focused_file']['selection_digest'],legacy['selection_digest'])
+        self.assertEqual(selection['selection']['authorized_action'],'NONE')
+        self.assertFalse(selection['selection']['safe_deletion_proven'])
+        for item in (old,lab): self.assertTrue(verify_lab(self.repo,item))
+        for item in (legacy,selection): self.assertTrue(verify_selection(self.repo,item))
+        for item in (mixed,aligned): self.assertTrue(verify_holistic(self.repo,item))
+        selection['graph_digest']=legacy['graph_digest']
+        selection['selection_digest']=domain_hash('CORA:selection:2',{k:v for k,v in selection.items() if k!='selection_digest'})
+        with self.assertRaises(ValueError): verify_selection(self.repo,selection)
+        with self.assertRaises(ValueError): holistic_audit(self.repo,focus=focus,focus_graph_version=2)
+
     def test_dirty_tree_does_not_change_committed_result(self):
         r=holistic_audit(self.repo)
         (self.repo/'src/p/main.py').write_text('UNCOMMITTED=True\n')
