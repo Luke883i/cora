@@ -742,7 +742,8 @@ def verify_project_activation(guide: str, storyboard: str, contract: dict) -> li
                                        ("METHOD_AND_ROUTING", "PRESENTATION_ONLY"))]
     if (a.get("schema") != "cora-project-activation/1" or a.get("authority") != "NONE"
             or a.get("prompt_owner") != paths[0] or a.get("project_sources") != expected
-            or a.get("optional_image") != "assets/branding/cora-oneshell.png"
+            or a.get("canonical_image") != "assets/branding/cora-oneshell.png"
+            or "optional_image" in a
             or a.get("fallback") != "METHOD_ONLY_TEXT_EDGE"
             or a.get("installation") != "NOT_ATTESTED"
             or a.get("runtime_execution") != "NOT_ATTESTED"
@@ -750,6 +751,35 @@ def verify_project_activation(guide: str, storyboard: str, contract: dict) -> li
             or a.get("feature_change_policy") !=
                 "RECONCILE_RUNTIME_METHOD_PROMPT_SOURCES_ORACLE_ROLLBACK"):
         errors.append("project-activation-source-or-authority")
+    # Source policy only. The Host must separately observe actual rendering.
+    if a.get("r0_policy") != {
+            "attempt": "EVERY_REPLY",
+            "source_order": ["PROJECT_IMAGE", "VERIFIED_ZIP", "PINNED_GIT"],
+            "eligibility": ["EXACT_BYTES", "LOCAL_USE_RIGHTS", "COMPACT_IMAGE_CAPABILITY"],
+            "retry": "MATERIAL_CHANGE_ONLY",
+            "display": "ORIGINAL_PNG_28PX_CONTAIN_ALPHA_LIGHT_PATCH",
+            "frame": "R0_AND_SIX_REGIONS",
+            "witness": "CURRENT_FRAME_BOUND_HOST_OBSERVATION",
+            "fallback": "R0_RENDER_BLOCKED_EXTERNAL",
+            "authority": "NONE"}:
+        errors.append("project-r0-policy")
+    if ("for layout and mandatory R0 route;" not in guide
+            or "optional visual header" in guide or "optional PNG" in guide
+            or "**Graphical OneShell** is optional" in guide
+            or any(token not in storyboard for token in (
+                "R0 is mandatory on every reply, including AOSP Relay and METHOD_ONLY",
+                "one enclosing visible frame containing R0 and all six regions",
+                "28 px, contain, antialias, original alpha, on a light contrast patch",
+                "first eligible source in this exact order: Project image, verified ZIP, authorized pinned Git",
+                "the pinned SHA-256, local-use rights and actual compact image capability",
+                "until a material change is observed",
+                "No remote image URL, substitute artwork, new redistribution or product-turn redispatch",
+                "Record byte verification, installed-source readback, image request and actual display separately",
+                "Only a current frame-bound Host observation",
+                "logo and border visibility and fidelity",
+                "R0_RENDER_BLOCKED_EXTERNAL in EDGE",
+                "R0 is a mandatory presentation attempt, not a prerequisite for method operation"))):
+        errors.append("project-r0-source")
     routes = a.get("routes", [])
     expected_value_route = {"id": "VALUE_ROUTE", "trigger": "P08",
                             "owner": "src/cora/integrated_run.py",

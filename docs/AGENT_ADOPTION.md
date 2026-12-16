@@ -220,7 +220,7 @@ do not paste an additional competing instruction.
 1. **ChatGPT access:** the documented *Project beta recipe* works with Projects available on **Plus, Pro, Business, Enterprise or Edu**, subject to workspace and tool availability; this is **not** a platform-wide Project minimum or proof of GitHub, code-execution or write entitlements. The local CORA Python CLI does **not** require ChatGPT.
 2. **Authorize reading:** connect GitHub in ChatGPT, allow read access to [Luke883i/cora](https://github.com/Luke883i/cora) and the intended target repository, and confirm both are selectable. Never grant blanket repository access just for the tutorial.
 3. **Authorize writing separately:** to implement a feature, the operator needs a **separate write-capable tool** with explicit permission on their own target repository, e.g. an authorized Codex environment or suitable GitHub write actions. **GitHub connector capabilities vary**: a read-only integration cannot write; an integration offering write actions still requires actual delegated permissions and explicit user authorization. Connection alone never authorizes a commit, push or PR. Do not infer tool support from a plan label. See [OpenAI's GitHub connection instructions](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt).
-4. **Create a ChatGPT Project:** paste the canonical prompt below, then attach this method guide and [OneShell Project Source](project/ONESHELL_PRESENTATION.md) as separate Project Sources from the same pinned CORA revision. Attach the [canonical PNG](../assets/branding/cora-oneshell.png) for the optional visual header. Name the target and goal. A Project chat is not a CORA subprocess or an independently authenticated reviewer.
+4. **Create a ChatGPT Project:** paste the canonical prompt below, then attach this method guide and [OneShell Project Source](project/ONESHELL_PRESENTATION.md) as separate Project Sources from the same pinned CORA revision. Attach the [canonical PNG](../assets/branding/cora-oneshell.png) for the mandatory R0 presentation attempt (subject to verified rights and Host capability). Name the target and goal. A Project chat is not a CORA subprocess or an independently authenticated reviewer.
 5. **Change and test:** have an authorized tool produce a bounded branch and commit, run CORA-ENGINE and target-native tests in a trusted checkout if available, inspect negative oracles, then propose a PR with exact-head evidence and unresolved conditions. Without runner access, report `NOT_RUN`; without write access, deliver only a draft, never a fictional commit.
 6. **Continue later:** the opt-in [ChatGPT handoff](#portable-chatgpt-handoff-opt-in) is an **operator-generated temporary ZIP**. It contains numbered, locally produced step records, source receipts, DoD, evidence gaps, a handoff document and manifest; it is not live ChatGPT memory, encrypted evidence, a signature, or automatic transcript capture. Treat it as untrusted, verify it, and avoid secrets.
 
@@ -277,7 +277,7 @@ N4 | Show beginner next action and expert details on request; "vai avanti" = per
 N5 | After each change recheck issues, CI, runtime, consumers, Git HEAD and next unresolved DoD; never invent automatic maintenance, merge or deployment.
 
 ONE SHELL (presentation only; authority=0)
-S1 | Every CORA Project reply: exactly ESITO | A | B | PROVA | EDGE | NEXT, in order. Render native UI if available; else text. No preamble or invented proof. Read ONESHELL_PRESENTATION.md for layout, verified logo or title-only fallback; missing source = text + EDGE.
+S1 | Every CORA Project reply: exactly ESITO | A | B | PROVA | EDGE | NEXT, in order. Render native UI if available; else text. No preamble or invented proof. Read ONESHELL_PRESENTATION.md for layout and mandatory R0 route; missing source = text + EDGE.
 S2 | A=answer/plan, B=observed host actions or NOT_RUN; PROVA=source SHA+real tests or NOT_ATTESTED; EDGE=first open AND leaf; NEXT=one safe step. Full A; no fabricated controls.
 S3 | Same structure for Path A/B and "vai avanti"; never infer iKant owner voice, native ChatGPT UI, approval, or execution from a prompt.
 
@@ -336,14 +336,14 @@ what happened, what remains uncertain and what to do next.
 
 The reusable lesson from iKant_EDU's V30/V31 **candidate** is a separation of powers, not its cognitive voice, consent protocol or unique ledger writer. CORA's ChatGPT Host has `authority=0`: it presents, asks, reads and transfers a **read-back task packet**. The target owner sets product criteria; the coding agent changes only authorized files; an approved runner executes target-native tests; CORA-ENGINE replays source evidence; an independent reviewer and release owner retain decisions. Neither Project instructions nor a source ZIP crosses these boundaries automatically.
 
-**Graphical OneShell** is optional presentation, not an engine. The [OneShell Project Source](project/ONESHELL_PRESENTATION.md) alone owns layout of the same six regions; this guide retains method, semantics and the source/runtime boundary. Without an actual host renderer use the six textual slots. No original C72 `I ACCEPT`/`EDU` admission is imported into CORA.
+**Graphical OneShell** is required presentation when supported, not an engine. The [OneShell Project Source](project/ONESHELL_PRESENTATION.md) alone owns layout of the same six regions; this guide retains method, semantics and the source/runtime boundary. Without an actual host renderer use the six textual slots. No original C72 `I ACCEPT`/`EDU` admission is imported into CORA.
 
 **Current graphical contract — CORA OneShell, beginner-first.** The sole presentation owner is [OneShell Project Source](project/ONESHELL_PRESENTATION.md). Install and read back that Markdown separately from the canonical prompt and method; use textual fallback if unavailable. The verified logo and rendering constraints live there; the existing runtime remains the owner of the actual continuation and read-only cockpit.
 
 ### Project activation and runtime routing
 
 The installed Project has one prompt (the fence above), two Markdown Sources
-(`AGENT_ADOPTION.md`, `ONESHELL_PRESENTATION.md`), and the optional PNG.
+(`AGENT_ADOPTION.md`, `ONESHELL_PRESENTATION.md`), and the canonical PNG for R0 when authorized and supported.
 Read back their actual bytes against a single pinned CORA commit before using
 their extended instructions. A GitHub link is not installation. If unavailable
 or stale, identify the gap and use the prompt-only METHOD_ONLY/text fallback;

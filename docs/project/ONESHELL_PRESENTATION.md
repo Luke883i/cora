@@ -24,14 +24,13 @@ before accepting public redistribution/package use; placement in CORA does not
 extend its software MIT grant to this asset. The PNG is a repository asset,
 not installed package data, nor a newly designed or recolored logo.
 
-Use R0 as a header, never a seventh slot: verified original emblem at 24–30 px
-on a light contrast patch, beside **CORA OneShell**. A human may install the
-actual PNG and this storyboard as separate Project Sources; read back the bytes and
-verify the digest before display, even in METHOD_ONLY. A URL, ZIP filename,
-base64 text or prompt cannot establish installation or display. If source,
-permission, digest or renderer is missing, use title-only fallback and state
-the limitation in EDGE; no fabricated controls, substitute artwork or native
-UI claim. The emblem carries zero execution or review authority.
+R0 is mandatory on every reply, including AOSP Relay and METHOD_ONLY, never a seventh slot. Request one enclosing visible frame containing R0 and all six regions. Use the verified original PNG at 28 px, contain, antialias, original alpha, on a light contrast patch beside **CORA OneShell**.
+
+Select the first eligible source in this exact order: Project image, verified ZIP, authorized pinned Git. Eligibility requires readable original bytes, the pinned SHA-256, local-use rights and actual compact image capability. Read back installed Project Sources separately. Skip a refuted route for the same Host, surface, asset and configuration until a material change is observed. No remote image URL, substitute artwork, new redistribution or product-turn redispatch to repair graphics.
+
+Record byte verification, installed-source readback, image request and actual display separately. Only a current frame-bound Host observation (turn/frame ID, owner and asset digest, surface/configuration, logo and border visibility and fidelity) can support display PASS. A URL, ZIP filename, base64 text, earlier screenshot, local reader or model claim cannot establish actual ChatGPT display.
+
+If no eligible route or actual display witness exists, retain the frame where supported, title-only fallback when the image cannot be rendered, and R0_RENDER_BLOCKED_EXTERNAL in EDGE; no fabricated controls or native UI claim. Never hide a blocker or alter continuation. The emblem carries zero execution or review authority.
 
 Use one vertical frame on desktop and mobile, neutral typography and thin
 dividers. A remains complete and visually dominant (18/17 px requested);
@@ -77,4 +76,4 @@ Project readback, asset rights and independent review remain BLOCKED_EXTERNAL.
 
 ## Rendering algorithm (Host, not a software hook)
 
-On every substantive turn, use the actual observed capability mode and current result. The header R0 is not a slot. Render one continuous full-width vertical stack: ESITO, A, B, PROVA, EDGE, NEXT. Follow the table above in order. When a replayed continuation exists, use its decision and current/historical review; never offer a withheld next-check action. Never turn a display summary into a runtime receipt. If the storyboard cannot be read back, use the prompt's six textual regions and report the missing source in EDGE. The logo is optional for method operation, never optional as a provenance check when displayed. No external image URL is a substitute for verified bytes.
+On every substantive turn, use the actual observed capability mode and current result. The header R0 is not a slot. Render one continuous full-width vertical stack: ESITO, A, B, PROVA, EDGE, NEXT. Follow the table above in order. When a replayed continuation exists, use its decision and current/historical review; never offer a withheld next-check action. Never turn a display summary into a runtime receipt. If the storyboard cannot be read back, use the prompt's six textual regions and report the missing source in EDGE. R0 is a mandatory presentation attempt, not a prerequisite for method operation. No external image URL is a substitute for verified bytes.

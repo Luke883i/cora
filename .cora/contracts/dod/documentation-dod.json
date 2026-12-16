@@ -807,16 +807,27 @@
       "project_sources": [
         {
           "path": "docs/AGENT_ADOPTION.md",
-          "git_blob": "ec2660d2ba0da37493253ed8aed10daf8398fdec",
+          "git_blob": "54596034445e02775e7ee314e3644e50d2916cde",
           "role": "METHOD_AND_ROUTING"
         },
         {
           "path": "docs/project/ONESHELL_PRESENTATION.md",
-          "git_blob": "2ae8afe8450b64b2b94ec9ddb3c57ac87c129d89",
+          "git_blob": "0face1b600413c1179e5874caeaaa49d362a9d0c",
           "role": "PRESENTATION_ONLY"
         }
       ],
-      "optional_image": "assets/branding/cora-oneshell.png",
+      "canonical_image": "assets/branding/cora-oneshell.png",
+      "r0_policy": {
+        "attempt": "EVERY_REPLY",
+        "source_order": ["PROJECT_IMAGE", "VERIFIED_ZIP", "PINNED_GIT"],
+        "eligibility": ["EXACT_BYTES", "LOCAL_USE_RIGHTS", "COMPACT_IMAGE_CAPABILITY"],
+        "retry": "MATERIAL_CHANGE_ONLY",
+        "display": "ORIGINAL_PNG_28PX_CONTAIN_ALPHA_LIGHT_PATCH",
+        "frame": "R0_AND_SIX_REGIONS",
+        "witness": "CURRENT_FRAME_BOUND_HOST_OBSERVATION",
+        "fallback": "R0_RENDER_BLOCKED_EXTERNAL",
+        "authority": "NONE"
+      },
       "fallback": "METHOD_ONLY_TEXT_EDGE",
       "installation": "NOT_ATTESTED",
       "routes": [
