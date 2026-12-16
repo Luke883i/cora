@@ -299,6 +299,24 @@ class LayoutSimplificationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "unauthorized postmigration OneShell experience DoD evolution"):
                     verify(historical, mutant)
 
+        # Current R0 successor: the exact digest is admitted, not arbitrary
+        # future changes to its route, permissions or rendering witness.
+        if "r0_policy" in current.get("oneshell_experience", {}).get("activation", {}):
+            for field, value in (("attempt", "OPTIONAL"),
+                                 ("source_order", ["PINNED_GIT"]),
+                                 ("eligibility", ["EXACT_BYTES"]),
+                                 ("retry", "ALWAYS"),
+                                 ("display", "SUBSTITUTE_SVG"),
+                                 ("frame", "SEPARATE_CARDS"),
+                                 ("witness", "SOURCE_HASH"),
+                                 ("fallback", "PASS_SCOPED"),
+                                 ("authority", "MERGE")):
+                with self.subTest(r0_field=field):
+                    mutant = copy.deepcopy(current)
+                    mutant["oneshell_experience"]["activation"]["r0_policy"][field] = value
+                    with self.assertRaisesRegex(ValueError, "unauthorized postmigration OneShell experience DoD evolution"):
+                        verify(historical, mutant)
+
         def mutate(kind):
             item = copy.deepcopy(current)
             project = item["project_prompt_post106"]

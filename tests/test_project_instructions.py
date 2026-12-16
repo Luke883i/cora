@@ -720,6 +720,39 @@ class OneShellExperienceContractTests(unittest.TestCase):
             self.assertEqual(self.issues(root), [])
             print('ONESHELL_EXPERIENCE_PHYSICAL_CONTRACT: 24/24 rejected, restored positive control; not model or UI behavior')
 
+    def test_r0_mandatory_route_rejects_repinned_source_and_policy_mutations(self):
+        import copy
+        guide = (ROOT / self.guide_path).read_text('utf-8')
+        storyboard = (ROOT / self.storyboard_path).read_text('utf-8')
+        contract = json.loads((ROOT / self.contract_path).read_text('utf-8'))
+        self.assertEqual(DOC.verify_project_activation(guide, storyboard, contract), [])
+        for field, value in (
+                ('attempt', 'OPTIONAL'), ('source_order', ['PINNED_GIT', 'PROJECT_IMAGE']),
+                ('eligibility', ['EXACT_BYTES']), ('retry', 'ALWAYS'),
+                ('display', 'SUBSTITUTE_SVG'), ('frame', 'SEPARATE_CARDS'),
+                ('witness', 'SOURCE_HASH'), ('fallback', 'PASS_SCOPED'), ('authority', 'MERGE')):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(contract)
+                changed['oneshell_experience']['activation']['r0_policy'][field] = value
+                self.assertIn('project-r0-policy', DOC.verify_project_activation(guide, storyboard, changed))
+        for token in (
+                'R0 is mandatory on every reply, including AOSP Relay and METHOD_ONLY',
+                'one enclosing visible frame containing R0 and all six regions',
+                'first eligible source in this exact order: Project image, verified ZIP, authorized pinned Git',
+                'the pinned SHA-256, local-use rights and actual compact image capability',
+                'until a material change is observed', 'Only a current frame-bound Host observation',
+                'R0_RENDER_BLOCKED_EXTERNAL in EDGE'):
+            with self.subTest(token=token):
+                changed = copy.deepcopy(contract)
+                body = storyboard.replace(token, 'REMOVED', 1)
+                self.assertNotEqual(body, storyboard)
+                changed['oneshell_experience']['activation']['project_sources'][1]['git_blob'] = DOC.git_blob_sha(body.encode())
+                self.assertIn('project-r0-source', DOC.verify_project_activation(guide, body, changed))
+        changed = copy.deepcopy(contract)
+        body = guide.replace('for layout and mandatory R0 route;', 'for layout, optional logo;', 1)
+        changed['oneshell_experience']['activation']['project_sources'][0]['git_blob'] = DOC.git_blob_sha(body.encode())
+        self.assertIn('project-r0-source', DOC.verify_project_activation(body, storyboard, changed))
+
     def test_activation_routes_are_real_owner_entries_and_consume_all_decisions(self):
         import ast
         from cora.chat_bundle import _COCKPIT_WHY, CORA_ONESHELL_KEYS
