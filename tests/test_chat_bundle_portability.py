@@ -320,6 +320,54 @@ class ChatBundleTests(unittest.TestCase):
         receipt = dict(self.receipt(), baseline_pr36=dict(value_route=route, source_status=source_status))
         return step, receipt
 
+    def _v3_route_fixture(self):
+        from cora.evidence import domain_hash
+        from cora.one_run import _value_next
+        step, receipt = self._value_route_fixture()
+        base = receipt['baseline_pr36']; route = base['value_route']
+        value, shared = route['contract'], route['plan']
+        shared.update(authorization='NONE', status='NOT_RUN', goal_status='BLOCKED_EXTERNAL', poc_status='NOT_RUN')
+        for n in shared['obligations']:
+            n['status'] = 'BLOCKED_EXTERNAL' if n['scope'] == 'EXTERNAL' else 'NOT_RUN'
+        contract = dict(schema='cora-value-cut/3', graph_version=2, value=value)
+        plan = dict(schema='cora-value-plan/3', graph_version=2, revision=self.sha,
+                    shared_value=shared, preferred_for_investigation=None, alternatives=[],
+                    next_unresolved=None, next_choice='INVESTIGATE_UNKNOWN_REQUIREMENTS',
+                    authorization='NONE', status='NOT_RUN', goal_status='BLOCKED_EXTERNAL',
+                    contract_digest=domain_hash('CORA:value-contract:3',contract))
+        plan['digest'] = domain_hash('CORA:value-plan:3',plan)
+        route.update(contract=contract, plan=plan, next=_value_next(plan,base['source_status']))
+        return step, receipt
+
+    def test_v3_projection_preserves_unknown_and_version_drift(self):
+        from cora.chat_bundle import _value_projection, _route_contract
+        step, receipt = self._v3_route_fixture()
+        route = receipt['baseline_pr36']['value_route']
+        self.assertEqual(_value_projection(step,receipt),(None,route['next']))
+        result = append_chat_iteration(self.bundle,repo=self.repo,step=step,receipt=receipt)
+        self.assertEqual(result['continuation']['decision'],'FOLLOW_VALUE_ROUTE')
+        self.assertEqual(result['continuation']['value_next'],route['next'])
+        self.assertEqual(result['authorization'],'NONE')
+        epoch = copy.deepcopy(receipt)
+        epoch['baseline_pr36']['value_route']['contract']['value']['revision']='b'*40
+        self.assertEqual(_route_contract(receipt),_route_contract(epoch))
+        epoch['baseline_pr36']['value_route']['contract']['graph_version']=1
+        self.assertNotEqual(_route_contract(receipt),_route_contract(epoch))
+
+    def test_v3_projection_rejects_rehashed_version_and_promotion(self):
+        from cora.chat_bundle import _value_projection
+        from cora.evidence import domain_hash
+        step, receipt = self._v3_route_fixture()
+        for change in (lambda r:r['plan'].update(graph_version=1),
+                       lambda r:r['plan'].update(graph_version=True),
+                       lambda r:r['plan'].update(authorization='MERGE'),
+                       lambda r:r['plan']['shared_value'].update(poc_status='PASS'),
+                       lambda r:r['plan']['shared_value']['obligations'][0].update(status='PASS'),
+                       lambda r:r['contract'].update(graph_version=1)):
+            bad=copy.deepcopy(receipt); route=bad['baseline_pr36']['value_route']; change(route)
+            plan=route['plan']; plan['digest']=domain_hash('CORA:value-plan:3',{k:v for k,v in plan.items() if k!='digest'})
+            self.assertEqual(_value_projection(step,bad),('version_or_plan',None))
+
     def test_unified_route_never_skips_unrun_value_leaf_for_reported_external(self):
         step, receipt = self._value_route_fixture()
         result = append_chat_iteration(self.bundle, repo=self.repo, step=step, receipt=receipt)

@@ -147,6 +147,34 @@ def git(repo: Path, *args: str, max_output: int = 32 * 1024 * 1024,
     return _run_bounded_git(['git', '-C', str(repo), *args], output_limit=max_output, timeout=timeout)
 
 
+def original_commit_parents(repo: Path, oid: str) -> list[str]:
+    """Original header, not parents rewritten by a shallow traversal."""
+    if not OID.fullmatch(oid.encode('ascii')):
+        raise ValueError('invalid original commit identity')
+    raw = git(repo, 'cat-file', 'commit', oid, max_output=8*1024*1024)
+    native = hashlib.sha1 if len(oid) == 40 else hashlib.sha256
+    if native(b'commit ' + str(len(raw)).encode('ascii') + b'\0' + raw).hexdigest() != oid:
+        raise ValueError('Git commit content does not match object identity')
+    header, sep, _ = raw.partition(b'\n\n')
+    if not sep or not header.startswith(b'tree '):
+        raise ValueError('invalid Git commit header')
+    parents = [line[7:] for line in header.split(b'\n') if line.startswith(b'parent ')]
+    if any(not OID.fullmatch(p) or len(p) != len(oid) for p in parents):
+        raise ValueError('invalid original parent identity')
+    return [p.decode('ascii') for p in parents]
+
+
+def original_parent_available(repo: Path, oid: str) -> bool:
+    if not OID.fullmatch(oid.encode('ascii')):
+        raise ValueError('invalid original parent identity')
+    row = _run_bounded_git(['git', '-C', str(repo), 'cat-file', '--batch-check'],
+        input_data=oid.encode('ascii')+b'\n', output_limit=1024, timeout=120)
+    if row == oid.encode('ascii')+b' missing\n':
+        return False
+    original_commit_parents(repo, oid)
+    return True
+
+
 def _batch(repo: Path, mode: str, ids: list[str], limit: int) -> bytes:
     if not ids:
         return b''

@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .evidence import domain_hash
-from .git_snapshot import git
+from .git_snapshot import git, original_commit_parents, original_parent_available
 
 SCHEMA = "cora-practice-obligations/1"
 # Archaeological sources PR48..57. Each practice is an obligation to obtain
@@ -92,7 +92,12 @@ def _full_change(repo: Path, commit: str, base: str) -> dict:
                    base + "^{commit}", max_output=256).decode("ascii").strip()
     if resolved != base:
         raise ValueError("change base must be a full resolved commit")
-    git(repo, "merge-base", "--is-ancestor", base, commit, max_output=256)
+    # Direct original parent identity is sufficient ancestry evidence even
+    # where a shallow traversal intentionally hides it. Validate both objects.
+    original_commit_parents(repo, base)
+    original = original_commit_parents(repo, commit)
+    if base != commit and base not in original:
+        git(repo, "merge-base", "--is-ancestor", base, commit, max_output=256)
     raw = git(repo, "diff", "--name-status", "-z", "--find-renames",
               base, commit, max_output=16 * 1024 * 1024)
     parts = raw.split(b"\0")
@@ -158,6 +163,29 @@ def project(repo: Path, commit: str, *, change_base: str | None = None) -> dict:
     parents = git(repo, "rev-list", "--parents", "-n", "1", commit).decode().split()
     if not parents or parents[0] != commit:
         raise ValueError("invalid exact commit")
+    if change_base is not None:
+        report = _full_change(repo, commit, change_base)
+        report["digest"] = domain_hash("CORA:practice-obligations:2", report)
+        return report
+    original = original_commit_parents(repo, commit)
+    boundary = parents[1:] != original
+    if boundary and (parents[1:] or not original):
+        raise ValueError('unexpected Git parent traversal')
+    if boundary and not original_parent_available(repo, original[0]):
+        classified = classify([])
+        for obligation in classified['obligations']:
+            obligation.update(applicable=None, state='UNKNOWN_SHALLOW_BOUNDARY')
+        classified['editorial_refactor'].update(state='UNKNOWN_SHALLOW_BOUNDARY',
+            decision='Obtain original comparison before deciding applicability.')
+        report = {'schema': SCHEMA, 'commit': commit,
+                  'comparison': 'UNKNOWN_SHALLOW_BOUNDARY', 'first_parent': original[0],
+                  'change_coverage': 'UNKNOWN_SHALLOW_BOUNDARY', **classified,
+                  'proof_scope': 'UNKNOWN_CHANGE_RANGE_NOT_NEGATIVE_EVIDENCE'}
+        report['digest'] = domain_hash('CORA:practice-obligations:1', report)
+        return report
+    if boundary:
+        # The direct comparison is observed even if traversal stops here.
+        parents = [commit, *original]
     args = ("diff-tree", "--no-commit-id", "--name-only", "-r", "--root",
             parents[1], commit) if len(parents) > 1 else (
             "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", commit)
@@ -166,10 +194,6 @@ def project(repo: Path, commit: str, *, change_base: str | None = None) -> dict:
         paths = [p for p in raw.decode("utf-8").splitlines() if p]
     except UnicodeDecodeError as exc:
         raise ValueError("unsupported non-UTF8 changed paths") from exc
-    if change_base is not None:
-        report = _full_change(repo, commit, change_base)
-        report["digest"] = domain_hash("CORA:practice-obligations:2", report)
-        return report
     classified = classify(paths)
     report = {"schema": SCHEMA, "commit": commit, "comparison":
               "FIRST_PARENT" if len(parents) > 1 else "ROOT",

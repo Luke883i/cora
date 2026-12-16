@@ -191,7 +191,7 @@ def value_cut(repo, contract: dict) -> dict:
     from pathlib import Path
     import re
 
-    if isinstance(contract, dict) and contract.get('schema') == 'cora-value-cut/2':
+    if isinstance(contract, dict) and contract.get('schema') in ('cora-value-cut/2', 'cora-value-cut/3'):
         return _forensic_value_cut(repo, contract)
 
     def phrase(x):
@@ -290,7 +290,11 @@ def _forensic_value_cut(repo, contract: dict) -> dict:
     def phrase(x, limit=2000):
         return isinstance(x, str) and bool(x.strip()) and len(x) <= limit and "\x00" not in x
 
-    if set(contract) != {'schema', 'value', 'requirements', 'priority', 'alternatives'}:
+    version = 3 if contract['schema'] == 'cora-value-cut/3' else 2
+    fields = {'schema', 'value', 'requirements', 'priority', 'alternatives'}
+    if version == 3:
+        fields.add('graph_version')
+    if set(contract) != fields or (version == 3 and (type(contract['graph_version']) is not int or contract['graph_version'] not in (1, 2))):
         raise ValueError('invalid forensic value contract')
     value = contract['value']
     if not isinstance(value, dict) or value.get('schema') != 'cora-value-cut/1':
@@ -314,17 +318,22 @@ def _forensic_value_cut(repo, contract: dict) -> dict:
     if not isinstance(alternatives, list) or not 2 <= len(alternatives) <= 8:
         raise ValueError('two to eight alternatives required')
     ids, signatures = set(), set()
+    fields = {'id','approach','effort','effort_basis','change_paths','claims','external'}
+    if version == 3:
+        fields.add('mode')
     for a in alternatives:
-        if (not isinstance(a, dict) or set(a) != {'id','approach','effort','effort_basis','change_paths','claims','external'} or
+        if (not isinstance(a, dict) or set(a) != fields or
                 not phrase(a['id'],80) or a['id'] in ids or not phrase(a['approach']) or
                 not phrase(a['effort_basis']) or type(a['effort']) is not int or not 1 <= a['effort'] <= 1000000 or
-                not isinstance(a['change_paths'], list) or not 1 <= len(a['change_paths']) <= 128 or
+                not isinstance(a['change_paths'], list) or not (0 if version == 3 else 1) <= len(a['change_paths']) <= 128 or
                 any(not valid_path(p) for p in a['change_paths']) or
                 len(set(a['change_paths'])) != len(a['change_paths']) or
                 not isinstance(a['claims'],dict) or set(a['claims']) != set(reqs) or
                 any(v not in ('SATISFIES','CONTRADICTS','UNKNOWN') for v in a['claims'].values()) or
                 not isinstance(a['external'],list) or len(a['external']) > 16):
             raise ValueError('invalid alternative identity, claims, effort or change paths')
+        if version == 3 and (a['mode'] not in ('RETAIN','CHANGE') or (a['mode'] == 'RETAIN') != (not a['change_paths'])):
+            raise ValueError('RETAIN requires zero change paths; CHANGE requires nonempty paths')
         for gate in a['external']:
             if (not isinstance(gate,dict) or set(gate) != {'when','outcome','oracle','falsifier','rollback'} or
                     gate['when'] not in ('POC','ENTERPRISE') or
@@ -340,11 +349,14 @@ def _forensic_value_cut(repo, contract: dict) -> dict:
         ids.add(a['id'])
     repo = Path(repo).resolve(strict=True)
     sha = common['revision']
-    forensic = consumer_hypergraph(repo, sha)
-    if forensic['commit'] != sha or forensic['ledger_digest'] != common['source_ledger_digest']:
+    graph_version = contract['graph_version'] if version == 3 else 1
+    forensic = consumer_hypergraph(repo, sha, version=graph_version)
+    if (forensic['schema'] != f'cora-consumer-hypergraph/{graph_version}' or
+            forensic['commit'] != sha or forensic['ledger_digest'] != common['source_ledger_digest']):
         raise ValueError('forensic source epoch mismatch')
-    ownership = graph_from_commit(repo, sha) if forensic['source_graph_digest'] else None
-    if ownership and ownership['graph_digest'] != forensic['source_graph_digest']:
+    ownership = graph_from_commit(repo, sha, version=graph_version) if forensic['source_graph_digest'] else None
+    if ownership and (ownership['schema'] != f'cora-graph/{graph_version}' or
+                      ownership['graph_digest'] != forensic['source_graph_digest']):
         raise ValueError('ownership source epoch mismatch')
     incoming, outgoing = defaultdict(set), defaultdict(set)
     for e in forensic['edges']:
@@ -366,9 +378,10 @@ def _forensic_value_cut(repo, contract: dict) -> dict:
     rows = []
     for a in sorted(alternatives, key=lambda a: a['id']):
         changed = set(a['change_paths'])
-        consumers = closure(changed, incoming) - changed
-        dependencies = closure(changed, outgoing) - changed
-        review = sorted(changed | consumers | dependencies)
+        seeds = changed if changed or version == 2 else {p for n in value['nodes'] for p in n['paths']}
+        consumers = closure(seeds, incoming) - seeds
+        dependencies = closure(seeds, outgoing) - seeds
+        review = sorted(seeds | consumers | dependencies)
         # Do not silently truncate an oversized review cut or pretend a missing
         # tracked owner is an alternative. S1 validates every proposed path.
         if len(review) > 128:
@@ -410,6 +423,8 @@ def _forensic_value_cut(repo, contract: dict) -> dict:
                          e['consumer'][5:] in review and e['dependency'][5:] in review],
                      'related_unknowns':[u for u in forensic['unknowns'] if u['path'] in review],
                      'score':score, 'plan':plan if compatible else None})
+        if version == 3:
+            rows[-1].update(mode=a['mode'], review_seeds=sorted(seeds))
     eligible = [r for r in rows if r['constraint_compatible']]
     unresolved = [r['id'] for r in rows if r['local_poc_compatible'] and
                   not r['contradicted_requirements'] and r['unknown_requirements']]
@@ -425,7 +440,7 @@ def _forensic_value_cut(repo, contract: dict) -> dict:
               'MISSING_SOURCE_ANALYZER' if not analyzers_available else
               'CHOOSE_BETWEEN_EQUAL_BOUNDED_SCORES' if len(best) > 1 else
               'REVIEW_PREFERRED_CANDIDATE_BEFORE_IMPLEMENTATION')
-    result = {'schema':'cora-value-plan/2', 'revision':sha,
+    result = {'schema':f'cora-value-plan/{version}', 'revision':sha,
               'shared_value':common, 'requirements':requirements, 'priority':priority,
               'alternatives':rows, 'preferred_for_investigation':selected,
               'tied_candidates':best if len(best)>1 else [], 'next_choice':reason,
@@ -440,8 +455,10 @@ def _forensic_value_cut(repo, contract: dict) -> dict:
               'equivalence':'DECLARED_SHARED_OUTCOME_NOT_BEHAVIORALLY_PROVEN',
               'status':'NOT_RUN', 'goal_status':EXTERNAL, 'authorization':'NONE',
               'poc_status':'NOT_RUN', 'runtime_and_external_completeness':'UNKNOWN',
-              'contract_digest':domain_hash('CORA:value-contract:2',contract)}
-    result['digest'] = domain_hash('CORA:value-plan:2', result)
+              'contract_digest':domain_hash(f'CORA:value-contract:{version}',contract)}
+    if version == 3:
+        result['graph_version'] = graph_version
+    result['digest'] = domain_hash(f'CORA:value-plan:{version}', result)
     # Enforce the exact CLI replay byte bound, not a smaller compact estimate.
     if len((json.dumps(result, sort_keys=True, indent=2, ensure_ascii=True)+'\n').encode('utf-8')) > 16 * 1024 * 1024:
         raise ValueError('forensic value plan exceeds replay budget; split scope')

@@ -93,6 +93,62 @@ class MethodSynthesisTests(unittest.TestCase):
         self.assertEqual(ask['output_authority'],'NONE')
         self.assertFalse(ask['source_bytes_embedded'])
 
+    def test_versioned_dispatch_binding_and_physical_relation_mutants(self):
+        with tempfile.TemporaryDirectory() as folder:
+            local = Path(folder)/'cora'
+            clone_original_git_fixture(ROOT, local)
+            git(local,'config','user.name','CI fixture')
+            git(local,'config','user.email','ci@example.invalid')
+            old = synthesize(local, self.source)
+            v2 = synthesize(local, self.source, version=2)
+            self.assertTrue(verify_synthesis(local,old))
+            self.assertTrue(verify_synthesis(local,v2))
+            def row(report, key='git-provenance'):
+                return next(x for x in report['dispatch_bindings']['rows'] if x['procedure']==key)
+            self.assertEqual(row(v2)['state'],'DIRECT_CALL_CANDIDATE')
+            self.assertEqual(row(v2)['matching_calls'][0]['symbol'],'snapshot')
+            self.assertEqual(row(v2,'product-ontology')['state'],'NO_CLI_DECLARED')
+            self.assertEqual(row(v2,'process-catalog')['oracle_status'],'NOT_RUN')
+            atlas='.cora/contracts/profiles/method-atlas.json'
+            wrong = mutate(local,atlas,lambda x:x['procedures'][0].update(source='src/cora/reticulum.py'))
+            mutant = synthesize(local,wrong,version=2)
+            self.assertEqual(row(mutant)['state'],'UNRESOLVED_DISPATCH_OWNER')
+            self.assertFalse(row(mutant)['matching_calls'])
+            # Imported symbol is not enough: replace dispatch call, not import.
+            git(local,'checkout','-q',self.source)
+            cli=local/'src/cora/cli.py'
+            text=cli.read_text(); self.assertIn('result = snapshot(args.repo, args.revision)',text)
+            cli.write_text(text.replace('result = snapshot(args.repo, args.revision)','result = {}'))
+            git(local,'add',str(cli));git(local,'commit','-qm','physical dispatch omission')
+            self.assertEqual(row(synthesize(local,version=2))['state'],'UNRESOLVED_DISPATCH_OWNER')
+            # A consistent but semantically wrong command/owner pair is still only a candidate.
+            git(local,'checkout','-q',self.source)
+            paired=mutate(local,atlas,lambda x:x['procedures'][0].update(cli='artifact-audit',source='src/cora/artifact_roles.py'))
+            survivor=synthesize(local,paired,version=2)
+            self.assertEqual(row(survivor)['state'],'DIRECT_CALL_CANDIDATE')
+            self.assertEqual(row(survivor)['oracle_status'],'NOT_RUN')
+            self.assertEqual(survivor['authorization'],'NONE')
+            # The purpose oracle is independent of the atlas's substituted pair.
+            # Execute the declared command on the same Git commit; compare to the
+            # original provenance property, not merely to a syntactic dispatch.
+            import contextlib, io
+            from cora.cli import main
+            def invoke(command):
+                out=io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(main([command,str(local),'--revision',paired]),0)
+                return json.loads(out.getvalue())
+            expected=invoke('snapshot')
+            observed=invoke(row(survivor)['command'])
+            self.assertEqual(expected['schema'],'cora-ledger/1')
+            self.assertEqual(expected['commit'],paired)
+            self.assertNotEqual(observed['schema'],expected['schema'])
+            self.assertEqual(observed['commit'],paired)
+            forged=copy.deepcopy(v2);row(forged)['oracle_status']='PASS'
+            from cora.evidence import domain_hash
+            forged['receipt_digest']=domain_hash('CORA:method-synthesis:2',{k:v for k,v in forged.items() if k!='receipt_digest'})
+            with self.assertRaises(ValueError):verify_synthesis(local,forged)
+
     def test_supplied_original_receipts_are_cross_verified_not_trusted(self):
         artifacts = artifact_audit(ROOT,self.source)
         workflows = audit_workflows(ROOT,self.source)

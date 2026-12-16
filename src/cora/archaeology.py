@@ -13,7 +13,7 @@ import re
 import subprocess
 
 from .evidence import domain_hash, valid_path
-from .git_snapshot import git
+from .git_snapshot import git, original_commit_parents, original_parent_available
 
 SCHEMA = 'cora-archaeology/1'
 TOPIC = re.compile(r'^([a-z]{2,16})(?:\(([\w.-]{1,50})\))?:', re.ASCII)
@@ -85,27 +85,37 @@ def mine_history(repo: Path, revision: str = 'HEAD', *, max_commits: int = 256, 
     for row in rows[:max_commits]:
         chunks = row.split()
         sha = chunks[0]
-        parent = chunks[1] if len(chunks)>1 else None
+        parents = original_commit_parents(repo, sha)
+        boundary = chunks[1:] != parents
+        if boundary and (chunks[1:] or not parents):
+            raise ValueError('unexpected Git parent traversal')
+        if boundary:
+            truncated = True
+        parent = parents[0] if parents else None
         message = git(repo, 'show', '-s', '--format=%s', sha, max_output=16*1024).decode('utf-8', 'replace').strip()[:250]
         match = TOPIC.match(message)
         topic = match.group(1) if match else 'unclassified'
         scope = match.group(2) if match else None
-        changes = _changes(repo, sha, parent)
+        unknown = boundary and not original_parent_available(repo, parent)
+        changes = [] if unknown else _changes(repo, sha, parent)
         current_paths = sorted({item['new'] for item in changes if item['status'][0] != 'D'})
         for item in changes:
             by_path[item['new']].append(sha)
             if item['old'] != item['new']:
                 by_path[item['old']].append(sha)
-        if len(current_paths) <= 64 and len(chunks) <= 2:
+        if len(current_paths) <= 64 and len(parents) <= 1:
             for i,a in enumerate(current_paths):
                 for b in current_paths[i+1:]:
                     pair_count[(a,b)] += 1
         elif len(current_paths) > 64:
             pair_skipped += 1
-        events.append({'commit':sha,'first_parent':parent,'merge':len(chunks)>2,
+        events.append({'commit':sha,'first_parent':parent,'merge':len(parents)>1,
                        'message':message,'conventional_kind':topic,'conventional_scope':scope,
                        'pr_association':index.get(sha),'pr_association_source':'operator_supplied_unverified' if sha in index else 'not_available',
                        'changes':changes})
+        if boundary:
+            events[-1]['change_coverage'] = ('UNKNOWN_SHALLOW_BOUNDARY' if unknown else
+                'OBSERVED_FIRST_PARENT_AT_SHALLOW_BOUNDARY')
     evidence = {'schema':SCHEMA,'commit':commit,'bounded_commits':max_commits,
                 'history_truncated':truncated,'events':events,
                 'cochange_pairs':[{'a':a,'b':b,'count':n} for (a,b),n in sorted(pair_count.items()) if n >= 2],

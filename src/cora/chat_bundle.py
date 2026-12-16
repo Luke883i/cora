@@ -469,7 +469,18 @@ def _value_projection(step: dict, receipt: dict) -> tuple[str | None, dict | Non
     try:
         route = base["value_route"]
         contract, plan = route["contract"], route["plan"]
-        if contract["schema"] == "cora-value-cut/2" and plan["schema"] == "cora-value-plan/2":
+        version = contract["schema"]
+        if version in ("cora-value-cut/2", "cora-value-cut/3") and plan["schema"] == "cora-value-plan/" + version[-1]:
+            if version == "cora-value-cut/3":
+                from .evidence import domain_hash
+                graph_version = contract["graph_version"]
+                if (type(graph_version) is not int or graph_version not in (1, 2)
+                        or type(plan["graph_version"]) is not int or plan["graph_version"] != graph_version
+                        or plan["contract_digest"] != domain_hash("CORA:value-contract:3", contract)
+                        or plan["digest"] != domain_hash("CORA:value-plan:3", {k: v for k, v in plan.items() if k != "digest"})
+                        or plan["authorization"] != "NONE" or plan["status"] != "NOT_RUN"
+                        or plan["goal_status"] != "BLOCKED_EXTERNAL"):
+                    return "version_or_plan", None
             value, shared = contract["value"], plan["shared_value"]
             chosen = plan["preferred_for_investigation"]
             selected = (next(r["plan"] for r in plan["alternatives"] if r["id"] == chosen)
@@ -491,6 +502,14 @@ def _value_projection(step: dict, receipt: dict) -> tuple[str | None, dict | Non
         # When no alternative is admitted, the shared cut remains the necessary
         # contract; when selected, include every added forensic/external leaf.
         rows = selected["obligations"]
+        if version == "cora-value-cut/3":
+            if any(x["authorization"] != "NONE" or x["status"] != "NOT_RUN"
+                   or x["goal_status"] != "BLOCKED_EXTERNAL" or x["poc_status"] != "NOT_RUN"
+                   for x in (shared, selected)):
+                return "version_or_plan", None
+            if any(n["status"] != ("BLOCKED_EXTERNAL" if n["scope"] == "EXTERNAL" else "NOT_RUN")
+                   for n in rows):
+                return "version_or_plan", None
         declared = {n["id"]: (n["scope"], n["depends_on"], n["oracle"]) for n in rows}
         session = {n["id"]: (n["scope"], n["depends_on"], n["acceptance"])
                    for n in step["dod"]["nodes"]}
@@ -532,7 +551,7 @@ def _route_contract(receipt: dict) -> object:
     if not isinstance(route, dict) or not isinstance(route.get("contract"), dict):
         return ("present", route)
     contract = route["contract"]
-    if contract.get("schema") == "cora-value-cut/2" and isinstance(contract.get("value"), dict):
+    if contract.get("schema") in ("cora-value-cut/2", "cora-value-cut/3") and isinstance(contract.get("value"), dict):
         return ("present", {**contract, "value": {k: v for k, v in contract["value"].items() if k != "revision"}})
     return ("present", {k: v for k, v in contract.items() if k != "revision"})
 

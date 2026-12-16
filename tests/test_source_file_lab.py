@@ -136,6 +136,37 @@ class LabFixture(unittest.TestCase):
         d=record_human_decision(self.file(),actor='person1',role='MAINTAINER',action='RETAIN',
                                 rationale='Retain during maintenance review')
         self.assertEqual(d['effect'],'RECORD_ONLY_NO_REPO_CHANGES')
+    def test_versioned_decision_is_record_only_and_digest_bound(self):
+        kwargs=dict(actor='synthetic',role='MAINTAINER',action='RETAIN',
+                    rationale='Synthetic compatibility check only')
+        before=git(self.repo,'rev-parse','HEAD')
+        for version in (1,2):
+            lab=self.file(graph_version=version)
+            self.assertTrue(verify_lab(self.repo,lab))
+            decision=record_human_decision(lab,**kwargs)
+            self.assertEqual(decision['lab_digest'],lab['lab_digest'])
+            self.assertEqual(decision['commit'],before)
+            self.assertEqual(decision['path'],lab['path'])
+            self.assertEqual(decision['state'],'HUMAN_INTENT_RECORDED_NOT_EXECUTED')
+            self.assertEqual(decision['effect'],'RECORD_ONLY_NO_REPO_CHANGES')
+            self.assertEqual(decision['decision_digest'],domain_hash('CORA:human-decision:1',
+                {k:v for k,v in decision.items() if k!='decision_digest'}))
+            for action, reviewer, state in (
+                ('RENAME_CANDIDATE','','AWAITING_INDEPENDENT_REVIEW'),
+                ('DELETE_BLOCKED','synthetic2','BLOCKED_NO_DELETION_CAPABILITY')):
+                d=record_human_decision(lab,**dict(kwargs,action=action,second_reviewer=reviewer))
+                self.assertEqual(d['state'],state)
+                self.assertEqual(d['effect'],'RECORD_ONLY_NO_REPO_CHANGES')
+        lab=self.file(graph_version=2)
+        for change in ({'graph_version':1},{'graph_version':True},{'schema':'cora-file-lab/3'}):
+            bad=dict(lab,**change)
+            bad['lab_digest']=domain_hash('CORA:file-lab:2',{k:v for k,v in bad.items() if k!='lab_digest'})
+            with self.assertRaises(ValueError):record_human_decision(bad,**kwargs)
+        bad=dict(lab);bad['lab_digest']=domain_hash('CORA:file-lab:1',{k:v for k,v in bad.items() if k!='lab_digest'})
+        with self.assertRaises(ValueError):record_human_decision(bad,**kwargs)
+        self.assertEqual(git(self.repo,'rev-parse','HEAD'),before)
+        self.assertEqual(git(self.repo,'status','--porcelain'),'')
+
     def test_invalid_file_escape_and_missing(self):
         with self.assertRaises(ValueError):self.file('../secrets')
         with self.assertRaises(ValueError):self.file('missing.py')

@@ -239,7 +239,7 @@ def render_integrated_html(receipt: dict) -> str:
                     'This is a source-derived review checklist, not a behavioral PASS.</p>')
         head.append('<ul>')
         for row in practices["obligations"]:
-            if row["applicable"]:
+            if row["applicable"] is not False:
                 head.append('<li><strong>' + _h(row["id"]) + '</strong>: ' +
                             _h(row["requirement"]) + ' — ' + _h(row["state"]) + '</li>')
         head.append('</ul><p><strong>Editorial review:</strong> ' +

@@ -21,7 +21,9 @@ def modules_for(path: str) -> set[str]:
     return names
 
 
-def graph_from_commit(repo: Path, revision='HEAD', ontology_path='cora.ontology.json') -> dict:
+def graph_from_commit(repo: Path, revision='HEAD', ontology_path='cora.ontology.json', *, version=1) -> dict:
+    if type(version) is not int or version not in (1, 2):
+        raise ValueError('unsupported graph version')
     ledger = snapshot(repo, revision)
     validate_ledger(ledger)
     commit = ledger['commit']
@@ -90,6 +92,23 @@ def graph_from_commit(repo: Path, revision='HEAD', ontology_path='cora.ontology.
             if not isinstance(expr,(ast.Import,ast.ImportFrom)):
                 continue
             if isinstance(expr,ast.ImportFrom) and expr.level:
+                if version == 2 and expr.module:
+                    # Scope: regular packages, explicit module, unique committed target.
+                    from importlib.util import resolve_name
+                    parts = path.removeprefix('src/').split('/')[:-1]
+                    prefix = 'src/' if path.startswith('src/') else ''
+                    regular = parts and all(prefix+'/'.join(parts[:i])+'/__init__.py' in files and files[prefix+'/'.join(parts[:i])+'/__init__.py']['status']=='observed_git_blob' for i in range(1,len(parts)+1))
+                    try:
+                        name = resolve_name('.'*expr.level+expr.module, '.'.join(parts)) if regular else ''
+                    except ImportError:
+                        name = ''
+                    matches = mod.get(name,set())
+                    if name and len(matches)==1:
+                        edge('file:'+path,'file:'+next(iter(matches)),'static_import_candidate',r['digest']+':'+str(expr.lineno))
+                        for alias in expr.names:
+                            if mod.get(name+'.'+alias.name):
+                                finding('from_import_submodule_ambiguous','file:'+path,name+'.'+alias.name+':'+str(expr.lineno))
+                        continue
                 finding('relative_import_unresolved','file:'+path,str(expr.lineno));continue
             imports=[a.name for a in expr.names] if isinstance(expr,ast.Import) else [expr.module or '']
             for name in imports:
@@ -108,14 +127,14 @@ def graph_from_commit(repo: Path, revision='HEAD', ontology_path='cora.ontology.
                     for alias in expr.names:
                         if mod.get(name+'.'+alias.name):
                             finding('from_import_submodule_ambiguous','file:'+path,name+'.'+alias.name+':'+str(expr.lineno))
-    payload={'schema':'cora-graph/1','commit':commit,'ledger_digest':ledger['ledger_digest'],'ontology_digest':ont['digest'],'ontology_source':ont['source'], 'nodes':sorted(nodes.values(),key=lambda x:x['id']),'edges':sorted(edges.values(),key=lambda x:(x['source'],x['target'],x['kind'],x['evidence'])),'findings':sorted(findings,key=lambda x:(x['kind'],x['source'],x['detail'])),'coverage':{'repository_files':'from_git_ledger','product_and_software':'explicit_declarations','python_imports':'partial_candidate_only','dynamic_imports':'unknown','runtime':'unsupported','external_consumers':'unsupported','non_python_imports':'unsupported'}}
-    payload['graph_digest']=domain_hash('CORA:graph:1',payload)
+    payload={'schema':f'cora-graph/{version}','commit':commit,'ledger_digest':ledger['ledger_digest'],'ontology_digest':ont['digest'],'ontology_source':ont['source'], 'nodes':sorted(nodes.values(),key=lambda x:x['id']),'edges':sorted(edges.values(),key=lambda x:(x['source'],x['target'],x['kind'],x['evidence'])),'findings':sorted(findings,key=lambda x:(x['kind'],x['source'],x['detail'])),'coverage':{'repository_files':'from_git_ledger','product_and_software':'explicit_declarations','python_imports':'partial_candidate_only','dynamic_imports':'unknown','runtime':'unsupported','external_consumers':'unsupported','non_python_imports':'unsupported'}}
+    payload['graph_digest']=domain_hash(f'CORA:graph:{version}',payload)
     return payload
 
 
 def explain_path(graph:dict, source:str, target:str) -> dict:
     # The historical topology-only stress model has no declared node inventory.
-    if graph.get("schema") == "cora-graph/1":
+    if graph.get("schema") in ("cora-graph/1", "cora-graph/2"):
         known = {node["id"] for node in graph["nodes"]}
         if source not in known or target not in known:
             raise ValueError("explanation endpoints must exist in the declared graph")
@@ -143,28 +162,31 @@ def explain_path(graph:dict, source:str, target:str) -> dict:
 
 def verify_graph_against_git(repo: Path, graph: dict) -> bool:
     """Require an exact reproduction from Git, not just a self-recomputed digest."""
-    if not isinstance(graph, dict) or graph.get('schema') != 'cora-graph/1':
+    if not isinstance(graph, dict) or graph.get('schema') not in ('cora-graph/1','cora-graph/2'):
         raise ValueError('invalid graph schema')
+    version = int(graph['schema'][-1])
     commit = graph.get('commit')
     source = graph.get('ontology_source')
     if not isinstance(commit, str) or not isinstance(source, str) or not source.startswith(commit+':'):
         raise ValueError('invalid graph provenance')
     digest = graph.get('graph_digest')
-    if digest != domain_hash('CORA:graph:1', {k:v for k,v in graph.items() if k!='graph_digest'}):
+    if digest != domain_hash(f'CORA:graph:{version}', {k:v for k,v in graph.items() if k!='graph_digest'}):
         raise ValueError('invalid graph digest')
-    actual = graph_from_commit(repo, commit, source[len(commit)+1:])
+    actual = graph_from_commit(repo, commit, source[len(commit)+1:], version=version)
     if actual != graph:
         raise ValueError('graph differs from committed Git evidence')
     return True
 
 # P2 opt-in projection: one source graph, one workflow owner, one AND kernel.
 def consumer_hypergraph(repo: Path, revision: str = 'HEAD', *,
-                        ontology_path: str = 'cora.ontology.json') -> dict:
+                        ontology_path: str = 'cora.ontology.json', version: int = 1) -> dict:
     """Inventory typed *candidates* from pinned Git; never infer safe deletion."""
     from .reticulum import assess_cut, MODEL, BLOCKED
     from .workflow_rationalization import audit_workflows
     from .evidence import valid_path
 
+    if type(version) is not int or version not in (1, 2):
+        raise ValueError('unsupported hypergraph version')
     if not valid_path(ontology_path):
         raise ValueError('unsafe P2 ontology path')
     repo = Path(repo).resolve(strict=True)
@@ -196,7 +218,7 @@ def consumer_hypergraph(repo: Path, revision: str = 'HEAD', *,
         unknown.add((ontology_path, 'ONTOLOGY_NOT_CONFIGURED_IN_COMMIT'))
     else:
         try:
-            source_graph = graph_from_commit(repo, commit, ontology_path)
+            source_graph = graph_from_commit(repo, commit, ontology_path, version=version)
         except (ValueError, KeyError) as exc:
             unknown.add((ontology_path, 'ONTOLOGY_OR_GRAPH_' + type(exc).__name__.upper()))
     if source_graph:
@@ -265,7 +287,7 @@ def consumer_hypergraph(repo: Path, revision: str = 'HEAD', *,
     obs['L_REPLAY'] = BLOCKED  # cannot self-attest its later independent verification
     cut = assess_cut(nodes, 'P2_G0', {key: val for key, val in obs.items()
                                    if key not in ('L_EXTERNAL', 'L_REVIEW')})
-    result = {'schema': 'cora-consumer-hypergraph/1', 'commit': commit,
+    result = {'schema': f'cora-consumer-hypergraph/{version}', 'commit': commit,
               'ontology_path': ontology_path, 'ledger_digest': ledger['ledger_digest'],
               'source_graph_digest': source_graph['graph_digest'] if source_graph else None,
               'workflow_digest': workflows['receipt_sha256'] if workflows else None,
@@ -275,19 +297,20 @@ def consumer_hypergraph(repo: Path, revision: str = 'HEAD', *,
               'assessment': cut, 'global_status': cut['status'],
               'authority': 'NONE', 'safe_to_delete': False,
               'scope': 'GIT_STATIC_CANDIDATES_UNCLOSED_RUNTIME_AND_EXTERNAL'}
-    result['digest'] = domain_hash('CORA:consumer-hypergraph:1', result)
+    result['digest'] = domain_hash(f'CORA:consumer-hypergraph:{version}', result)
     return result
 
 
 def verify_consumer_hypergraph(repo: Path, report: dict) -> bool:
     """Independent of the report digest: replay original committed Git source."""
-    if not isinstance(report, dict) or report.get('schema') != 'cora-consumer-hypergraph/1':
+    if not isinstance(report, dict) or report.get('schema') not in ('cora-consumer-hypergraph/1','cora-consumer-hypergraph/2'):
         raise ValueError('invalid P2 consumer graph receipt')
-    if report.get('digest') != domain_hash('CORA:consumer-hypergraph:1',
+    version = int(report['schema'][-1])
+    if report.get('digest') != domain_hash(f'CORA:consumer-hypergraph:{version}',
                                            {k: v for k, v in report.items() if k != 'digest'}):
         raise ValueError('P2 consumer receipt digest mismatch')
     expected = consumer_hypergraph(repo, report.get('commit', ''),
-                                   ontology_path=report.get('ontology_path', ''))
+                                   ontology_path=report.get('ontology_path', ''), version=version)
     if expected != report:
         raise ValueError('P2 consumer graph differs from immutable Git source')
     return True

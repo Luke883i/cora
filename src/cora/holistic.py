@@ -60,7 +60,12 @@ def _coupling_groups(paths:list[str], pair_rows:list[dict], by_path:dict, owners
 def holistic_audit(repo:Path, revision:str='HEAD', *, max_commits:int=256,
                    focus:str|None=None, pr_index:dict|None=None,
                    manifest_mode:str='strict',role_manifest:str='cora.artifact-roles.json',
-                   ontology_manifest:str='cora.ontology.json') -> dict:
+                   ontology_manifest:str='cora.ontology.json', graph_version:int=1,
+                   focus_graph_version:int=1) -> dict:
+    if type(graph_version) is not int or graph_version not in (1,2):
+        raise ValueError('unsupported graph version')
+    if type(focus_graph_version) is not int or focus_graph_version not in (1,2) or (focus_graph_version == 2 and (graph_version != 2 or focus is None)):
+        raise ValueError('aligned focus requires graph v2 and a focused path')
     if manifest_mode not in ('strict', 'target_neutral') or not valid_path(role_manifest) or not valid_path(ontology_manifest):
         raise ValueError('unknown manifest classification policy')
     repo=Path(repo).resolve(strict=True)
@@ -76,7 +81,7 @@ def holistic_audit(repo:Path, revision:str='HEAD', *, max_commits:int=256,
                if source not in files}
     failures=[]
     try:
-        graph=graph_from_commit(repo,sha,ontology_path=ontology_manifest)
+        graph=graph_from_commit(repo,sha,ontology_path=ontology_manifest,version=graph_version)
     except (ValueError, KeyError) as exc:
         graph=None
         failures.append({'method':'python_graph_and_ontology',
@@ -140,10 +145,15 @@ def holistic_audit(repo:Path, revision:str='HEAD', *, max_commits:int=256,
         if not valid_path(focus) or focus not in files:
             raise ValueError('focus must identify a tracked Git file')
         try:
-            item=select_file(repo,focus,revision=sha)
+            item=select_file(repo,focus,revision=sha,graph_version=focus_graph_version,
+                             ontology_path=ontology_manifest if focus_graph_version == 2 else 'cora.ontology.json')
+            if focus_graph_version == 2 and item['graph_digest'] != (graph['graph_digest'] if graph else None):
+                raise ValueError('focused selection graph mismatch')
             details={'path':focus,'selection_state':item['selection']['state'],
                      'selection_digest':item['selection_digest'],
                      'safe_deletion_proven':False}
+            if focus_graph_version == 2:
+                details['graph_digest']=item['graph_digest']
         except (ValueError,KeyError) as exc:
             details={'path':focus,'selection_state':'DEBT_BLOCKED',
                      'unavailable_reason':type(exc).__name__,'safe_deletion_proven':False}
@@ -183,12 +193,16 @@ def holistic_audit(repo:Path, revision:str='HEAD', *, max_commits:int=256,
         report['not_configured'] = dict(sorted(missing.items()))
     if (role_manifest,ontology_manifest)!=('cora.artifact-roles.json','cora.ontology.json'):
         report['manifest_paths']={'artifact_roles':role_manifest,'ontology':ontology_manifest}
-    report['report_digest']=domain_hash('CORA:holistic:1',report)
+    if graph_version == 2:
+        report['schema']='cora-holistic/2'
+        report['graph_version']=2
+        report['graph_version_scope']='HOLISTIC_AND_FOCUSED_SELECTION' if focus_graph_version == 2 else 'HOLISTIC_STATIC_GRAPH_ONLY; FOCUSED_SELECTION_USES_LEGACY_DEFAULT'
+    report['report_digest']=domain_hash(f'CORA:holistic:{graph_version}',report)
     return report
 
 
 def verify_holistic(repo:Path, report:dict) -> bool:
-    if not isinstance(report,dict) or report.get('schema') != SCHEMA:
+    if not isinstance(report,dict) or report.get('schema') not in (SCHEMA,'cora-holistic/2'):
         raise ValueError('invalid holistic report')
     history=report['history']
     pr_entries={e['commit']:int(e['pr_association'][3:]) for e in history['events']
@@ -199,7 +213,9 @@ def verify_holistic(repo:Path, report:dict) -> bool:
                           focus=focus,pr_index=pr,
                           manifest_mode=report.get('manifest_mode','strict'),
                           role_manifest=report.get('manifest_paths',{}).get('artifact_roles','cora.artifact-roles.json'),
-                          ontology_manifest=report.get('manifest_paths',{}).get('ontology','cora.ontology.json'))
+                          ontology_manifest=report.get('manifest_paths',{}).get('ontology','cora.ontology.json'),
+                          graph_version=int(report['schema'][-1]),
+                          focus_graph_version=2 if report.get('graph_version_scope') == 'HOLISTIC_AND_FOCUSED_SELECTION' else 1)
     if actual != report:
         raise ValueError('holistic report cannot be replayed from committed Git state')
     return True

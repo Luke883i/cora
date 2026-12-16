@@ -622,6 +622,40 @@ class ForensicValueRouteTest(unittest.TestCase):
         from cora.reticulum import value_cut
         return value_cut(self.repo,self.c)
 
+    def test_versioned_retain_and_one_run(self):
+        from cora.one_run import run_one, verify_one
+        from cora.graph import consumer_hypergraph, graph_from_commit
+        self._one_run_contract()
+        legacy=self.plan()
+        c=copy.deepcopy(self.c);c.update(schema='cora-value-cut/3',graph_version=2)
+        for a in c['alternatives']:a['mode']='CHANGE'
+        c['alternatives'][1].update(mode='RETAIN',change_paths=[],claims={'local':'UNKNOWN'})
+        from cora.reticulum import value_cut
+        v=value_cut(self.repo,c)
+        self.assertEqual(legacy,self.plan())
+        self.assertIsNone(v['preferred_for_investigation'])
+        self.assertEqual(v['next_choice'],'INVESTIGATE_UNKNOWN_REQUIREMENTS')
+        retain=v['alternatives'][1]
+        self.assertEqual(retain['changed_paths'],[])
+        self.assertEqual(retain['review_seeds'],['src/pkg/b.py'])
+        self.assertTrue(retain['review_paths'])
+        self.assertEqual(v['source_graph_digest'],graph_from_commit(self.repo,self.head,version=2)['graph_digest'])
+        self.assertEqual(v['consumer_graph_digest'],consumer_hypergraph(self.repo,self.head,version=2)['digest'])
+        c['alternatives'][1]['claims']['local']='SATISFIES'
+        v=value_cut(self.repo,c)
+        retain=v['alternatives'][1]
+        self.assertIn('FORENSIC_REVIEW',retain['plan']['poc_cut'])
+        self.assertEqual(retain['plan']['goal_status'],'BLOCKED_EXTERNAL')
+        self.assertEqual(retain['plan']['poc_status'],'NOT_RUN')
+        report=run_one(self.repo,self.head,process='source',value_contract=c)
+        self.assertEqual(report['value_route']['plan'],v)
+        self.assertTrue(verify_one(self.repo,report,value_contract=c))
+        self.assertEqual(report['value_route']['authorization'],'NONE')
+        bad=copy.deepcopy(c);bad['alternatives'][1]['mode']='CHANGE'
+        with self.assertRaises(ValueError):value_cut(self.repo,bad)
+        bad=copy.deepcopy(c);bad['graph_version']=True
+        with self.assertRaises(ValueError):value_cut(self.repo,bad)
+
     def test_committed_consumer_changes_preference_and_actual_cut(self):
         before=self.plan()
         self.assertEqual(before['preferred_for_investigation'],'C')

@@ -121,12 +121,15 @@ def triage_features(*, entrypoint: bool, inbound_count: int, runtime_positive: b
 
 def examine_file(repo: Path, path: str, *, revision: str = 'HEAD',
                  ontology_path: str = 'cora.ontology.json',
-                 runtime_events: Path | None = None, ai_hypotheses: Path | None = None) -> dict:
+                 runtime_events: Path | None = None, ai_hypotheses: Path | None = None,
+                 graph_version: int = 1) -> dict:
     """Return a single-file evidence dossier tied to a Git commit.
 
     Graph may not be constructible without committed ontology: file still receives
     dossier, explicitly with graph UNKNOWN. No target source is executed.
     """
+    if type(graph_version) is not int or graph_version not in (1, 2):
+        raise ValueError('unsupported graph version')
     if not valid_path(path):
         raise ValueError('invalid scoped file path')
     repo = repo.resolve(strict=True)
@@ -138,7 +141,7 @@ def examine_file(repo: Path, path: str, *, revision: str = 'HEAD',
         raise ValueError('file absent from the selected Git commit; no dossier created')
     graph, graph_problem = None, None
     try:
-        graph = graph_from_commit(repo, commit, ontology_path)
+        graph = graph_from_commit(repo, commit, ontology_path, version=graph_version)
     except (ValueError, OSError, KeyError, TypeError) as exc:
         graph_problem = type(exc).__name__ + ': graph unavailable (committed ontology or parser problem)'
     node_id = 'file:' + path
@@ -251,7 +254,10 @@ def examine_file(repo: Path, path: str, *, revision: str = 'HEAD',
         'evidence_ids': sorted(evidence_ids),
                 'scope': 'read_only_single_file; immutable_git; static_python_partial; runtime_user_claims_only',
     }
-    payload['lab_digest'] = domain_hash('CORA:file-lab:1', payload)
+    if graph_version == 2:
+        payload['schema'] = 'cora-file-lab/2'
+        payload['graph_version'] = 2
+    payload['lab_digest'] = domain_hash(f'CORA:file-lab:{graph_version}', payload)
     return payload
 
 
@@ -261,13 +267,14 @@ def verify_lab(repo: Path, lab: dict, *, ontology_path: str = 'cora.ontology.jso
     A dossier containing runtime/AI claims requires separately stored input artifacts;
     it cannot be promoted to independently verified merely by rehashing JSON.
     """
-    if not isinstance(lab, dict) or lab.get('schema') != SCHEMA:
+    if not isinstance(lab, dict) or lab.get('schema') not in (SCHEMA, 'cora-file-lab/2'):
         raise ValueError('invalid lab dossier')
-    if lab.get('lab_digest') != domain_hash('CORA:file-lab:1', {k: v for k, v in lab.items() if k != 'lab_digest'}):
+    version = int(lab['schema'][-1])
+    if lab.get('lab_digest') != domain_hash(f'CORA:file-lab:{version}', {k: v for k, v in lab.items() if k != 'lab_digest'}):
         raise ValueError('invalid lab digest')
     if lab['ai']['status'] != 'NOT_SUPPLIED' or lab['levels']['L5_operational']['runtime'] != 'NOT_SUPPLIED':
         raise ValueError('external annotations cannot receive source-only revalidation')
-    actual = examine_file(repo, lab['path'], revision=lab['commit'], ontology_path=ontology_path)
+    actual = examine_file(repo, lab['path'], revision=lab['commit'], ontology_path=ontology_path, graph_version=version)
     if lab != actual:
         raise ValueError('file lab not reproducible against committed Git objects')
     return True
@@ -292,9 +299,12 @@ def ai_prompt(lab: dict) -> dict:
 
 def record_human_decision(lab: dict, *, actor: str, role: str, action: str, rationale: str,
                           second_reviewer: str = '') -> dict:
-    if not isinstance(lab, dict) or lab.get('schema') != SCHEMA:
+    if not isinstance(lab, dict) or lab.get('schema') not in (SCHEMA, 'cora-file-lab/2'):
         raise ValueError('invalid source lab')
-    if lab.get('lab_digest') != domain_hash('CORA:file-lab:1', {k:v for k,v in lab.items() if k!='lab_digest'}):
+    version = int(lab['schema'][-1])
+    if version == 2 and (type(lab.get('graph_version')) is not int or lab['graph_version'] != 2):
+        raise ValueError('invalid source lab graph version')
+    if lab.get('lab_digest') != domain_hash(f'CORA:file-lab:{version}', {k:v for k,v in lab.items() if k!='lab_digest'}):
         raise ValueError('unverified lab digest')
     if action not in TREATMENTS or not actor or not isinstance(actor, str) or len(actor)>128:
         raise ValueError('invalid human action or actor')
