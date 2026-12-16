@@ -73,6 +73,13 @@ def verify_cora_oneshell_text(text: str) -> dict[str, str]:
 
 
 SCHEMA = "cora-chat-iteration/1"
+TOMOGRAPHY_SCHEMA = "cora-chat-iteration/2"
+TOMOGRAPHY_LENSES = frozenset({"ontological", "purpose", "static", "historical",
+                               "dynamic", "causal", "economic", "epistemic", "governance"})
+# Review questions, not a mandatory list of implementation domains.
+TOMOGRAPHY_SCOPE_AXES = frozenset({"value", "experience", "domain", "data", "software",
+                                  "repository", "runtime", "security", "operations",
+                                  "economics", "governance", "legal-ethical"})
 BUNDLE_SCHEMA = "cora-chat-bundle/1"
 MAX_ROUNDS = 128
 MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
@@ -129,9 +136,13 @@ def _rows(data: object, keys: set[str], what: str) -> list[dict]:
 
 
 def validate_step(step: object) -> dict:
-    if not isinstance(step, dict) or set(step) != {
-        "schema", "session_id", "iteration", "intent", "actions", "roadmap",
-        "falsifiers", "dod", "gaps", "next_step"} or step["schema"] != SCHEMA:
+    fields = {"schema", "session_id", "iteration", "intent", "actions", "roadmap",
+              "falsifiers", "dod", "gaps", "next_step"}
+    if not isinstance(step, dict) or step.get("schema") not in (SCHEMA, TOMOGRAPHY_SCHEMA):
+        raise ValueError("invalid chat iteration contract")
+    if step["schema"] == TOMOGRAPHY_SCHEMA:
+        fields.add("tomography")
+    if set(step) != fields:
         raise ValueError("invalid chat iteration contract")
     if not isinstance(step["session_id"], str) or not SESSION.fullmatch(step["session_id"]):
         raise ValueError("invalid chat session id")
@@ -209,8 +220,103 @@ def validate_step(step: object) -> dict:
                   for ref in action["dod_refs"]}
     if not missing.issubset(actionable):
         raise ValueError("unresolved DoD obligations missing a live falsification roadmap")
+    if step["schema"] == TOMOGRAPHY_SCHEMA:
+        _validate_tomography(step)
     return step
 
+
+def _validate_tomography(step: dict) -> None:
+    """Check declared coverage, not the truth/completeness of host inference."""
+    view = step["tomography"]
+    if not isinstance(view, dict) or set(view) not in ({"context", "domains"}, {"context", "domains", "scope_review"}):
+        raise ValueError("invalid tomography projection")
+    context = view["context"]
+    if not isinstance(context, dict) or set(context) != {"revision", "tree", "base", "focus"}:
+        raise ValueError("invalid tomography context")
+    for key in ("revision", "tree", "base"):
+        if not isinstance(context[key], str) or not SHA.fullmatch(context[key]):
+            raise ValueError("tomography requires exact Git identity")
+    if context["focus"] is not None:
+        _string(context["focus"], "tomography focus", 1024)
+    leaves = {n["id"]: n for n in step["dod"]["nodes"] if not n["depends_on"]}
+    if not any(n["scope"] == "EXTERNAL" for n in leaves.values()):
+        raise ValueError("tomography requires external acceptance boundary")
+    domains = _rows(view["domains"], {"id", "disposition", "reason", "owner", "rollback",
+                                      "lenses", "dod_refs", "falsifier_refs"}, "tomography domains")
+    lenses, covered = set(), set()
+    falsifiers = {f["id"] for f in step["falsifiers"]}
+    for domain in domains:
+        for key in ("reason", "owner", "rollback"):
+            _string(domain[key], "tomography " + key)
+        refs, kinds = domain["dod_refs"], domain["lenses"]
+        if (not isinstance(kinds, list) or not kinds or
+                any(not isinstance(k, str) or k not in TOMOGRAPHY_LENSES for k in kinds) or
+                len(set(kinds)) != len(kinds)):
+            raise ValueError("invalid tomography lenses")
+        if (not isinstance(refs, list) or any(not isinstance(r, str) or r not in leaves for r in refs)
+                or len(set(refs)) != len(refs)):
+            raise ValueError("invalid tomography leaf references")
+        challenges = domain["falsifier_refs"]
+        if (not isinstance(challenges, list) or not challenges or
+                any(not isinstance(f, str) or f not in falsifiers for f in challenges) or
+                len(set(challenges)) != len(challenges)):
+            raise ValueError("tomography domain lacks falsifier reference")
+        disposition = domain["disposition"]
+        if disposition == "EXCLUDED":
+            if refs:
+                raise ValueError("excluded tomography domain cannot carry obligations")
+        elif disposition in ("REQUIRED", "UNKNOWN"):
+            if not refs:
+                raise ValueError("unlinked tomography domain")
+            if disposition == "UNKNOWN" and all(leaves[r]["observation"] == "REPORTED_OBSERVED" for r in refs):
+                raise ValueError("unknown tomography domain lacks open obligation")
+            if any(not any(ref in road["dod_refs"] and set(challenges) & set(road["falsifier_refs"])
+                           for road in step["roadmap"]) for ref in refs):
+                raise ValueError("tomography domain lacks linked falsification route")
+            covered.update(refs)
+        else:
+            raise ValueError("invalid tomography disposition")
+        lenses.update(kinds)
+    if lenses != TOMOGRAPHY_LENSES or covered != set(leaves):
+        raise ValueError("incomplete tomography lens or leaf coverage")
+    # Old /2 receipts remain readable. The adopted method requests the explicit
+    # review for new work; presence is not proof of semantic completeness.
+    if "scope_review" in view:
+        review = _rows(view["scope_review"], {"id", "reason", "domain_refs"},
+                       "tomography scope review")
+        if {row["id"] for row in review} != TOMOGRAPHY_SCOPE_AXES:
+            raise ValueError("incomplete tomography scope review")
+        domain_ids = {d["id"] for d in domains}
+        reviewed = set()
+        for row in review:
+            _string(row["reason"], "scope review rationale")
+            refs = row["domain_refs"]
+            if (not isinstance(refs, list) or not refs or
+                    any(not isinstance(ref, str) or ref not in domain_ids for ref in refs) or
+                    len(set(refs)) != len(refs)):
+                raise ValueError("invalid scope review domain reference")
+            reviewed.update(refs)
+        if reviewed != domain_ids:
+            raise ValueError("unreviewed tomography domain")
+
+
+def _bind_tomography(step: dict, receipt: dict) -> None:
+    """Bind declared observation context; full native Git replay remains separate."""
+    if step["schema"] != TOMOGRAPHY_SCHEMA:
+        return
+    baseline = receipt.get("baseline_pr36")
+    if not isinstance(baseline, dict) or not isinstance(baseline.get("source_process"), dict):
+        raise ValueError("tomography requires source process context")
+    process = baseline["source_process"]
+    context = step["tomography"]["context"]
+    if ("focus" not in baseline or "focus" not in process or
+            context != {"revision": receipt.get("commit"), "tree": receipt.get("tree"),
+                    "base": process.get("change_base"), "focus": baseline.get("focus")} or
+            process.get("commit") != context["revision"] or
+            process.get("focus") != context["focus"] or
+            baseline.get("commit") != context["revision"] or
+            baseline.get("tree") != context["tree"]):
+        raise ValueError("tomography receipt context mismatch")
 
 
 def load_chat_step(path: Path) -> dict:
@@ -329,6 +435,7 @@ def _read_archive(path: Path) -> tuple[dict, int, str | None, str | None]:
                 raise ValueError("noncanonical/misaligned chat iteration")
             receipt_bytes = z.read(_entry(prefix, "source-receipt.json"))
             receipt = _validate_receipt(_strict_json(receipt_bytes))
+            _bind_tomography(step, receipt)
             if receipt_bytes != _json(receipt):
                 raise ValueError("noncanonical source receipt")
             trace_bytes = z.read(_entry(prefix, "dod.json"))
@@ -367,6 +474,13 @@ def _contract_fields(step: dict) -> dict:
         for row in rows:
             for key in keys:
                 fields[group, row['id'], key] = row[key]
+    if step["schema"] == TOMOGRAPHY_SCHEMA:
+        view = step["tomography"]
+        fields[('tomography', 'domains')] = sorted(view['domains'], key=lambda d: d['id'])
+        fields[('tomography', 'focus')] = view['context']['focus']
+        fields[('tomography', 'base')] = view['context']['base']
+        if 'scope_review' in view:
+            fields[('tomography', 'scope_review')] = sorted(view['scope_review'], key=lambda r: r['id'])
     return fields
 
 
@@ -420,7 +534,7 @@ def _reconcile_steps(steps: tuple) -> dict:
             path = change['path']
             if change['kind'] == 'EQUIVALENT':
                 continue
-            if path[0] in ('intent', 'goal'):
+            if path[0] in ('intent', 'goal', 'tomography'):
                 touched.add(goal)
             elif path[0] == 'dod':
                 if path[1] in ids:
@@ -748,6 +862,7 @@ def verify_chat_bundle(path: Path, *, expected_receipt: dict | None = None) -> d
 def append_chat_iteration(bundle: Path, *, repo: Path, step: dict, receipt: dict) -> dict:
     validate_step(step)
     _validate_receipt(receipt)
+    _bind_tomography(step, receipt)
     target = Path(bundle).absolute()
     source = Path(repo).resolve(strict=True)
     if target == source or source in target.parents or target.parent == source:
@@ -829,6 +944,19 @@ def _render_verified_snapshot(bundle: Path, *, expected_receipt: dict | None = N
     def h(value: object) -> str:
         return escape(str(value), quote=True)
 
+    tomography = ""
+    reviewed_view = step.get("tomography", {}).get("scope_review")
+    if step["schema"] == TOMOGRAPHY_SCHEMA:
+        domains = step["tomography"]["domains"]
+        tomography = ('<details><summary>Engineering domains and evidence lenses (caller-declared)</summary><ul>' +
+                      ''.join('<li>' + h(d['id']) + ' [' + h(d['disposition']) + ']: ' +
+                              h(d['reason']) + ' | owner: ' + h(d['owner']) + ' | lenses: ' +
+                              h(', '.join(d['lenses'])) + ' | DoD: ' + h(', '.join(d['dod_refs'])) +
+                              ' | falsifiers: ' + h(', '.join(d['falsifier_refs'])) + ' | rollback: ' + h(d['rollback']) + '</li>' for d in domains) + '</ul></details>')
+    if reviewed_view:
+        tomography += ('<details><summary>Scope questions and declared reasons</summary><ul>' +
+                       ''.join('<li>' + h(r['id']) + ': ' + h(r['reason']) + ' | domains: ' +
+                               h(', '.join(r['domain_refs'])) + '</li>' for r in reviewed_view) + '</ul></details>')
     anchors = {n["id"]: f'dod-{i + 1}' for i, n in enumerate(step["dod"]["nodes"])}
     rows = []
     for node in step["dod"]["nodes"]:
@@ -923,6 +1051,36 @@ def _render_verified_snapshot(bundle: Path, *, expected_receipt: dict | None = N
         f'<section id="{key}"><h3>{label}</h3><p>Copy this into your authorized chat:</p>'
         f'<blockquote>{h(instruction)}</blockquote></section>'
         for key, label, instruction in choices)
+    compact = ""
+    close_details = ""
+    responsive = ""
+    if reviewed_view:
+        # One visible next derived from existing continuation, never a new choice.
+        next_text = (value_next["question"] or value_next["action"]) if value_next else cockpit["recommended"] + ": " + cockpit["what_changed"]
+        first = cockpit["next_unresolved"]
+        blocker = (cockpit["what_changed"] if cockpit["recommended"] == "REPLAN" else
+                   next((n["acceptance"] for n in step["dod"]["nodes"] if n["id"] == first),
+                        cockpit["what_changed"]))
+        compact = f'''<section id="oneshell" aria-label="CORA OneShell">
+<h2>CORA OneShell</h2>
+<p data-slot="ESITO"><strong>ESITO</strong> | BLOCKED_EXTERNAL: independent acceptance is still open.</p>
+<div data-slot="A"><h3>A | Your goal</h3><p>{h(step['intent'])}</p><p>{h(cockpit['what_changed'])}</p>
+<p>Scope review: {len(reviewed_view)} questions considered; reasons are caller-declared, not proof of completeness.</p></div>
+<p data-slot="B"><strong>B</strong> | Archive checked. This reader executes no target tests.</p>
+<p data-slot="PROVA"><strong>PROVA</strong> | Git <code>{h(receipt['commit'])}</code>. Source receipt and caller reports; independent runtime proof not established.</p>
+<p data-slot="EDGE"><strong>EDGE</strong> | {h(blocker)} Independent acceptance remains open.</p>
+<p data-slot="NEXT"><strong>NEXT</strong> | {h(next_text)} Copy-only; authorization is separate.</p>
+</section><details id="technical"><summary>Technical evidence and roadmap</summary>'''
+        close_details = "</details>"
+        responsive = """
+*{box-sizing:border-box}body{width:100%;padding:1rem;overflow-wrap:anywhere}
+section,details,table,td,th,blockquote{min-width:0;max-width:100%;overflow-wrap:anywhere}
+table{table-layout:fixed}td,th{padding:.35rem}summary{cursor:pointer;color:#155e75;font-weight:600}
+:focus-visible{outline:3px solid #155e75;outline-offset:3px}
+#oneshell{border:1px solid #64748b}#oneshell h3{font-size:1.1rem}#oneshell [data-slot]{border-top:1px solid #d6d3d1;padding-top:.5rem}
+@media(max-width:600px){table,thead,tbody,tr,th,td{display:block;width:100%}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}tbody tr{border:1px solid #d6d3d1;margin:.5rem 0}td,th{border:0}
+tbody td::before{display:block;font-weight:600}tbody td:nth-of-type(1)::before{content:"Acceptance"}tbody td:nth-of-type(2)::before{content:"Scope"}tbody td:nth-of-type(3)::before{content:"State"}tbody td:nth-of-type(4)::before{content:"Depends on"}}
+"""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
@@ -934,10 +1092,13 @@ section{{background:white;border:1px solid #d6d3d1;border-radius:.5rem;margin:1r
 table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid #d6d3d1;text-align:left;padding:.5rem;vertical-align:top}}
 th{{background:#f2f4f7}}.choice{{display:inline-block;border:1px solid #475569;padding:.5rem;margin:.3rem;border-radius:.4rem}}
 code{{overflow-wrap:anywhere}}blockquote{{border-left:3px solid #334155;padding:.5rem 1rem}}:target{{outline:2px solid #0e7490}}
+{responsive}
 </style></head><body>
 <header><h1>CORA — verified ZIP decision navigator</h1>
 <p><strong>Read-only, offline and non-executing.</strong> Not a live ChatGPT plugin. Links navigate only within this document.</p>
-<nav aria-label="Decision navigation">{nav}</nav></header><main>
+{('<nav aria-label="Decision navigation">' + nav + '</nav>') if not reviewed_view else ""}</header><main>
+{compact}
+{('<nav aria-label="Decision navigation">' + nav + '</nav>') if reviewed_view else ""}
 <section id="start"><h2>Start here — four beginner steps</h2>
 <ol><li><strong>Read Overview:</strong> note the exact Git SHA, the reported state and the first open condition.</li>
 <li><strong>Inspect DoD, Roadmap and Blockers:</strong> each necessary AND condition needs evidence; a caller's report is not independent proof.</li>
@@ -961,7 +1122,7 @@ code{{overflow-wrap:anywhere}}blockquote{{border-left:3px solid #334155;padding:
 <p><strong>Unknown:</strong> remaining time, remaining phases, product acceptance, reviewer and host authority.</p></section>
 <section id="dod"><h2>AND obligations and evidence</h2>
 <p>States are derived from caller reports in a verified ZIP, not independently witnessed target behavior.</p>
-<table><thead><tr><th>ID</th><th>Acceptance</th><th>Scope</th><th>State</th><th>Depends on</th></tr></thead>
+{tomography}<table><thead><tr><th>ID</th><th>Acceptance</th><th>Scope</th><th>State</th><th>Depends on</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table></section>
 <section id="roadmap"><h2>Reported roadmap</h2>{('<p>Caller history, not the combined NEXT.</p>') if "value_next" in continuation else ''}<ol>{''.join(roads)}</ol></section>
 <section id="gaps"><h2>Unresolved gaps</h2><ul>{''.join(gaps)}</ul></section>
@@ -970,7 +1131,7 @@ code{{overflow-wrap:anywhere}}blockquote{{border-left:3px solid #334155;padding:
 {instructions}
 <section id="boundary"><h2>Proof boundary</h2><p>{h(report["status"])}</p>
 <p>Authorization: NONE. Product: BLOCKED_EXTERNAL. No link writes Git, runs tests, approves a release or automatically replans. Reverify and reopen the latest ZIP after each iteration.</p></section>
-</main></body></html>
+{close_details}</main></body></html>
 """
 
 def render_verified_cockpit(bundle: Path, *, expected_receipt: dict | None = None) -> str:

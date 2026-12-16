@@ -807,7 +807,7 @@
       "project_sources": [
         {
           "path": "docs/AGENT_ADOPTION.md",
-          "git_blob": "54596034445e02775e7ee314e3644e50d2916cde",
+          "git_blob": "40e10e658a25df51636e8ce25e3110d820ada114",
           "role": "METHOD_AND_ROUTING"
         },
         {

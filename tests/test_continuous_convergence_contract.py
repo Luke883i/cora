@@ -262,4 +262,34 @@ class EnforcedMethodDoDTests(unittest.TestCase):
         self.assertEqual(len(lesions),12)
 
 
+class EngineeringTomographyContractTests(unittest.TestCase):
+    def test_root_template_reuses_reticulum_and_preserves_external_boundary(self):
+        from cora.chat_bundle import TOMOGRAPHY_LENSES, TOMOGRAPHY_SCHEMA, TOMOGRAPHY_SCOPE_AXES
+        from cora.reticulum import value_cut
+        import subprocess
+        extension = json.loads(OWNER.read_text())['continuous_convergence_extension']['engineering_tomography']
+        self.assertEqual(extension['authority'], 'NONE')
+        self.assertEqual(extension['default'], 'ADOPTED_HOST_METHOD_ONLY')
+        self.assertEqual(extension['step_schema'], TOMOGRAPHY_SCHEMA)
+        self.assertEqual(set(extension['lenses']), TOMOGRAPHY_LENSES)
+        self.assertEqual(set(extension['scope_review']['axes']), TOMOGRAPHY_SCOPE_AXES)
+        self.assertTrue(extension['scope_review']['default_for_new_host_work'])
+        self.assertIn('scope_review', (ROOT / 'docs/AGENT_ADOPTION.md').read_text())
+        self.assertEqual(extension['relay'], 'EXPLICIT_OPT_IN_ONLY')
+        self.assertEqual(extension['root_owner'], 'src/cora/reticulum.py')
+        self.assertEqual(extension['runtime_owner'], 'src/cora/chat_bundle.py')
+        template = extension['qualification_template']
+        self.assertNotIn('revision', template)
+        sha = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
+        plan = value_cut(ROOT, {**template, 'revision': sha})
+        self.assertEqual(len(plan['obligations']), 15)
+        self.assertEqual(plan['authorization'], 'NONE')
+        self.assertEqual(plan['goal_status'], EXTERNAL)
+        leaves = [n for n in template['nodes'] if not n['depends_on']]
+        self.assertEqual(len(leaves), 10)
+        model = {n['id']: MODEL for n in leaves if n['scope'] != 'EXTERNAL'}
+        self.assertEqual(assess_cut(template['nodes'], template['goal'], model)['status'], EXTERNAL)
+        model['S_INTENT'] = REFUTED
+        self.assertEqual(assess_cut(template['nodes'], template['goal'], model)['status'], REFUTED)
+
 if __name__=='__main__':unittest.main()

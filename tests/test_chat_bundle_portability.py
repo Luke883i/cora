@@ -50,6 +50,170 @@ class ChatBundleTests(unittest.TestCase):
                      'blocks':['D2'], 'next_action':'Obtain qualified reviewer readback'}],
             'next_step':'Keep proof claims BLOCKED_EXTERNAL until independently observed'}
 
+    def tomography_step(self, n=1, commit=None):
+        from cora.chat_bundle import TOMOGRAPHY_LENSES
+        step = self.step(n)
+        step['schema'] = 'cora-chat-iteration/2'
+        step['roadmap'][0]['dod_refs'].append('D1')
+        step['tomography'] = {
+            'context': {'revision': commit or self.sha, 'tree': 'c'*40,
+                        'base': 'd'*40, 'focus': None},
+            'domains': [
+                {'id': 'source', 'disposition': 'REQUIRED', 'reason': '<source> identity',
+                 'owner': 'maintainer', 'rollback': 'retain original commit',
+                 'lenses': sorted(TOMOGRAPHY_LENSES - {'governance', 'dynamic'}), 'dod_refs': ['D1'], 'falsifier_refs': ['F1']},
+                {'id': 'review', 'disposition': 'UNKNOWN', 'reason': 'review absent',
+                 'owner': 'independent reviewer', 'rollback': 'keep blocked',
+                 'lenses': ['governance'], 'dod_refs': ['D2'], 'falsifier_refs': ['F1']},
+                {'id': 'runtime', 'disposition': 'EXCLUDED', 'reason': 'source-only fixture',
+                 'owner': 'target owner', 'rollback': 'reopen if behavior needed',
+                 'lenses': ['dynamic'], 'dod_refs': [], 'falsifier_refs': ['F1']}]}
+        return step
+
+    def tomography_receipt(self, commit=None):
+        receipt = self.receipt(commit)
+        receipt['tree'] = 'c'*40
+        receipt['baseline_pr36'] = {'commit': receipt['commit'], 'tree': receipt['tree'],
+                                    'focus': None, 'source_process': {'commit': receipt['commit'],
+                                    'change_base': 'd'*40, 'focus': None}}
+        return receipt
+
+    def test_tomography_declared_domain_coverage(self):
+        step = self.tomography_step()
+        self.assertIs(validate_step(step), step)
+        for change in (
+                lambda s: s['tomography']['domains'].pop(),
+                lambda s: s['tomography']['domains'][0].update(dod_refs=[]),
+                lambda s: s['tomography']['domains'][2].update(dod_refs=['D1']),
+                lambda s: s['tomography']['domains'][2].update(falsifier_refs=[]),
+                lambda s: s['tomography']['domains'][0].update(falsifier_refs=['missing']),
+                lambda s: s['tomography']['domains'][0].update(disposition='UNKNOWN'),
+                lambda s: s['tomography']['domains'][0].update(dod_refs=['D2']),
+                lambda s: s['roadmap'][0].update(dod_refs=['D2']),
+                lambda s: s['tomography']['domains'][0].update(rollback=''),
+                lambda s: s['dod']['nodes'][1].update(observation='REPORTED_OBSERVED', evidence_refs=['self']),
+                lambda s: s['dod']['nodes'][1].update(scope='SOURCE'),
+                lambda s: s['tomography']['context'].update(revision='HEAD')):
+            bad = copy.deepcopy(step); change(bad)
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                validate_step(bad)
+
+    def test_tomography_semantic_omission_requires_target_oracle(self):
+        # A persistent-data target requires retention. A structurally coherent
+        # but false host classification is not discoverable from the map alone.
+        step = self.tomography_step()
+        step['tomography']['domains'][0]['id'] = 'data-retention'
+        self.assertIs(validate_step(step), step)
+        def target_oracle(s):
+            return any(d['id'] == 'data-retention' and d['disposition'] == 'REQUIRED'
+                       for d in s['tomography']['domains'])
+        self.assertTrue(target_oracle(step))
+        step['tomography']['domains'][0]['id'] = 'unrelated-domain'
+        self.assertIs(validate_step(step), step)  # deliberate semantic survivor
+        self.assertFalse(target_oracle(step))
+
+    def test_tomography_context_binding_and_atomic_rejection(self):
+        step = self.tomography_step()
+        receipt = self.tomography_receipt()
+        append_chat_iteration(self.bundle, repo=self.repo, step=step, receipt=receipt)
+        original = self.bundle.read_bytes()
+        for key, value in [('revision', 'b'*40), ('tree', 'b'*40), ('base', 'b'*40), ('focus', 'other.py')]:
+            bad = self.tomography_step(2); bad['tomography']['context'][key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'context mismatch'):
+                append_chat_iteration(self.bundle, repo=self.repo, step=bad, receipt=receipt)
+            self.assertEqual(self.bundle.read_bytes(), original)
+        bad = self.tomography_receipt(); bad['baseline_pr36']['source_process']['focus'] = 'other.py'
+        with self.assertRaisesRegex(ValueError, 'context mismatch'):
+            append_chat_iteration(self.bundle, repo=self.repo, step=self.tomography_step(2), receipt=bad)
+
+    def test_tomography_contract_change_suppresses_stale_next(self):
+        receipt = self.tomography_receipt()
+        append_chat_iteration(self.bundle, repo=self.repo, step=self.tomography_step(), receipt=receipt)
+        changed = self.tomography_step(2)
+        changed['tomography']['domains'][0]['reason'] = 'different declared need'
+        report = append_chat_iteration(self.bundle, repo=self.repo, step=changed, receipt=receipt)
+        c = report['continuation']
+        self.assertEqual(c['decision'], 'REVIEW_CHANGED_CONTRACT')
+        self.assertEqual(c['next_falsification_actions'], [])
+        self.assertIn('D1', c['contract_review']['review_leaves'])
+        self.assertIn('D2', c['contract_review']['review_leaves'])
+        # Removing the projection cannot silently return to legacy next advice.
+        report = append_chat_iteration(self.bundle, repo=self.repo, step=self.step(3), receipt=self.receipt())
+        self.assertEqual(report['continuation']['decision'], 'REVIEW_CHANGED_CONTRACT')
+
+    def test_tomography_source_change_and_stall(self):
+        append_chat_iteration(self.bundle, repo=self.repo, step=self.tomography_step(), receipt=self.tomography_receipt())
+        sha = 'b'*40
+        for i in (2, 3, 4):
+            report = append_chat_iteration(self.bundle, repo=self.repo,
+                step=self.tomography_step(i, sha), receipt=self.tomography_receipt(sha))
+            if i == 2:
+                self.assertEqual(report['continuation']['decision'], 'REVALIDATE_CHANGED_SOURCE')
+        self.assertEqual(report['continuation']['decision'], 'REPLAN_STALLED_REPORTS')
+        self.assertFalse(report['continuation']['product_accepted'])
+
+    def test_tomography_cockpit_details_do_not_hide_blockers(self):
+        from cora.chat_bundle import render_verified_cockpit
+        receipt = self.tomography_receipt()
+        append_chat_iteration(self.bundle, repo=self.repo, step=self.tomography_step(), receipt=receipt)
+        html = render_verified_cockpit(self.bundle, expected_receipt=receipt)
+        self.assertIn('<details><summary>Engineering domains', html)
+        self.assertIn('&lt;source&gt; identity', html)
+        self.assertNotIn('<source> identity', html)
+        self.assertIn('Separate qualified reviewer absent', html.split('</details>', 1)[1])
+        self.assertIn('Authorization: NONE', html)
+
+    def reviewed_tomography_step(self, n=1):
+        from cora.chat_bundle import TOMOGRAPHY_SCOPE_AXES
+        step = self.tomography_step(n)
+        step['tomography']['scope_review'] = [
+            {'id': axis, 'reason': 'Fixture review of ' + axis,
+             'domain_refs': ['source', 'review', 'runtime']}
+            for axis in sorted(TOMOGRAPHY_SCOPE_AXES)]
+        return step
+
+    def test_scope_review_coverage_and_legacy(self):
+        step = self.reviewed_tomography_step()
+        self.assertIs(validate_step(step), step)
+        self.assertIsNotNone(validate_step(self.tomography_step()))
+        for change in (
+                lambda rows: rows.pop(),
+                lambda rows: rows[0].update(domain_refs=['missing']),
+                lambda rows: rows[0].update(reason=''),
+                lambda rows: rows[0].update(domain_refs=[]),
+                lambda rows: [r.update(domain_refs=['source']) for r in rows]):
+            bad = copy.deepcopy(step)
+            change(bad['tomography']['scope_review'])
+            with self.assertRaises(ValueError):
+                validate_step(bad)
+
+    def test_scope_review_change_requires_reconciliation(self):
+        receipt = self.tomography_receipt()
+        append_chat_iteration(self.bundle, repo=self.repo, step=self.reviewed_tomography_step(), receipt=receipt)
+        changed = self.reviewed_tomography_step(2)
+        changed['tomography']['scope_review'][0]['reason'] = 'New effect needs review'
+        report = append_chat_iteration(self.bundle, repo=self.repo, step=changed, receipt=receipt)
+        self.assertEqual(report['continuation']['decision'], 'REVIEW_CHANGED_CONTRACT')
+        self.assertFalse(report['continuation'].get('value_next'))
+        from cora.chat_bundle import render_verified_cockpit
+        html = render_verified_cockpit(self.bundle, expected_receipt=receipt)
+        edge = html.split('data-slot="EDGE"', 1)[1].split('</p>', 1)[0]
+        self.assertIn('verification strategy changed', edge)
+
+    def test_reviewed_cockpit_keeps_visible_boundary(self):
+        from cora.chat_bundle import render_verified_cockpit
+        step = self.reviewed_tomography_step()
+        step['tomography']['scope_review'][0]['reason'] = '<script>untrusted</script>'
+        receipt = self.tomography_receipt()
+        append_chat_iteration(self.bundle, repo=self.repo, step=step, receipt=receipt)
+        html = render_verified_cockpit(self.bundle, expected_receipt=receipt)
+        import re
+        self.assertEqual(re.findall(r'data-slot="([A-Z]+)"', html),
+                         ['ESITO', 'A', 'B', 'PROVA', 'EDGE', 'NEXT'])
+        self.assertIn('Independent acceptance remains open.', html.split('<details id="technical">')[0])
+        self.assertIn('&lt;script&gt;untrusted&lt;/script&gt;', html)
+        self.assertNotIn('<script>untrusted</script>', html)
+
     def test_strict_portable_json_rejects_nonfinite_and_duplicate_values(self):
         """Hostile JSON must not vary across Python and RFC-compliant parsers."""
         from cora.chat_bundle import _strict_json
