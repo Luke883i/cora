@@ -485,7 +485,10 @@ def _validate_current_documentation_dod(historical: dict, current: dict) -> None
                 # Exact successor: evidence readback and original value-route owner.
                 "5be07c6ee2107194cc92b13beddaa83e53af7d3fe3268db9953b6ffc36ad7418",
                 # Exact successor: unified continuation decision, same authority.
-                "cc7718c9885db772c6de3100a5791b4bb3aaf4e035ae9854451bce1a38745f98"):
+                "cc7718c9885db772c6de3100a5791b4bb3aaf4e035ae9854451bce1a38745f98",
+                # Exact successor: mandatory R0 route, source pins and Host witness;
+                # no change to historical data, rights or acceptance authority.
+                "4bfdd763261af9692da63149c55900547e14e41b6171ef6fc14cc58684ae645a"):
 
             raise ValueError("unauthorized postmigration OneShell experience DoD evolution")
 
