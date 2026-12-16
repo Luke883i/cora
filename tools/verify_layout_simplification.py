@@ -490,7 +490,7 @@ def _validate_current_documentation_dod(historical: dict, current: dict) -> None
                 # no change to historical data, rights or acceptance authority.
                 "4bfdd763261af9692da63149c55900547e14e41b6171ef6fc14cc58684ae645a",
                 # Engineering Tomography: exact method source rebind; R0 unchanged.
-                "c1303d535fcff1dc356ebd679503fbfca9e9374bada2ce90a4a17ac5a7631880"):
+                "3b8cab92ab4b3fded91d9452c9cf1e3fb893afad95d436b021245b50ab35782d"):
 
             raise ValueError("unauthorized postmigration OneShell experience DoD evolution")
 
