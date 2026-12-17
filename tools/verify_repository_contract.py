@@ -59,6 +59,15 @@ COMMANDS = (
 
 
 
+PRODUCT_TITLE = "# CORA — Continuous Ontological Repository Assurance\n"
+PROGRAMME_BADGE = "![AOSP — experimental method](.github/aosp-programme.svg)\n\n"
+
+
+def valid_readme_header(readme: str) -> bool:
+    """The CORA H1 may follow only the exact non-authorizing local research badge."""
+    return readme.startswith((PRODUCT_TITLE, PROGRAMME_BADGE + PRODUCT_TITLE))
+
+
 def audit_product_positioning(root: Path, readme: str) -> list[str]:
     """Source-derived CTO disclosure gate, NOT enterprise/user/runtime certification.
 
@@ -185,10 +194,9 @@ def audit_contract(root: Path, *, readme_override: str | None = None) -> list[st
     for token in ('product', 'software', 'repository', 'not', 'python'):
         if token not in front:
             errors.append('first-read-missing:' + token)
-    title = '# CORA — Continuous Ontological Repository Assurance'
-    # The standalone product title is the first line.
-    # Programme badges or competing identity prefixes fail closed.
-    proper_header = readme.startswith(title + '\n')
+    title = PRODUCT_TITLE.rstrip('\n')
+    # Only the canonical research badge may precede the standalone product H1.
+    proper_header = valid_readme_header(readme)
     if not proper_header:
         errors.append('full-product-name-missing')
     # The H1 is the sole canonical acronym expansion. Requiring a second

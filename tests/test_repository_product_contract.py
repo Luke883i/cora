@@ -23,11 +23,18 @@ class RepositoryContract(unittest.TestCase):
     def test_novice_static_readme_and_links(self):
         self.assertEqual(audit_contract(ROOT), [])
     def test_standalone_product_identity_fails_closed_on_foreign_header(self):
-        """CORA's first heading is sufficient; unverifiable prefixes are rejected."""
+        """The exact local research badge is allowed; foreign prefixes are rejected."""
         readme = (ROOT / 'README.md').read_text('utf-8')
         title = '# CORA — Continuous Ontological Repository Assurance'
-        self.assertTrue(readme.startswith(title))
+        badge = "![AOSP — experimental method](.github/aosp-programme.svg)\n\n"
+        self.assertTrue(readme.startswith(badge + title + "\n"))
         self.assertEqual(audit_contract(ROOT), [])
+        self.assertEqual(audit_contract(ROOT, readme_override=readme.removeprefix(badge)), [])
+        for forged in (badge.replace("experimental method", "certified release"),
+                       badge.replace(".github/aosp-programme.svg", "https://example.invalid/badge.svg"),
+                       badge + badge):
+            self.assertIn("full-product-name-missing", audit_contract(
+                ROOT, readme_override=forged + readme.removeprefix(badge)))
         for prefix in ('[![Fake approval](https://example.invalid/badge.svg)](https://example.invalid)\n\n',
                        '<!-- programme-header:v2 -->\n',
                        '> Claimed externally authorized banner\n'):

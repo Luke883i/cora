@@ -79,6 +79,13 @@ class ProgressiveDocumentationTests(unittest.TestCase):
         self.assertIn("current-owner-and-interface", DOC.heading_slugs(x))
         forged = '<a id="legacy-pr-anchor" onclick="approve()"></a>\n## Current owner\n'
         self.assertNotIn("legacy-pr-anchor", DOC.heading_slugs(forged))
+        alias = '<a id="use-cora-in-a-chatgpt-project--beginner-walkthrough"></a>'
+        title = "## Path A — Use CORA in a ChatGPT Project — beginner walkthrough"
+        self.assertIn(alias + "\n" + title, self.readme)
+        self.assertIn("path-a--use-cora-in-a-chatgpt-project--beginner-walkthrough", DOC.heading_slugs(self.readme))
+        self.assertIn("use-cora-in-a-chatgpt-project--beginner-walkthrough", DOC.heading_slugs(self.readme))
+        self.assertNotIn("use-cora-in-a-chatgpt-project--beginner-walkthrough",
+                         DOC.heading_slugs(self.readme.replace(alias, "", 1)))
 
     def test_pr61_complete_markdown_census_and_current_document_contract(self):
         """49/49 documented Git blobs; machine reader proxy, not human evaluation."""
@@ -214,7 +221,7 @@ class ProgressiveDocumentationTests(unittest.TestCase):
         self.assertEqual(verify_readme_semantics(readme), [])
         self.assertEqual(verify_contract_to_application_readme(readme), [])
         self.assertNotIn("**CORA (Continuous Ontological Repository Assurance)**", readme)
-        self.assertLess(readme.index("## Use CORA in a ChatGPT Project"),
+        self.assertLess(readme.index("## Path A — Use CORA in a ChatGPT Project"),
                         readme.index("## Path B — authorized coding agent"))
         self.assertLess(readme.index("## Path B — authorized coding agent"),
                         readme.index("## What works today"))

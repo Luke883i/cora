@@ -16,10 +16,12 @@ from cora.host_release import observe_github, original_git_dod, verify_expected_
 # A standalone 'python tools/verify_release_readiness.py' has tools/ as sys.path[0].
 try:
     from tools.release_verify import verify_release
+    from tools.verify_repository_contract import valid_readme_header
 except ModuleNotFoundError as exc:
     if exc.name != "tools":
         raise
     from release_verify import verify_release
+    from verify_repository_contract import valid_readme_header
 
 NAME = "Continuous Ontological Repository Assurance"
 REQUIRED = (
@@ -57,8 +59,8 @@ def inspect_source(root: Path) -> dict:
             return ""
     readme = txt("README.md")
     product_title = "# CORA — "+NAME+"\n"
-    # One first-read product identity: no special-case programme header.
-    if not readme.startswith(product_title):
+    # The exact local experimental research badge carries no release authority.
+    if not valid_readme_header(readme):
         errors.append("PRODUCT_EXPANSION_MISSING")
     # The H1 is the one product-name expansion; duplicated slogans are not
     # an independent identity witness and must not be required for a PASS.

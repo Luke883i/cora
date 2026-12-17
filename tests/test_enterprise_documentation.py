@@ -157,10 +157,17 @@ class EnterpriseDocumentDoDTests(unittest.TestCase):
         self.assertIn("not one million independent source mutations", readme)
 
     def test_readme_first_title_is_fail_closed(self):
-        """No prefixed badges, claimed authority or substituted title."""
+        """Only the exact local research badge may precede the CORA title."""
         readme = (ROOT / "README.md").read_text("utf-8")
-        self.assertTrue(readme.startswith("# CORA — Continuous Ontological Repository Assurance"))
+        badge = "![AOSP — experimental method](.github/aosp-programme.svg)\n\n"
+        self.assertTrue(readme.startswith(badge + "# CORA — Continuous Ontological Repository Assurance\n"))
         self.assertEqual(DOC.check_current_contract("README.md", readme), [])
+        self.assertEqual(DOC.check_current_contract("README.md", readme.removeprefix(badge)), [])
+        for forged in (badge.replace("experimental method", "certified release"),
+                       badge.replace(".github/aosp-programme.svg", "https://example.invalid/badge.svg"),
+                       badge + badge):
+            self.assertIn("standalone-title:README.md", DOC.check_current_contract(
+                "README.md", forged + readme.removeprefix(badge)))
         for prefix in ("<!-- programme-header:v2 -->\n", "> Third-party banner\n"):
             self.assertIn("standalone-title:README.md", DOC.check_current_contract("README.md", prefix + readme))
         false_title = readme.replace(
