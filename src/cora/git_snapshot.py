@@ -105,7 +105,7 @@ def _run_bounded_git(command: list[str], *, input_data: bytes | None = None,
             if proc.poll() is not None:
                 for reader in readers:
                     reader.join(timeout=0.01)
-                if all(not reader.is_alive() for reader in readers):
+                if all(not reader.is_alive() for reader in readers) and not stop.is_set():
                     break
             stop.wait(0.01)
         completed = True

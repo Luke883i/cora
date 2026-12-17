@@ -27,9 +27,9 @@ Current source and safety obligations are described by [governance](GOVERNANCE.m
 
 ## Resource-budget and isolation debt — not resolved by source CI
 
-**GIT_OUTPUT_POST_CAPTURE_LIMIT:** `src/cora/git_snapshot.py::git` and its batch reader use `subprocess.run(..., stdout=PIPE)` before checking returned output sizes. The documented maximum is a post-capture rejection threshold, **not** independently demonstrated peak-memory containment. Authorized very large Git outputs need a bounded streaming/child-termination regression before treating this path as hostile-input safe.
+**GIT_OUTPUT_POST_CAPTURE_LIMIT (historical risk ID):** `src/cora/git_snapshot.py::git` and its batch reader now drain stdout/stderr incrementally and refuse excess before storing it. The local byte-budget guard and cancellation are not independently demonstrated whole-process peak-memory containment or hostile-input isolation. Authorized very large Git outputs still require qualified external resource and child-termination observations.
 
-**NATIVE_LOG_POST_CAPTURE_LIMIT:** `src/cora/native_gold.py::capture_native` likewise collects local test output before the 2 MiB log check. The current 120-second subprocess timeout and later size rejection do not establish a trustworthy execution sandbox or robust descendant-process teardown. A qualified operator must verify in-flight output, process cleanup and resource denial in an isolated environment.
+**NATIVE_LOG_POST_CAPTURE_LIMIT (historical risk ID):** `src/cora/native_gold.py::capture_native` uses `process_bounds.run_bounded` to drain combined output under its 2 MiB log budget. The 120-second timeout and in-flight rejection do not establish a trustworthy execution sandbox or robust descendant-process teardown. A qualified operator must verify in-flight output, process cleanup and resource denial in an isolated environment.
 
 These are **open P1 engineering-hardening obligations**, not a finding that an exploitable incident occurred. A local test pass, content digest, declaration of read-only modes or zero synthetic mismatches does not discharge them. No automatic target execution or release approval is implied.
 

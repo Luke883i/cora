@@ -37,6 +37,21 @@ class C04BoundedSubprocess(unittest.TestCase):
                     cwd=Path(directory), timeout=8, max_output=4096)
             self.assertLess(time.monotonic() - started, 7)
 
+    def test_small_overflow_is_rejected_before_idle_child_deadline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, 'output exceeded byte budget'):
+                run_bounded([sys.executable, '-c',
+                    'import os,time; os.write(1,b"x"*1025); time.sleep(5)'],
+                    cwd=Path(directory), timeout=3, max_output=1024)
+
+    def test_exact_byte_budget_preserved(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = run_bounded([sys.executable, '-c',
+                'import os; os.write(1,b"x"*1024)'],
+                cwd=Path(directory), timeout=3, max_output=1024)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, b'x'*1024)
+
     def test_timeout_and_nonzero_do_not_become_success(self):
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaises(subprocess.TimeoutExpired):
