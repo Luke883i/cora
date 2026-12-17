@@ -536,7 +536,7 @@ def verify_multichannel_intro(readme: str) -> list[str]:
         "audience": ("**Recommended use:**", "**Audience and conditions:**",
                      "**Open source license:**", "[MIT](LICENSE)", "Python 3.11+"),
         "release": ("1.0.0a5", "Verify the exact checked-out Git revision",
-                    "not a stable API or verified public release"),
+                    "not a stable API or independently approved distribution"),
     }
     for label, terms in groups.items():
         if any(x not in intro for x in terms):
@@ -1216,7 +1216,7 @@ def verify(root: Path) -> list[str]:
     # A secondary generic disclaimer cannot mask corruption of the
     # specific, canonical API/release statement on the first screen.
     front = readme.split("## First five minutes", 1)[0]
-    if "**not a stable API or verified public release**" not in front:
+    if "**not a stable API or independently approved distribution**" not in front:
         errors.append("release-claim-regression")
     validate_dod(root, errors)
     try:

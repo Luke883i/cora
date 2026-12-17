@@ -11,16 +11,16 @@ CORA is an experimental local repository-analysis and scoped-maintenance tool. T
 
 ## Report a vulnerability
 
-For a private repository, use GitHub's private vulnerability reporting feature **if enabled**. Otherwise, contact a repository maintainer through an already established private channel; do not post exploit details or private repository content to a public issue. The project does not yet publish a dedicated security mailbox; do not assume one exists.
+Use GitHub's private vulnerability reporting feature **if enabled**, for either public or private repositories. Otherwise, contact a repository maintainer through an already established private channel; do not post exploit details or private repository content to a public issue. The project does not yet publish a dedicated security mailbox; do not assume one exists.
 
-Please include affected revision, minimal reproduction, relevant scope, and potential impact. Avoid running unknown build scripts or verifier commands against systems or data you do not control.
+Please include affected revision or release tag, asset digest if relevant, minimal reproduction, scope and potential impact. Remove credentials, private data and unrelated logs; agree a disclosure channel with the maintainer. Avoid running unknown build scripts or verifier commands against systems or data you do not control.
 
 ## Trust boundaries
 
 - `cora audit`, `snapshot`, `graph`, and adapters are intended as *read-only* analyzers of local content; they are not malware or adversarial repository sandboxes.
 - `apply-rename-doc` runs a **user-provided verifier command** without sandboxing; rollback is limited to files managed by the transformation. Never run untrusted commands with elevated privileges.
 - `.cora/verify.py` installed inside a target repository can be edited by that same repository. Bootstrap and changes to the guard require an **independently enforced GitHub required check / reviewer**; a CI file alone is not evidence of branch protection.
-- Archive SHA-256, Git object hashes, and locally derived certificates are **not provenance signatures**. Independent release identity and protected publishing remain unresolved.
+- Archive SHA-256, Git object hashes, and locally derived certificates are **not provenance signatures**. Public tag identity has been observed; independent provenance and protected publishing remain unverified.
 
 Current source and safety obligations are described by [governance](GOVERNANCE.md) and the [release procedure](docs/RELEASE.md); historic audits remain available through the [documentation index](docs/INDEX.md).
 
@@ -53,4 +53,4 @@ The Gold pilot requires separately authorized private-source access. Candidate P
 
 ## Supply-chain and enterprise evaluation disclosure
 
-The source declares Python 3.11+, MIT, zero mandatory runtime Python dependencies, and an unpinned lower-bound build backend (`setuptools>=77`). The candidate workflow checks wheel/sdist parity, separate installs, readback and SHA256SUMS; the candidate workflow is configured to generate a scoped CycloneDX 1.6 SBOM, perform a pinned pip-audit scan of the actual installed setuptools/wheel build-tool versions, and retain an unsigned SHA/Git-linked build record. No SPDX SBOM is claimed. This does **not** authenticate a signed release, establish SLSA/in-toto provenance, or attest complete independent SCA/CVE, transitive build dependencies, target-native runtimes, secret scanning, or release security. These are **NOT_ATTESTED** enterprise procurement controls, not proof that such attacks or vulnerabilities exist. Release remains unpublished and external authorization remains blocked. An SBOM is an inventory, not evidence of exploit absence or trustworthy execution.
+The source declares Python 3.11+, MIT, zero mandatory runtime Python dependencies, and an unpinned lower-bound build backend (`setuptools>=77`). The candidate workflow checks wheel/sdist parity, separate installs, readback and SHA256SUMS; the candidate workflow is configured to generate a scoped CycloneDX 1.6 SBOM, perform a pinned pip-audit scan of the actual installed setuptools/wheel build-tool versions, and retain an unsigned SHA/Git-linked build record. No SPDX SBOM is claimed. This does **not** authenticate a signed release, establish SLSA/in-toto provenance, or attest complete independent SCA/CVE, transitive build dependencies, target-native runtimes, secret scanning, or release security. These are **NOT_ATTESTED** enterprise procurement controls, not proof that such attacks or vulnerabilities exist. The experimental pre-release v1.0.0a5 is published; its availability does not attest external authorization, public-asset byte review or independent acceptance. An SBOM is an inventory, not evidence of exploit absence or trustworthy execution.

@@ -10,9 +10,9 @@
 
 **Why it matters:** CI can pass while an issue fails after restart; unresolved risks remain.
 
-**Current status:** experimental `cora-audit 1.0.0a5`, **not a stable API or verified public release**. **Document status:** CURRENT. **Current scope:** Git source. **Operational use:** inspect commits. **Evidence:** Git tests. **Limits:** `BLOCKED_EXTERNAL`. Verify the exact checked-out Git revision.
+**Current status:** experimental `cora-audit 1.0.0a5`; [public pre-release v1.0.0a5](https://github.com/Luke883i/cora/releases/tag/v1.0.0a5), **not a stable API or independently approved distribution**. **Document status:** CURRENT. **Current scope:** Git source. **Operational use:** inspect commits. **Evidence:** Git tests. **Limits:** `BLOCKED_EXTERNAL`. Verify the exact checked-out Git revision.
 
-**Recommended use:** guide AI development on Git. **Audience and conditions:** reviewers and agents; Python 3.11+, Git, authorization. **Open source license:** [MIT](LICENSE) (software; separate [asset rights](docs/project/ONESHELL_PRESENTATION.md)).
+**Recommended use:** guide AI development on Git. **Audience and conditions:** reviewers and agents; Python 3.11+, Git, authorization. **Open source license:** [MIT](LICENSE) (software; separate [asset rights](docs/project/ONESHELL_PRESENTATION.md)). [Contribution and use conditions](CONTRIBUTING.md).
 
 ### Product, software and repository
 

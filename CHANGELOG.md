@@ -6,7 +6,7 @@
 **Evidence:** pyproject.toml version, original commits and merged CI results.
 **Limits:** Changelog entries are not published releases or runtime acceptance.
 
-The repository carries the experimental `cora-audit 1.0.0a5` source candidate. This document is a compact **current change summary**, not an alternative Git history, a published distribution, an enterprise certification or a claim of production readiness. Trace prior decisions and historical diffs to original Git commits, [architecture](docs/ARCHITECTURE.md) and the [document registry](docs/documentation-registry.json).
+The repository carries experimental `cora-audit 1.0.0a5` source metadata; only the frozen tag identifies the published baseline. This document is a compact **current change summary**, not an alternative Git history, a published distribution, an enterprise certification or a claim of production readiness. Trace prior decisions and historical diffs to original Git commits, [architecture](docs/ARCHITECTURE.md) and the [document registry](docs/documentation-registry.json).
 
 ## Present engineering capabilities
 
@@ -22,4 +22,4 @@ The README is the product front door. [Getting started](docs/GETTING_STARTED.md)
 
 **Compatibility source IDs, not operative instructions:** PR-21 (documentation registry), PR-25 (method synthesis), and **PR40 engineering knowledge source convergence — merged source**. The exact historical implementation records and any superseded release version claims are located in Git and the 17 archival Markdown blobs; they are **not** current operational guidance.
 
-**Current version:** `1.0.0a5` is source-only and **not published**; the historical `v1.0.0a4` draft and later `v1.0.0a5` draft observation are not publication evidence. [Release procedure](docs/RELEASE.md) owns dated host readbacks.
+**Published baseline:** [v1.0.0a5](https://github.com/Luke883i/cora/releases/tag/v1.0.0a5), 17 December 2026. [Release procedure](docs/RELEASE.md) owns the exact dated host record, digest and unclosed qualifications. Later source candidates are not the published bytes; use a new version for the next authorized distribution.

@@ -61,7 +61,8 @@ class RevisionBoundDocumentationTests(unittest.TestCase):
         self.assertEqual(result["external_obligations"],
                          {"E01": "NOT_OBSERVED", "E02": "NOT_OBSERVED",
                           "E03": "NOT_ATTESTED"})
-        self.assertLessEqual(result["git_subprocesses"], 6)
+        # Six existing source reads plus three bounded baseline identity checks.
+        self.assertLessEqual(result["git_subprocesses"], 9)
         self.assertEqual(result, proof.inspect(ROOT))
         self.assertEqual({x["source_revision"] for x in result["source_claims"]},
                          {result["commit"]})
@@ -120,6 +121,20 @@ class RevisionBoundDocumentationTests(unittest.TestCase):
             ("cross-document-release-falsehood", "docs/RELEASE.md",
              lambda s: s + "\nCORA is a stable API.\n",
              "semantic-contradiction:STABLE_API_PROMOTION:docs/RELEASE.md"),
+            ("published-source-not-ancestor", "docs/RELEASE.md",
+             lambda s: s.replace("source_commit=05e699baf7e1a9bcb1388102be995ea595724feb",
+                                 "source_commit=" + "f" * 40),
+             "S16:alpha-publication-promoted"),
+            ("published-tree-invalid", "docs/RELEASE.md",
+             lambda s: s.replace("its tree is `fdef17392468d01607cdb9a0fefce7e5a6788162`",
+                                 "its tree is `" + "0" * 40 + "`"),
+             "S16:alpha-publication-promoted"),
+            ("published-digest-invalid", "docs/RELEASE.md",
+             lambda s: s.replace("asset_sha256=", "asset_sha256=bad-", 1),
+             "S16:alpha-publication-promoted"),
+            ("published-approval-promotion", "docs/RELEASE.md",
+             lambda s: s.replace("No retrospective approval is inferred.", "Retrospective approval is inferred."),
+             "S16:alpha-publication-promoted"),
             ("package-version-drift", "pyproject.toml",
              lambda s: s.replace('version = "1.0.0a5"', 'version = "1.0.0a9"'),
              "S01-S16:package-release-source-disagreement"),

@@ -83,7 +83,8 @@ class ReleaseHostDoDTests(unittest.TestCase):
         ]
         r = classify_host_snapshot(
             fixture(True, "everyone", [{"context": "CI"}]),
-            [], {"tag_name": TAG, "draft": False, "prerelease": True},
+            [], {"tag_name": TAG, "draft": False, "prerelease": True,
+                 "published_at": "2026-12-17T17:19:23Z"},
             revision=COMMIT, repository=OWNER, tag=TAG, pr=reviewer_pr,
             reviews=reviews)
         self.assertTrue(r["required_checks_enforced_observed"])
@@ -92,6 +93,20 @@ class ReleaseHostDoDTests(unittest.TestCase):
         self.assertEqual(r["external_gate"], "BLOCKED_EXTERNAL")
         self.assertFalse(r["publication_authorized"])
         self.assertIn("SIGNED_ARTIFACT_PROVENANCE_NOT_ATTESTED", r["blockers"])
+
+    def test_publication_requires_matching_tag_and_explicit_timestamp(self):
+        good = {"tag_name": TAG, "draft": False, "prerelease": True,
+                "published_at": "2026-12-17T17:19:23Z"}
+        for update in ({"tag_name": "v9"}, {"draft": None}, {"published_at": None},
+                       {"published_at": "unknown"}):
+            report = classify_host_snapshot(fixture(), [], dict(good, **update),
+                                            revision=COMMIT, repository=OWNER, tag=TAG)
+            self.assertEqual(report["release_observation"], "RELEASE_IDENTITY_UNKNOWN")
+            verify_expected_boundary(report)
+        report = classify_host_snapshot(fixture(), [], dict(good, draft=True),
+                                        revision=COMMIT, repository=OWNER, tag=TAG)
+        self.assertEqual(report["release_observation"], "DRAFT_RELEASE")
+        verify_expected_boundary(report)
 
     def test_pr_approval_attestation_rejects_unbounded_review_list(self):
         def mock(url, token):
@@ -116,6 +131,8 @@ class ReleaseHostDoDTests(unittest.TestCase):
                 {"_observation_http": 403} if "/rulesets" in url else {"_observation_http": 404})
         report = observe_github(OWNER, COMMIT, "private-token", fetcher=mock)
         self.assertEqual(len(targets), 3)
+        from cora import __version__
+        self.assertTrue(any(u.endswith("/releases/tags/v" + __version__) for u in targets))
         self.assertTrue(all(u.startswith("https://api.github.com/repos/" + OWNER) for u in targets))
         self.assertNotIn("private-token", json.dumps(report))
         with self.assertRaisesRegex(ValueError, "observation prerequisites"):

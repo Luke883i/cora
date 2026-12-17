@@ -126,10 +126,16 @@ def audit_product_positioning(root: Path, readme: str) -> list[str]:
         licence = (root / "LICENSE").read_text("utf-8")
         if (package.get("name") != "cora-audit" or package.get("version") != "1.0.0a5"
                 or package.get("requires-python") != ">=3.11" or
-                package.get("license") != "MIT" or package.get("dependencies") != [] or
+                package.get("license") != "MIT" or package.get("license-files") != ["LICENSE"] or package.get("dependencies") != [] or
                 package.get("description") !=
                 "Agent-agnostic engineering assurance for Git-based software changes" or
-                not licence.startswith("MIT License")):
+                not licence.startswith("MIT License") or
+                not all(clause in licence for clause in (
+                    "in the Software without restriction",
+                    "use, copy, modify, merge, publish, distribute, sublicense, and/or sell",
+                    "The above copyright notice and this permission notice shall be included in all",
+                    'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND',
+                    "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM"))):
             errors.append("positioning-package-license-drift")
         if (ontology.get("schema") != "cora-ontology/1"
                 or {p["id"] for p in ontology["products"]} != {"cora"}

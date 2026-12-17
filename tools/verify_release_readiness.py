@@ -324,7 +324,7 @@ def main(argv=None):
     p.add_argument("--observe-host", action="store_true", help="Read-only live GitHub branch/ruleset/release observation")
     p.add_argument("--host-repository", help="owner/repo; validated before any network call")
     p.add_argument("--host-commit", help="full exact checkout HEAD SHA")
-    p.add_argument("--host-tag", default="v1.0.0a4")
+    p.add_argument("--host-tag", help="Tag to observe; defaults to the current package version")
     p.add_argument("--host-pr-number", type=int, help="optional review subject for GitHub account evidence")
     p.add_argument("--host-output", type=Path, help="sanitized JSON; NEVER includes GITHUB_TOKEN")
     p.add_argument("--require-host-enforcement", action="store_true", help="return 3 when host checks remain unprotected")
@@ -363,7 +363,8 @@ def main(argv=None):
                 raise ValueError("host observation must refer to exact checkout HEAD")
             host = observe_github(a.host_repository or "", commit,
                                   os.environ.get("GITHUB_TOKEN", ""),
-                                  tag=a.host_tag, pr_number=a.host_pr_number)
+                                  tag=a.host_tag if a.host_tag is not None else "v" + report["version"],
+                                  pr_number=a.host_pr_number)
             verify_expected_boundary(host)
             observed = {
                 "schema": "cora-host-release-dossier/1",

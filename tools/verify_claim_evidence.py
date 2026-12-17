@@ -359,9 +359,31 @@ def _semantic_oracles(store: SourceStore, errors: list[str]) -> None:
         "tools/verify_claim_evidence.py" in workflow and
         "--verify-report" in workflow,
         errors, "S15:missing-actual-falsification-ci")
-    _ok("staged, not published" in r("docs/RELEASE.md").lower() and
-        "not a stable API" in readme and
-        "BLOCKED_EXTERNAL" in r("docs/RELEASE.md"),
+    # A dated host observation is a source claim, never live publication or
+    # independent authorization. Bind the stated baseline to original Git.
+    release = r("docs/RELEASE.md")
+    published = _section(release, "## Release provenance and existing draft — non-authorizing")
+    observed = next((line for line in published.splitlines()
+                     if line.startswith("**Published baseline (dated observation; not approval):**")), "")
+    commit = re.search(r"source_commit=([0-9a-f]{40})`", observed)
+    digest = re.search(r"asset_sha256=([0-9a-f]{64})`", observed)
+    tag = re.search(r"Tag `v(1\.\d+\.\d+a[1-9]\d*)`", observed)
+    tree = re.search(r"its tree is `([0-9a-f]{40})`", observed)
+    bound = False
+    if commit and tag and tree:
+        try:
+            store.run("merge-base", "--is-ancestor", commit.group(1), store.sha)
+            version_at_tag = tomllib.loads(store.run("show", commit.group(1) + ":pyproject.toml").decode("utf-8"))["project"]["version"]
+            bound = (store.run("rev-parse", commit.group(1) + "^{tree}").decode("ascii").strip() == tree.group(1) and
+                     version_at_tag == tag.group(1) and
+                     f"CORA-v{version_at_tag}.zip" in observed)
+        except (ValueError, KeyError, UnicodeError):
+            pass
+    _ok(bool(bound and digest and "`draft=false`" in observed and "`prerelease=true`" in observed
+             and re.search(r"published_at=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z`", observed)
+             and "No retrospective approval is inferred." in observed
+             and "not a stable API or independently approved distribution" in readme
+             and "BLOCKED_EXTERNAL" in release),
         errors, "S16:alpha-publication-promoted")
     _ok("GETTING_STARTED.md" in index and
         "AGENT_ADOPTION.md" in index and "CLI_REFERENCE.md" in index,

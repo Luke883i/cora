@@ -186,9 +186,9 @@ class DocumentationDoDTests(unittest.TestCase):
 
     def test_release_claim_corruption_cannot_hide_behind_another_disclaimer(self):
         readme = (ROOT / "README.md").read_text("utf-8")
-        self.assertIn("**not a stable API or verified public release**", readme)
+        self.assertIn("**not a stable API or independently approved distribution**", readme)
         forged = readme.replace(
-            "**not a stable API or verified public release**",
+            "**not a stable API or independently approved distribution**",
             "**stable enterprise-ready API and release**", 1)
         # This secondary disclaimer once incorrectly masked the missing
         # first-read API boundary.

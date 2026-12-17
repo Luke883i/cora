@@ -143,6 +143,10 @@ class RepositoryContract(unittest.TestCase):
             cases = (
                 ('package', 'pyproject.toml', 'version = "1.0.0a5"',
                  'version = "9.9.9"', 'positioning-package-license-drift'),
+                ('licence-grant', 'LICENSE', 'in the Software without restriction',
+                 'in the Software only for personal use', 'positioning-package-license-drift'),
+                ('license-notice', 'pyproject.toml', 'license-files = ["LICENSE"]',
+                 'license-files = []', 'positioning-package-license-drift'),
                 ('pilot', 'src/cora/native_gold.py', '"Luke883i/teddy"',
                  '"Luke883i/unknown"', 'positioning-native-runtime-allowlist-drift'),
                 ('build', '.github/workflows/ci-release-candidate.yml',

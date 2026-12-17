@@ -7,7 +7,7 @@
 **Limits:** A static component map is neither complete dynamic reachability nor release approval.
 
 
-**Scope:** CORA — Continuous Ontological Repository Assurance is an experimental local Git evidence tool. Package `cora-audit 1.0.0a5` implements the local CLI; portable handoff is implemented in src/cora/chat_bundle.py. Neither source implementation nor packaging authenticates a public release. The [README](../README.md) is the product entry and the [committed ontology](../cora.ontology.json) declares component ownership. Real maintained-target acceptance and effective host review remain `BLOCKED_EXTERNAL`. Historical decisions remain original Git evidence, not alternate current architecture.
+**Scope:** CORA — Continuous Ontological Repository Assurance is an experimental local Git evidence tool. Package `cora-audit 1.0.0a5` implements the local CLI; Portable handoff is implemented in src/cora/chat_bundle.py. Packaging alone does not authenticate publication. The [README](../README.md) is the product entry and the [committed ontology](../cora.ontology.json) declares component ownership. Real maintained-target acceptance and effective host review remain `BLOCKED_EXTERNAL`. Historical decisions remain original Git evidence, not alternate current architecture.
 
 ### Three non-equivalent boundaries: decision, executable, evidence store
 
@@ -27,7 +27,7 @@
 - **Software `cora-engine`:** Python modules under `src/cora/`, served by the single `cora.cli:main` entrypoint. It implements only the bounded features listed below. **Software `cora-release-verification`** is tooling under `tools/` for building/checking artifacts; it is not a production backend.
 - **Repository `Luke883i/cora`:** one Git source and change-provenance boundary containing product declarations, Python software, tests, contracts, ADRs, CI and release-candidate workflow. A repository is neither a deployed instance nor proof of complete product boundaries.
 
-Deployables: **wheel** and **sdist**, presently review-only, not public releases. Runtime: on-demand CLI process in a user's environment. Artifact: content-addressed file/record/certificate associated with a commit. No daemon, SaaS backend, central registry, dashboard or scheduled runtime is provided.
+Deployables: **wheel** and **sdist**; tagged alpha is public, new candidates review-only. Runtime: on-demand CLI process in a user's environment. Artifact: content-addressed file/record/certificate associated with a commit. No daemon, SaaS backend, central registry, dashboard or scheduled runtime is provided.
 
 <a id="product-category-target-and-evidence-boundaries-post-pr52"></a>
 ## Product category, target and evidence boundaries

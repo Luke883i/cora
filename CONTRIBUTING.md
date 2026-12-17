@@ -13,6 +13,8 @@ Use Python 3.11+, install the current checkout (`python -m pip install -e .`), r
 
 For each PR, state: claim and affected objects (product/software/repo), source commit, new and unresolved evidence, regressions and adverse fixtures, trust boundary, and a rollback or recovery plan. Link tests to local DoD identifiers. Keep the README current when a capability is introduced or removed; historical ADRs must not be used as substitutes for current product documentation. Never introduce destructive transforms, network dependencies, or auto-publishing without separate security design and explicit review.
 
+**Contribution and use conditions:** [LICENSE](LICENSE) governs the software and its associated documentation; preserve its copyright and permission notices when distributing copies or substantial portions. These contribution and operational procedures do not narrow the MIT grant or add a separate end-user license. Submit only material you are entitled to contribute under the project's existing MIT terms; identify third-party material, applicable notices and permissions. Do not assume generated content, branding, copied fixtures or linked material is covered by MIT. Disclose material AI assistance, provenance uncertainty and actual tests in the PR; do not submit secrets or unauthorized repository data. No new CLA, copyright assignment or warranty is introduced by this procedure. Maintainers may decline a proposed contribution without restricting rights already granted by the license.
+
 PR review is not a substitute for independently required GitHub checks or protections. Any mutation of `.cora/`, `.github/workflows/`, verification scripts or publication controls requires human security review. See [SECURITY.md](SECURITY.md) for reporting.
 
 
