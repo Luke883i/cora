@@ -130,6 +130,32 @@ class ProgressiveDocumentationTests(unittest.TestCase):
         self.assertIn("[MIT](LICENSE)", self.readme)
 
 
+    def test_public_readme_claims_and_routes_cannot_hide_in_comments(self):
+        """A visible claim must not be discharged by hidden source text."""
+        src = self.readme
+        cases = (
+            ("The default does not execute arbitrary target tests",
+             "readme-semantic-required-truth:"),
+            ("**External acceptance remains `BLOCKED_EXTERNAL`**",
+             "readme-semantic-required-truth:"),
+            ("**Open source license:**", "navigation-first-screen:"),
+            ("**First-time user:** [Getting started](docs/GETTING_STARTED.md)",
+             "navigation-reader-route:"),
+        )
+        for phrase, prefix in cases:
+            with self.subTest(phrase=phrase):
+                hidden = mutation(src, phrase, "<!-- " + phrase + " -->")
+                self.assertNotEqual(src, hidden)
+                self.assertTrue(any(x.startswith(prefix) for x in
+                                    DOC.verify_progressive_readme(hidden)))
+        # Ordinary maintainer notes need not be public; visible routes survive.
+        self.assertEqual(DOC.verify_progressive_readme(
+            src + "\n<!-- maintainer note -->\n"), [])
+        self.assertEqual(DOC.markdown_links(
+            "[visible](guide.md)\n<!-- [hidden](missing.md) -->"), ["guide.md"])
+        self.assertEqual(DOC.markdown_links(
+            "<!-- [hidden](missing.md)\n[also hidden](other.md)"), [])
+
     def test_decision_research_boundary(self):
         """The claim is a research orientation, not a proof of benefits."""
         self.assertEqual(DOC.verify_multichannel_intro(self.readme), [])

@@ -46,9 +46,20 @@ def git_blob_sha(data: bytes) -> str:
     return hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
 
 
+def public_markdown(content: str) -> str:
+    """Mask ordinary HTML comments without changing line offsets.
+
+    This is a finite source-text rule, not a CommonMark renderer. A hidden
+    assertion or link cannot serve as a reader-facing witness.
+    """
+    return re.sub(r"<!--.*?(?:-->|$)",
+                  lambda m: re.sub(r"[^\n]", " ", m.group()),
+                  content, flags=re.DOTALL)
+
+
 def markdown_links(content: str) -> list[str]:
     output, inside, marker = [], False, ""
-    for line in content.splitlines():
+    for line in public_markdown(content).splitlines():
         m = CODE_FENCE.match(line)
         if m:
             kind = m.group(1)[0]
@@ -75,7 +86,7 @@ def historical_authority_issues(
         return []
     issues: list[str] = []
     inside, marker = False, ""
-    for number, line in enumerate(content.splitlines(), 1):
+    for number, line in enumerate(public_markdown(content).splitlines(), 1):
         fence = CODE_FENCE.match(line)
         if fence:
             kind = fence.group(1)[0]
@@ -364,6 +375,7 @@ def verify_readme_semantics(readme: str, *, root: Path | None = None) -> list[st
     assertion catalog is deliberately source-only, independently falsified
     by positive/negative preseeded tests. The real newcomer study remains E01.
     """
+    readme = public_markdown(readme)
     errors: list[str] = []
     positions = []
     for marker in README_SECTION_ORDER:
@@ -954,6 +966,7 @@ def verify_method_crosswalk(readme: str, crosswalk: str, index: str) -> list[str
 
 def verify_progressive_readme(readme: str) -> list[str]:
     """Verify finite source navigation; not human usability or semantic completeness."""
+    readme = public_markdown(readme)
     errors: list[str] = []
     front = readme.split("## How CORA works", 1)[0]
     for visible in ("**Current status:**", "**Recommended use:**",
@@ -1210,6 +1223,7 @@ def check_current_contract(path: str, content: str, *,
                            expected_status: str = "CURRENT") -> list[str]:
     """Finite textual checks. They do not certify clarity, truth or a reader."""
     errors: list[str] = []
+    content = public_markdown(content)
     intro = content.split("\n## ", 1)[0][:3000]
     # No banner may precede the current document identity.
     title_match = (re.match(r"^# [^\n]{8,}", content[:550]) if path == "README.md"

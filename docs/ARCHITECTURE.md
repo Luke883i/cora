@@ -7,7 +7,7 @@
 **Limits:** A static component map is neither complete dynamic reachability nor release approval.
 
 
-**Scope:** CORA — Continuous Ontological Repository Assurance is an experimental local Git evidence tool. Package `1.0.0a5` is implemented in src/cora/chat_bundle.py for portable handoff; this source implementation does not authenticate a public release. The [README](../README.md) is the product entry and the [committed ontology](../cora.ontology.json) declares component ownership. Real maintained-target acceptance and effective host review remain `BLOCKED_EXTERNAL`. Historical decisions remain original Git evidence, not alternate current architecture.
+**Scope:** CORA — Continuous Ontological Repository Assurance is an experimental local Git evidence tool. Package `cora-audit 1.0.0a5` implements the local CLI; portable handoff is implemented in src/cora/chat_bundle.py. Neither source implementation nor packaging authenticates a public release. The [README](../README.md) is the product entry and the [committed ontology](../cora.ontology.json) declares component ownership. Real maintained-target acceptance and effective host review remain `BLOCKED_EXTERNAL`. Historical decisions remain original Git evidence, not alternate current architecture.
 
 ### Three non-equivalent boundaries: decision, executable, evidence store
 
@@ -15,7 +15,7 @@
 
 [A bounded source comparison](DOCUMENTATION_DOD.md#bounded-local-value-demonstration) illustrates this distinction. Boundary test: a successful `cora snapshot` supplies CORA-software evidence about **the target repository** but no observation that **the target product** behaves correctly after a database restart. Conversely, a passing target browser test reports behavior under specific conditions, but cannot itself establish GitHub branch protection or independent review. [Reader walkthrough](GETTING_STARTED.md) · [Source and external DoD](DOCUMENTATION_DOD.md).
 
-**Final experimental qualification:** the existing source-reticulum and independent Git oracle reuse the canonical CLI, original source owners and debt/capability catalogs. The [30-node final DoD](../.cora/contracts/dod/final-experimental-dod.json) distinguishes a closed source candidate from seven externally observed conditions; no extra product, agent, or orchestrator is introduced. The actual PR merge and subsequent tag/asset checks determine immutable release identity, not document phrasing.
+**Final experimental qualification:** the existing source-reticulum and independent Git oracle reuse the canonical CLI, original source owners and debt/capability catalogs. The [30-node final DoD](../.cora/contracts/dod/final-experimental-dod.json) distinguishes required source evidence from seven conditions that require external observation; no extra product, agent, or orchestrator is introduced. Merge and tag/asset checks establish release identity, not prose.
 
 **Current One-Run integration:** `process_suite.run_suite` projects advisory `practice_obligations` from original Git. The opt-in `--change-base BASE_SHA` enables an explicit complete Git change range under the v2 projection; default v1 is single-commit first-parent. Both One-Run renderers display review obligations without a ninth source method or second executor. Documentation candidates for other repositories come from their own tracked Git trees, not CORA's directory assumptions. Source evidence never grants runtime or release authority.
 
@@ -44,7 +44,7 @@ Deployables: **wheel** and **sdist**, presently review-only, not public releases
 | --- | --- | --- |
 | `cli.py`, `__init__.py` | One package entrypoint and version | No alternative API/daemon claimed |
 | `audit.py` | Working-tree filesystem inventory, declared ownership | No runtime or dynamic dependency closure |
-| `git_snapshot.py`, `evidence.py` | Committed Git blobs, canonical records, ledger and domain-separated digests | Git provenance is not independent signing |
+| `git_snapshot.py`, `evidence.py` | Committed Git blobs, canonical records, ledger and domain-separated digests | Git provenance is not independent signing; bounded reads are not a sandbox |
 | `ontology.py`, `graph.py` | Validated declared products/software, typed graph, partial Python AST candidate imports, path explanations | No proof of complete imports, reachability or execution |
 | `adapters.py` | Partial manifest readers for Node, Python, Rust, Go and Maven | Declared dependencies, not installed/used dependencies |
 | `closure.py` | Fixed narrow observational obligations and counterexamples; Git-revalidated certificates | `PASS_SCOPED` is **not** authorization to delete |
@@ -54,7 +54,7 @@ Deployables: **wheel** and **sdist**, presently review-only, not public releases
 | `workflow_rationalization.py`, `method_synthesis.py` | Git-bound workflow candidate review and same-commit evidence correlation | Neither supplies independent consumers, behavioral equivalence or authenticated AI conclusions |
 | `.cora/assurance/capability-atlas.json`, `tools/verify_capability_atlas.py` | CLI/method/test-source inventory with Git OIDs and exact revision replay | Source witness and dispatch wiring do not prove test execution or product completeness |
 | `continuous.py`, `continuous_stress.py` | Base-anchored pre/post-merge receipts, agent-claim reconciliation and finite policy falsification | Review routing is not hosting enforcement, verified reviewer identity or deployment truth |
-| `transform.py` | Exact tracked-document path plan, approval, check, owned-file compensating rollback | Not syntax-aware source refactor; user verifier is untrusted/unsandboxed |
+| `transform.py`, `process_bounds.py` | Exact tracked-document path plan, approval, check, owned-file compensating rollback; bounded child output | Not syntax-aware source refactor; user verifier is untrusted/unsandboxed; cancellation is best effort |
 | `guard.py`, `guard_runtime.py` | Vendored local Git/AST boundary check and workflow | Cannot self-enforce against modification; depends on trusted required checks |
 | `mutations.py`, `mutation_evidence.py`, `graph_stress.py`, `adapter_stress.py`, `closure_stress.py`, `transform_stress.py` | Deterministic synthetic oracles | Independent real-world source truth *not* established by large case count |
 | `tools/build_candidate.py`, `release_verify.py`, `external_validate.py`, `release_stress.py` | Reproducible candidate packaging, archive checks, isolated installs and fixture tests | Not signed provenance, published release or external production validation |
