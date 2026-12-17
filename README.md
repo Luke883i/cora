@@ -1,8 +1,8 @@
+![AOSP — experimental method](.github/aosp-programme.svg)
+
 # CORA — Continuous Ontological Repository Assurance
 
 **Engineering evidence for AI-assisted software changes.**
-
-![AOSP — experimental method](.github/aosp-programme.svg)
 
 **CORA supports justified engineering decisions under incomplete information.** It helps operators and reviewers derive testable changes and **produce reproducible pre/post-merge review reports** linking the proposed change, the source evidence, tests or counterexamples, and the work still needed.
 
@@ -62,9 +62,9 @@ For identical obligations and observations, CORA and a complete AND-checklist sh
 
 **Research question:** which necessary observation should be acquired next, given its cost, relevance, dependencies and authorization? Evidence-acquisition efficiency and human decision benefits remain unmeasured; priority never removes a necessary obligation.
 
-## Use CORA in a ChatGPT Project — beginner walkthrough
+## Path A — Use CORA in a ChatGPT Project — beginner walkthrough
 
-**Path A — Project chat:** no runner means `METHOD_ONLY`; a ZIP cannot execute CORA. Projects are available to eligible users, including Plus, Pro, Business, Enterprise and Edu; subscription alone does not grant GitHub write actions or a test runner. [Project availability](https://help.openai.com/en/articles/10169521-projects-in-chatgpt).
+**Project chat:** no runner means `METHOD_ONLY`; a ZIP cannot execute CORA. Projects are available to eligible users, including Plus, Pro, Business, Enterprise and Edu; subscription alone does not grant GitHub write actions or a test runner. [Project availability](https://help.openai.com/en/articles/10169521-projects-in-chatgpt).
 
 1. **New repository**: on [GitHub](https://github.com) create the **target repository**; record its SHA.
 2. **Code → Download ZIP**: obtain [CORA source](https://github.com/Luke883i/cora) at the chosen revision (no Git history). In ChatGPT select **New project** → **Project settings** → **Project instructions**. Paste the [canonical prompt](docs/AGENT_ADOPTION.md#chatgpt-project-beta-adapter); attach the ZIP and both [Project Sources](docs/AGENT_ADOPTION.md#project-activation-and-runtime-routing).
