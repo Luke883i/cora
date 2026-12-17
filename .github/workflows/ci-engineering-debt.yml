@@ -60,7 +60,9 @@ jobs:
                   continue
               frames=re.findall(r'(?m)^[ \t]*File "[^"\r\n]*test_engineering_knowledge_closure\.py", line ([0-9]{1,5}), in [A-Za-z_][A-Za-z0-9_]*[ \t]*$',block)
               kinds=re.findall(r'(?m)^(?:[A-Za-z_][A-Za-z0-9_]*\.)*(AssertionError|RuntimeError|TimeoutExpired|FileNotFoundError|PermissionError|UnicodeDecodeError|OSError|CalledProcessError|ValueError|KeyError)(?::|$)',block)
-              rows.append((kinds[-1] if kinds else 'UNCLASSIFIED')+'@'+('/'.join('L'+v for v in frames[-2:]) if frames else 'NO_TEST_LINE'))
+              lifecycle=re.findall(r'(?m)^RuntimeError: PR69_FIXTURE_OSERROR phase=(temp-create|clone|checkout|mutation|commit|readback|cleanup) errno=(None|[0-9]{1,5})$',block)
+              detail=(':'+lifecycle[-1][0]+':errno-'+lifecycle[-1][1]) if lifecycle else ''
+              rows.append((kinds[-1] if kinds else 'UNCLASSIFIED')+'@'+('/'.join('L'+v for v in frames[-2:]) if frames else 'NO_TEST_LINE')+detail)
           faults=','.join(rows[:3]) if rows else 'NO_FAILURE_DETAIL'
           with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as f:
               f.write('failures='+summary+chr(10))
