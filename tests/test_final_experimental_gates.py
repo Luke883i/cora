@@ -15,11 +15,32 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def git(repo: Path, *args: str) -> str:
-    result = subprocess.run(["git", "-C", str(repo), *args],
+    # The disposable physical fixtures have the same lifecycle boundary as
+    # the PR69 oracle. Do not start detached automatic Git maintenance there.
+    # This is isolation, not a diagnosis of the previous release-job failure.
+    config = ("maintenance.auto=false", "gc.auto=0", "gc.autoDetach=false")
+    options = [item for value in config for item in ("-c", value)]
+    cloning = bool(args and args[0] == "clone")
+    if cloning:
+        if "--no-local" not in args or "--local" in args:
+            raise ValueError("physical fixture requires independent Git transport")
+        # Persist only within the disposable clone, before any checkout/commit.
+        args = ("clone", *options, *args[1:])
+    result = subprocess.run(["git", "-C", str(repo), *options, *args],
                             capture_output=True, text=True, timeout=90,
                             check=False)
     if result.returncode:
         raise ValueError("physical fixture Git failure: " + result.stderr[:700])
+    if cloning:
+        destination = Path(args[-1])
+        if git(destination, "rev-parse", "--is-shallow-repository") != "false":
+            raise ValueError("physical fixture lost original Git history")
+        if (destination / ".git/objects/info/alternates").exists():
+            raise ValueError("physical fixture shares an alternate object store")
+        for value in config:
+            key, expected = value.split("=", 1)
+            if git(destination, "config", "--local", "--get", key) != expected:
+                raise ValueError("physical fixture maintenance isolation mismatch")
     return result.stdout.strip()
 
 

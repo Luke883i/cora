@@ -337,7 +337,7 @@
       "id": "S16",
       "predicate": "alpha-boundary",
       "readme_section": "ROOT",
-      "readme_phrase": "not a stable API or verified public release",
+      "readme_phrase": "not a stable API or independently approved distribution",
       "evidence": [
         {
           "path": "README.md",
@@ -352,7 +352,7 @@
           "role": "TEST"
         }
       ],
-      "falsifier": "Change package version or claim stable publication while retaining old wording."
+      "falsifier": "Change package version, corrupt the dated public baseline identity, or promote publication to independent approval."
     },
     {
       "id": "S17",

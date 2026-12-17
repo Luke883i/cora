@@ -1043,11 +1043,23 @@ class EngineeringKnowledgeClosureTests(unittest.TestCase):
         """All CORA engine module bytes match base; not a runtime equivalence claim."""
         base = "57dd5c4fb6317d9a9e951fcbebac9c7aa5560b6f"
         def module_oids(revision):
-            paths = [p for p in git(ROOT, "ls-tree", "-r", "--name-only",
-                                    revision, "--", "src/cora").splitlines()
-                     if p.startswith("src/cora/") and p.endswith(".py")]
-            return {p: git(ROOT, "rev-parse", revision + ":" + p)
-                    for p in paths}
+            # One exact, NUL-delimited tree read per revision. Preserve every
+            # Python path and original OID, not a sampled or inferred map.
+            result = {}
+            for row in git(ROOT, "ls-tree", "-r", "-z", "--full-tree",
+                           revision, "--", "src/cora").split("\0"):
+                if not row:
+                    continue
+                metadata, sep, path = row.partition("\t")
+                self.assertTrue(sep and path.startswith("src/cora/"))
+                if not path.endswith(".py"):
+                    continue
+                mode, kind, oid = metadata.split()
+                self.assertEqual(kind, "blob")
+                self.assertRegex(oid, r"^[0-9a-f]{40}$")
+                self.assertNotIn(path, result)
+                result[path] = oid
+            return result
         # Preserve PR69's historical zero-engine-change assertion at the
         # actual PR69 merge SHA, rather than banning subsequent reviewed work.
         pr69_merge = "8ed7d6be48d2aac1d9a232b10ebc747da3e0f5a4"
@@ -1105,19 +1117,55 @@ class EngineeringKnowledgeClosureTests(unittest.TestCase):
         verifier = "tools/verify_engineering_closure.py"
         self.assertNotEqual(git(ROOT, "rev-parse", base + ":" + verifier),
                             git(ROOT, "rev-parse", self.sha + ":" + verifier))
-        with tempfile.TemporaryDirectory() as folder:
-            clone = Path(folder) / "source"
-            git(ROOT, "clone", "--no-local", "-q", "--", str(ROOT), str(clone))
-            git(clone, "checkout", "-q", self.sha)
-            unit = clone / "src/cora/reticulum.py"
-            content = unit.read_text("utf-8")
-            unit.write_text(content + "\\n# simulated intentional product change\\n", "utf-8")
-            git(clone, "add", "src/cora/reticulum.py")
-            git(clone, "-c", "user.name=fixture", "-c",
-                "user.email=fixture@example.invalid", "commit", "-qm",
-                "mutant: change a real engine implementation")
-            self.assertNotEqual(git(ROOT, "rev-parse", base + ":src/cora/reticulum.py"),
-                                git(clone, "rev-parse", "HEAD:src/cora/reticulum.py"))
+        phase = "temp-create"
+        try:
+            with tempfile.TemporaryDirectory(prefix="cora-pr69-") as folder:
+                clone = Path(folder) / "source"
+                phase = "clone"
+                # A fixture must not start detached automatic maintenance
+                # that can outlive its temporary directory. Keep full original
+                # history, separate object transport, and explicit checkout.
+                git(ROOT, "-c", "maintenance.auto=false", "-c", "gc.auto=0",
+                    "-c", "gc.autoDetach=false", "clone", "--no-local",
+                    "--no-checkout", "-q", "-c", "maintenance.auto=false",
+                    "-c", "gc.auto=0", "-c", "gc.autoDetach=false",
+                    "--", str(ROOT), str(clone))
+                phase = "checkout"
+                self.assertEqual(git(clone, "rev-parse", "--is-shallow-repository"), "false")
+                self.assertFalse((clone / ".git/objects/info/alternates").exists())
+                for key, value in (("maintenance.auto", "false"), ("gc.auto", "0"),
+                                   ("gc.autoDetach", "false")):
+                    self.assertEqual(git(clone, "config", "--local", "--get", key), value)
+                git(clone, "cat-file", "-e", base + "^{commit}")
+                git(clone, "checkout", "-q", self.sha)
+                phase = "mutation"
+                unit = clone / "src/cora/reticulum.py"
+                self.assertEqual(git(clone, "rev-parse", "HEAD"), self.sha)
+                original_oid = git(clone, "rev-parse", "HEAD:src/cora/reticulum.py")
+                self.assertEqual(original_oid, current["src/cora/reticulum.py"])
+                content = unit.read_text("utf-8")
+                unit.write_text(content + "\n# simulated intentional product change\n", "utf-8")
+                git(clone, "add", "src/cora/reticulum.py")
+                phase = "commit"
+                git(clone, "-c", "maintenance.auto=false", "-c", "gc.auto=0",
+                    "-c", "gc.autoDetach=false", "-c", "user.name=fixture", "-c",
+                    "user.email=fixture@example.invalid", "commit", "-qm",
+                    "mutant: change a real engine implementation")
+                phase = "readback"
+                self.assertEqual(git(clone, "rev-parse", "HEAD^"), self.sha)
+                self.assertEqual(git(clone, "diff", "--name-only", self.sha,
+                                     "HEAD").splitlines(), ["src/cora/reticulum.py"])
+                mutant_oid = git(clone, "rev-parse", "HEAD:src/cora/reticulum.py")
+                self.assertNotEqual(original_oid, mutant_oid)
+                self.assertNotEqual(git(ROOT, "rev-parse", base + ":src/cora/reticulum.py"),
+                                    mutant_oid)
+                self.assertEqual(git(ROOT, "rev-parse", "HEAD"), self.sha)
+                phase = "cleanup"
+        except OSError as exc:
+            # Do not retry, suppress, or convert an incomplete cleanup to PASS.
+            # Preserve the traceback and emit only a bounded phase/errno tag.
+            raise RuntimeError(f"PR69_FIXTURE_OSERROR phase={phase} errno={exc.errno}") from exc
+
 
     def test_actual_wrapper_consolidation_has_original_git_behavioral_parity(self):
         """Execute former source owner on the same Git inputs, not just compare labels."""

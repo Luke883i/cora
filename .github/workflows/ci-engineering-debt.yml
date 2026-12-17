@@ -51,11 +51,25 @@ jobs:
           source=Path('/tmp/cora-knowledge-unit.log').read_text(encoding='utf-8',errors='replace')
           found=re.findall(r'(?m)^(?:FAIL|ERROR):[ ]+(test_[A-Za-z0-9_]+)(?=[ (])',source)
           summary=','.join(found[:6]) if found else 'NO_FAILURE_ID'
+          # Publish only bounded diagnostic classes and source line numbers.
+          # The raw log remains in the owning job; no path, stderr or secret is
+          # interpolated into a step name. The original exit status still votes.
+          rows=[]
+          for block in re.split(r'(?m)^={20,}[ \t]*$',source):
+              if not re.search(r'(?m)^(?:FAIL|ERROR):[ ]+test_[A-Za-z0-9_]+(?=[ (])',block):
+                  continue
+              frames=re.findall(r'(?m)^[ \t]*File "[^"\r\n]*test_engineering_knowledge_closure\.py", line ([0-9]{1,5}), in [A-Za-z_][A-Za-z0-9_]*[ \t]*$',block)
+              kinds=re.findall(r'(?m)^(?:[A-Za-z_][A-Za-z0-9_]*\.)*(AssertionError|RuntimeError|TimeoutExpired|FileNotFoundError|PermissionError|UnicodeDecodeError|OSError|CalledProcessError|ValueError|KeyError)(?::|$)',block)
+              lifecycle=re.findall(r'(?m)^RuntimeError: PR69_FIXTURE_OSERROR phase=(temp-create|clone|checkout|mutation|commit|readback|cleanup) errno=(None|[0-9]{1,5})$',block)
+              detail=(':'+lifecycle[-1][0]+':errno-'+lifecycle[-1][1]) if lifecycle else ''
+              rows.append((kinds[-1] if kinds else 'UNCLASSIFIED')+'@'+('/'.join('L'+v for v in frames[-2:]) if frames else 'NO_TEST_LINE')+detail)
+          faults=','.join(rows[:3]) if rows else 'NO_FAILURE_DETAIL'
           with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as f:
               f.write('failures='+summary+chr(10))
+              f.write('faults='+faults+chr(10))
           PY
           echo "status=$result" >> "$GITHUB_OUTPUT"
-      - name: "Enforce knowledge tests - ${{ steps.knowledge_cases.outputs.failures }}"
+      - name: "Enforce knowledge tests - ${{ steps.knowledge_cases.outputs.failures }} (${{ steps.knowledge_cases.outputs.faults }})"
         run: test "${{ steps.knowledge_cases.outputs.status }}" -eq 0
       - name: Build and replay source-bound knowledge receipt
         run: |

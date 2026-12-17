@@ -32,6 +32,8 @@ Do not invent another approval engine or treat a source-complete repository as e
 ## Test-oracle rule
 `tools/verify_release_readiness.py` emits `source_status=PASS_SCOPED` only after validating a strictly bounded set of source declarations. It always emits `release_status=BLOCKED_EXTERNAL`, `release_authorized=false` and `authorization=NONE`: it cannot inspect GitHub branch permissions, authenticate reviewers, sign tags, run real deployment tests or approve a release. `--require-release-approval` exits nonzero even when source passes. A CI green check for source truth must not be named 'release approved'.
 
+A public tag or asset may be observed while I6/I7 remain open: record that publication fact separately from authorization and acceptance. A dated host observation, locally rebuilt artifact and downloaded public bytes are different witnesses; none substitutes for the others.
+
 ## Independently observable release checklist
 1. Source and CI SHA identical; branch diff reviewed and all required checks successful.
 2. Administrator demonstrates active non-bypassable branch protection/required checks and independent non-author review.

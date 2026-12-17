@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from . import __version__
 from .git_snapshot import git
 from .reticulum import assess_cut, MODEL, EXTERNAL, BLOCKED
 
@@ -136,9 +137,15 @@ def classify_host_snapshot(branch: dict, rulesets: dict | list,
     elif release.get("_observation_http") == 403:
         publication = "RELEASE_API_FORBIDDEN"
     else:
-        publication = ("DRAFT_RELEASE" if release.get("draft") is True
+        # Publication is an observed host fact, not acceptance. Missing or
+        # malformed publication fields must not masquerade as a published tag.
+        published_at = release.get("published_at")
+        publication = ("RELEASE_IDENTITY_UNKNOWN" if release.get("tag_name") != tag
+                       else "DRAFT_RELEASE" if release.get("draft") is True
                        else "PUBLISHED_REQUIRES_TAG_ASSET_AND_OWNER_ATTESTATION"
-                       if release.get("tag_name") == tag else "RELEASE_IDENTITY_UNKNOWN")
+                       if release.get("draft") is False and isinstance(published_at, str)
+                       and re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", published_at)
+                       else "RELEASE_IDENTITY_UNKNOWN")
     distinct = []
     if pr is not None or reviews is not None:
         if not isinstance(pr, dict) or not isinstance(reviews, list):
@@ -192,7 +199,7 @@ def classify_host_snapshot(branch: dict, rulesets: dict | list,
 
 
 def observe_github(repository: str, revision: str, token: str,
-                   *, tag: str = "v1.0.0a4", pr_number: int | None = None,
+                   *, tag: str = "v" + __version__, pr_number: int | None = None,
                    fetcher=_read_api) -> dict:
     if (not isinstance(token, str) or len(token) < 1 or
             not REPO.fullmatch(repository) or not SHA.fullmatch(revision)

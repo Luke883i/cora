@@ -299,9 +299,10 @@ def _validate_current_documentation_proofs(historical:dict, current:dict,
                                            readme:str)->None:
     """Preserve PR30 migration facts while admitting source-bound reader edits.
 
-    Only binding coordinates for the six intentionally reworded README claims may
-    move. IDs, predicates, roles, witness files and falsifiers remain immutable.
-    An edited reference must resolve to actual bytes in the same Git revision.
+    Preserve the six reviewed reader-coordinate changes and admit the exact
+    S16 post-publication wording/falsifier transition. Other semantic fields,
+    witness paths and historic migration blobs remain immutable. This guard
+    checks source bindings, not the truth or authorization of publication.
     """
     failure="unauthorized postmigration S01-S18 proof edit"
     old=historical.get("nodes") if isinstance(historical,dict) else None
@@ -315,6 +316,26 @@ def _validate_current_documentation_proofs(historical:dict, current:dict,
             before.get("id")!=after.get("id") or set(before)!=set(after)):
             raise ValueError(failure)
         label=before["id"]
+        if label=="S16":
+            # Publication is an observed host fact, not independent approval.
+            # Admit only the reviewed transition, never arbitrary falsifiers.
+            old_binding=("not a stable API or verified public release",
+                         "Change package version or claim stable publication while retaining old wording.")
+            new_binding=("not a stable API or independently approved distribution",
+                         "Change package version, corrupt the dated public baseline identity, or promote publication to independent approval.")
+            old_pair=(before["readme_phrase"],before["falsifier"])
+            new_pair=(after["readme_phrase"],after["falsifier"])
+            if (old_pair not in (old_binding,new_binding) or
+                new_pair not in (old_pair,new_binding) or
+                any(before[k]!=after[k] for k in before
+                    if k not in ("readme_phrase","falsifier")) or
+                after["readme_section"]!="ROOT"):
+                raise ValueError(failure)
+            # A hidden comment cannot replace the visible alpha boundary.
+            visible=re.sub(r"<!--.*?(?:-->|$)","",readme,flags=re.S)
+            if new_pair[0] not in visible.split("\n## ",1)[0]:
+                raise ValueError(failure)
+            continue
         if label not in mutable:
             if before!=after:
                 raise ValueError(failure)

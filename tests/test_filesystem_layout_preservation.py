@@ -83,6 +83,42 @@ class LayoutSimplificationTests(unittest.TestCase):
             verify(historical,live,source.replace("CORA is not a coding agent",
                                                 "CORA is an autonomous coding agent"))
 
+    def test_postrelease_s16_exact_transition_preserves_historical_proof(self):
+        """Admit the bounded alpha correction, not an arbitrary new proof."""
+        published="05e699baf7e1a9bcb1388102be995ea595724feb"
+        path=".cora/assurance/documentation-proofs.json"
+        prior=LAYOUT._json(ROOT,published,path)
+        live=LAYOUT._json(ROOT,self.head,path)
+        prior_readme=LAYOUT._read(ROOT,published,"README.md").decode("utf-8")
+        readme=LAYOUT._read(ROOT,self.head,"README.md").decode("utf-8")
+        verify=LAYOUT._validate_current_documentation_proofs
+        old=next(n for n in prior["nodes"] if n["id"]=="S16")
+        current=next(n for n in live["nodes"] if n["id"]=="S16")
+        self.assertNotEqual(old["readme_phrase"],current["readme_phrase"])
+        self.assertNotEqual(old["falsifier"],current["falsifier"])
+        verify(prior,prior,prior_readme)
+        verify(prior,live,readme)
+        verify(live,live,readme)
+        for field,value in (("readme_phrase",old["readme_phrase"]),
+                            ("readme_phrase","approved distribution"),
+                            ("falsifier",old["falsifier"]),
+                            ("falsifier","ALL_REAL_TESTS_PASS"),
+                            ("readme_section","## Path A"),
+                            ("predicate","APPROVED_BY_SOURCE"),
+                            ("evidence",[])):
+            with self.subTest(field=field,value=value):
+                bad=copy.deepcopy(live)
+                next(n for n in bad["nodes"] if n["id"]=="S16")[field]=value
+                with self.assertRaisesRegex(ValueError,"unauthorized postmigration S01-S18 proof edit"):
+                    verify(prior,bad,readme)
+        for altered in (prior_readme,
+                        readme.replace(current["readme_phrase"],""),
+                        readme.replace(current["readme_phrase"],"<!-- "+current["readme_phrase"]+" -->")):
+            with self.assertRaisesRegex(ValueError,"unauthorized postmigration S01-S18 proof edit"):
+                verify(prior,live,altered)
+        with self.assertRaisesRegex(ValueError,"unauthorized postmigration S01-S18 proof edit"):
+            verify(live,prior,prior_readme)
+
     def test_semantic_test_rebinding_uses_exact_pure_git_moves(self):
         head = LAYOUT._tree(ROOT, self.head)
         moves = LAYOUT._proven_test_renames(ROOT, self.head, head)

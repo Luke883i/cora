@@ -205,7 +205,7 @@ class ProgressiveDocumentationTests(unittest.TestCase):
             ("repository", "**repository**", "**brochure**"),
             ("permissions", "not a coding agent", "an autonomous coding agent"),
             ("audience", "**Audience and conditions:**", "**No conditions:**"),
-            ("version", "not a stable API or verified public release", "stable commercial release"),
+            ("version", "not a stable API or independently approved distribution", "stable commercial release"),
         )
         for label, before, after in cases:
             with self.subTest(label=label):
@@ -510,7 +510,7 @@ class ProgressiveDocumentationTests(unittest.TestCase):
         initial = self.readme
         from tools.verify_documentation import verify_readme_semantics
         failures = (
-            ("not a stable API or verified public release", "certified enterprise release"),
+            ("not a stable API or independently approved distribution", "certified enterprise release"),
             ("The default does not execute arbitrary target tests",
              "The default automatically executes untrusted target tests"),
             ("not a coding agent", "is an autonomous coding agent"),
@@ -1108,7 +1108,7 @@ class ProgressiveDocumentationTests(unittest.TestCase):
                     m = mutation(src, "## Operating boundaries",
                                  " " * i + "\n## Operating boundaries")
                 elif family == 8:
-                    m = mutation(src, "**not a stable API or verified public release**",
+                    m = mutation(src, "**not a stable API or independently approved distribution**",
                                  "**verified public release and stable API** (" + token + ")")
                 elif family == 9:
                     # Forge a false claim independently of README wording.
