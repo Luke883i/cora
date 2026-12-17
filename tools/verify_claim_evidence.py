@@ -150,6 +150,11 @@ def _ok(value: bool, errors: list[str], key: str) -> None:
 
 
 def _section(markdown: str, name: str) -> str:
+    # Independent finite proof extraction: hidden Markdown comments cannot
+    # witness a public claim or section, even when their Git bytes exist.
+    markdown = re.sub(r"<!--.*?(?:-->|$)",
+                      lambda m: "\n" * m.group().count("\n"),
+                      markdown, flags=re.DOTALL)
     if name == "ROOT":
         return markdown.split("\n## ", 1)[0]
     if name not in markdown.splitlines():

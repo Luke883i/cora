@@ -1,8 +1,9 @@
 """Stream one opted-in child process into a finite memory budget.
 
 No sandbox or caller authorization is provided by this helper. The process
-inherits the caller's execution privileges. POSIX descendants in the same
-process group are killed on interruption; Windows descendants are not attested.
+inherits the caller's execution privileges. On incomplete execution, POSIX
+process-group cancellation is best effort; detached children and Windows
+descendants are not covered by an isolation guarantee.
 """
 from __future__ import annotations
 
@@ -22,7 +23,8 @@ def run_bounded(argv: list[str], *, cwd: Path, timeout: int,
     """Run argv without a shell, refusing output growth before it is stored.
 
     A background reader drains at most max_output + 1 bytes. On overflow
-    or timeout the child is terminated, never returned as a successful probe.
+    or timeout the helper attempts cancellation and raises rather than returning
+    a successful probe. This bounds retained output, not total process memory.
     """
     if (not isinstance(argv, (list, tuple)) or not argv
             or any(not isinstance(item, str) or not item for item in argv)):
