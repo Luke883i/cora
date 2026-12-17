@@ -10,7 +10,7 @@ The repository carries the experimental `cora-audit 1.0.0a5` source candidate. T
 
 ## Present engineering capabilities
 
-CORA offers one Python `cora` CLI with 71 **declared** commands in eight families, original Git evidence and replay, partial language/source graph analysis, conservative file triage, evidence-bound engineering debt, scoped One-Run and JSON/HTML reports, a typed noncompensatory DoD, mutation and finite-model falsifiers, opt-in native Teddy/ICTC experiments, and explicit agent-support and portable handoff. Source checks do not certify 71 independently executed behaviors or complete dynamic consumers.
+CORA offers one Python `cora` CLI with 71 **declared** commands in eight families, original Git evidence and replay, partial language/source graph analysis, conservative file triage, evidence-bound engineering debt, scoped One-Run and JSON/HTML reports, a typed noncompensatory DoD, mutation and finite-model falsifiers, opt-in native Teddy/ICTC experiments, and explicit agent-support and portable handoff. Engineering Tomography is the adopted method; incremental Git and child-output bounds include causal regression tests for late overflow and idle-child overflow. These controls are not isolation attestation. Source checks do not certify 71 independently executed behaviors or complete dynamic consumers.
 
 ## Source assurance and release limits
 
@@ -18,8 +18,8 @@ The repository includes exact-SHA CI, candidate wheel/sdist reproducibility, SHA
 
 ## Current documentation and change review
 
-The README is the product front door. [Getting started](docs/GETTING_STARTED.md) is the shortest local path, [CLI](docs/CLI_REFERENCE.md) the parser-linked interface, [continuous development](docs/CONTINUOUS_DEVELOPMENT.md) the source review process, [release](docs/RELEASE.md) the operator gate and [index](docs/INDEX.md) the authoritative 48-document registry. Current content must report outcomes and unresolved controls, not advertise a candidate PR as a product.
+The README is the product front door. [Getting started](docs/GETTING_STARTED.md) is the shortest local path, [CLI](docs/CLI_REFERENCE.md) the parser-linked interface, [continuous development](docs/CONTINUOUS_DEVELOPMENT.md) the source review process, [release](docs/RELEASE.md) the operator gate and [index](docs/INDEX.md) the authoritative documentation registry. Current content must report outcomes and unresolved controls, not advertise a candidate PR as a product.
 
 **Compatibility source IDs, not operative instructions:** PR-21 (documentation registry), PR-25 (method synthesis), and **PR40 engineering knowledge source convergence — merged source**. The exact historical implementation records and any superseded release version claims are located in Git and the 17 archival Markdown blobs; they are **not** current operational guidance.
 
-**Current version:** `1.0.0a5` is source-only and **not published**; the historical `v1.0.0a4` GitHub draft is not release evidence.
+**Current version:** `1.0.0a5` is source-only and **not published**; the historical `v1.0.0a4` draft and later `v1.0.0a5` draft observation are not publication evidence. [Release procedure](docs/RELEASE.md) owns dated host readbacks.

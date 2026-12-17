@@ -51,4 +51,6 @@ The release architecture and qualification gates are the current [governance](..
 
 **Existing GitHub release draft:** `CORA v1.0.0a4 — First Alpha Release` (historical GitHub Release ID 435292303) was reported on 7 November 2026 as `draft=true`, `prerelease=true`, `published_at=null`, zero assets. A read-only request for `refs/tags/v1.0.0a4` returned 404 at that time. These are **dated host observations**, not evidence of the current tag state, public release or a signed artifact. The historical `1.0.0a4` procedure must **not** be copied to publish `1.0.0a5`. Reconcile any existing draft under the authorized release manager; do not create a duplicate.
 
+**Dated draft readback (17 December 2026):** the release listing returned one draft, `v1.0.0a5` (ID 484668923), with `draft=true`, `prerelease=true`, `published_at=null` and zero assets; its tag ref returned 404. This is a draft observation, not publication or artifact acceptance. Read back the live release, tag and assets again before any authorized release operation.
+
 **Current status:** publication and independently governed acceptance remain `BLOCKED_EXTERNAL`. [Governance](../GOVERNANCE.md) · [Security](../SECURITY.md) · [Documentation](INDEX.md).
