@@ -1,8 +1,8 @@
+![AOSP — experimental method](.github/aosp-programme.svg)
+
 # CORA — Continuous Ontological Repository Assurance
 
 **Engineering evidence for AI-assisted software changes.**
-
-![AOSP — experimental method](.github/aosp-programme.svg)
 
 **CORA supports justified engineering decisions under incomplete information.** It helps operators and reviewers derive testable changes and **produce reproducible pre/post-merge review reports** linking the proposed change, the source evidence, tests or counterexamples, and the work still needed.
 
