@@ -148,7 +148,19 @@ class ReadinessTest(unittest.TestCase):
         title="# CORA — Continuous Ontological Repository Assurance"
         text=(self.repo/"README.md").read_text("utf-8")
         self.assertEqual(text.count(title),1)
+        badge = "![AOSP — experimental method](.github/aosp-programme.svg)\n\n"
+        self.assertTrue(text.startswith(badge + title + "\n"))
+        (self.repo/"README.md").write_text(text.removeprefix(badge),encoding="utf-8")
+        try:
+            self.assertEqual(inspect_source(self.repo)["source_status"], "PASS_SCOPED")
+        finally:
+            (self.repo/"README.md").write_text(text,encoding="utf-8")
         for modified,expected in (
+            (text.replace("experimental method", "certified release",1),
+             "PRODUCT_EXPANSION_MISSING"),
+            (text.replace(".github/aosp-programme.svg", "https://example.invalid/badge.svg",1),
+             "PRODUCT_EXPANSION_MISSING"),
+            (badge + text, "PRODUCT_EXPANSION_MISSING"),
             (text.replace(title,"# CORA — unexplained acronym",1),
              "PRODUCT_FIRST_READ_IDENTITY_MISSING"),
             (text.replace("**Engineering evidence for AI-assisted software changes.**",

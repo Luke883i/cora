@@ -62,6 +62,7 @@ For identical obligations and observations, CORA and a complete AND-checklist sh
 
 **Research question:** which necessary observation should be acquired next, given its cost, relevance, dependencies and authorization? Evidence-acquisition efficiency and human decision benefits remain unmeasured; priority never removes a necessary obligation.
 
+<a id="use-cora-in-a-chatgpt-project--beginner-walkthrough"></a>
 ## Path A — Use CORA in a ChatGPT Project — beginner walkthrough
 
 **Project chat:** no runner means `METHOD_ONLY`; a ZIP cannot execute CORA. Projects are available to eligible users, including Plus, Pro, Business, Enterprise and Edu; subscription alone does not grant GitHub write actions or a test runner. [Project availability](https://help.openai.com/en/articles/10169521-projects-in-chatgpt).

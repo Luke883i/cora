@@ -13,6 +13,13 @@ import re
 from pathlib import Path
 from urllib.parse import unquote
 
+try:
+    from tools.verify_repository_contract import valid_readme_header
+except ModuleNotFoundError as exc:
+    if exc.name != "tools":
+        raise
+    from verify_repository_contract import valid_readme_header
+
 BASELINE_SHA = "ee6da7625dae1e4101e06eb979a348610f39093b"
 BASELINE_MD = 43
 EXPECTED_MD = 49
@@ -187,9 +194,11 @@ def validate_dod(root: Path, errors: list[str]) -> None:
 # PR42: exactly-scoped semantic editorial DoD, not an independent reader certificate.
 README_SEMANTIC_DOD = json.loads(r'''{"schema":"cora-readme-semantic-refactor-dod/1","status":"SOURCE_CANDIDATE_NEEDS_EXACT_HEAD_CI","authority":"NONE","accepted":"BLOCKED_EXTERNAL","legacy_line_cap":"NON_NORMATIVE_EDITORIAL_OBSERVATION","source_gates":["S01_S18_CLAIMS_IN_SECTIONS","LIVE_GIT_PR41_AND_RELEASE_TRUTH","PROGRESSION_AND_FIRST_USE","FIVE_READER_ROUTES","FIVE_DECLARED_LENSES","ACTUAL_71_COMMAND_IDENTITY","ONE_RUN_AND_AFFECTED_STATUS","RELATIVE_LINKS_TO_TRACKED_PATHS","EXTERNAL_NONPROMOTION","SEMANTIC_POSITIVE_AND_NEGATIVE_FALSIFIERS"],"metrics":{"required_claim_leaves":18,"declared_cli_count":71,"reader_routes":5,"disclosure_lenses":5,"scenarios":10000,"seed":883,"meaning_preserving":4000,"adversarial":6000,"max_wrong_verdicts":0,"expected_rejected_negative":6000,"expected_accepted_equivalent":4000,"required_replay":true,"independent_user_trials_required":true},"external_obligations":["E01_FIRST_READ_HUMAN","E02_AGENT_ON_EXTERNAL_MAINTAINED_TARGET","E03_ENFORCED_HOST_AND_NON_AUTHOR_REVIEW"],"no_auto_publish":true,"no_auto_merge":true,"nonclaims":["NO_SEMANTIC_COMPLETENESS_PROOF","NO_INDEPENDENT_HUMAN_USABILITY_CLAIM","NO_RELEASE_AUTHORITY_FROM_README","NO_180_LINE_HARD_GATE"]}''')
 
+PROJECT_PATH_A = "## Path A — Use CORA in a ChatGPT Project — beginner walkthrough"
+
 README_SECTION_ORDER = (
     r"^## First five minutes\b",
-    r"^## Use CORA in a ChatGPT Project — beginner walkthrough$",
+    "^" + re.escape(PROJECT_PATH_A) + "$",
     r"^## Path B — authorized coding agent and local CORA-ENGINE$",
     r"^## What works today\b",
     r"^## One-Run\b",
@@ -267,7 +276,7 @@ README_MULTISCALE_REQUIRED = {
     "GLOBAL_PRODUCT": ("**Product** = engineering assurance", "None proves target-product readiness"),
     "GLOBAL_SOFTWARE": ("**software** = the `cora` CLI", "CORA is not a coding agent"),
     "GLOBAL_REPOSITORY": ("**repository** = Git source", "Verify the exact checked-out Git revision"),
-    "INTERMEDIATE_PRODUCT": ("Path A — Project chat", "METHOD_ONLY"),
+    "INTERMEDIATE_PRODUCT": (PROJECT_PATH_A, "**Project chat:**", "METHOD_ONLY"),
     "INTERMEDIATE_SOFTWARE": ("Path B — authorized coding agent", "With no runner"),
     "INTERMEDIATE_REPOSITORY": ("CORA source ZIP = optional read-only reference", "no Git history"),
     "LOCAL_PRODUCT": ("**Micro-example — three evidence planes:**", "**Product:**"),
@@ -810,7 +819,7 @@ def verify_project_activation(guide: str, storyboard: str, contract: dict) -> li
 
 def verify_project_first_readme(readme: str) -> list[str]:
     """Source-only Project onboarding guard; no plan or connector attestation."""
-    parts = readme.split("## Use CORA in a ChatGPT Project — beginner walkthrough\n", 1)
+    parts = readme.split(PROJECT_PATH_A + "\n", 1)
     section = parts[1].split("\n## Path B — authorized coding agent and local CORA-ENGINE", 1)[0] if len(parts) == 2 else ""
     required = (
         "Plus, Pro, Business, Enterprise and Edu",
@@ -845,8 +854,7 @@ def verify_project_zip_lifecycle(readme: str, adoption: str,
     operator-produced per-session temporary ChatGPT handoff archive.
     """
     errors = []
-    section = readme.split(
-        "## Use CORA in a ChatGPT Project — beginner walkthrough\n", 1)
+    section = readme.split(PROJECT_PATH_A + "\n", 1)
     path = section[1].split("\n## Path B — authorized coding agent and local CORA-ENGINE", 1)[0] if len(section) == 2 else ""
     ordered = ("**New repository**", "**Code → Download ZIP**",
                "**New project**", "**Project instructions**",
@@ -1225,12 +1233,10 @@ def check_current_contract(path: str, content: str, *,
     errors: list[str] = []
     content = public_markdown(content)
     intro = content.split("\n## ", 1)[0][:3000]
-    # No banner may precede the current document identity.
-    title_match = (re.match(r"^# [^\n]{8,}", content[:550]) if path == "README.md"
-                   else re.search(r"(?m)^# [^\n]{8,}", content[:550]))
-    if (not title_match or
-        (path == "README.md" and title_match.group(0) !=
-         "# CORA — Continuous Ontological Repository Assurance")):
+    # The README may start with its canonical non-authorizing research badge.
+    title_ok = (valid_readme_header(content) if path == "README.md"
+                else bool(re.search(r"(?m)^# [^\n]{8,}", content[:550])))
+    if not title_ok:
         errors.append("standalone-title:" + path)
     required = ("**Document status:**", "**Current scope:**",
                 "**Operational use:**", "**Evidence:**", "**Limits:**")

@@ -31,6 +31,19 @@ class BundleVersionTest(unittest.TestCase):
     def test_rejects_stale_version_artifacts(self):
         (self.dist/'cora_audit-1.0.0a2-py3-none-any.whl').rename(self.dist/'cora_audit-1.0.0a1-py3-none-any.whl')
         with self.assertRaises(ValueError):bundle(self.source,self.dist,self.base/'bundle.zip')
+    def test_review_only_cannot_use_distribution_filename(self):
+        with self.assertRaises(ValueError):
+            bundle(self.source, self.dist, self.base/'CORA-v1.0.0a2.zip')
+
+    def test_workflow_uses_exact_candidate_and_one_versioned_upload(self):
+        workflow = (Path(__file__).resolve().parents[1] / '.github/workflows/ci-release-candidate.yml').read_text('utf-8')
+        self.assertIn('--candidate-sha "$EXPECTED_SHA" --output "dist/CORA-v$CORA_VERSION.zip"', workflow)
+        self.assertIn('cmp "dist/CORA-v$CORA_VERSION.zip" "dist-repeat/CORA-v$CORA_VERSION.zip"', workflow)
+        upload = workflow.split('actions/upload-artifact@', 1)[1]
+        self.assertEqual(workflow.count('actions/upload-artifact@'), 1)
+        self.assertIn('path: dist/CORA-v${{ env.CORA_VERSION }}.zip\n', upload)
+        self.assertNotIn('path: |', upload)
+
     def test_rejects_stable_release(self):
         (self.source/'pyproject.toml').write_text('[project]\nname="cora-audit"\nversion="1.0.0"\n')
         with self.assertRaises(ValueError):bundle(self.source,self.dist,self.base/'bundle.zip')
