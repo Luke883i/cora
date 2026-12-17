@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import tracemalloc
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -76,6 +77,31 @@ class GitOutputLimitTests(unittest.TestCase):
     def test_timeout_still_fails_closed(self):
         with self.assertRaises(subprocess.TimeoutExpired):
             self.invoke('timeout', lambda: git_snapshot.git(self.root, 'status', max_output=1024, timeout=1))
+
+    def test_overflow_detected_during_post_exit_join_cannot_succeed(self):
+        # Real bytes from a child, deterministic scheduling of reader delivery.
+        release = threading.Event()
+        original_read = os.read
+        original_join = threading.Thread.join
+
+        def delayed_read(fd, size):
+            if threading.current_thread().name.endswith('(drain)'):
+                if not release.wait(5):
+                    raise OSError('fixture gate timed out')
+            return original_read(fd, size)
+
+        def scheduled_join(thread, timeout=None):
+            if thread.name.endswith('(drain)'):
+                release.set()
+                return original_join(thread, timeout=1)
+            return original_join(thread, timeout=timeout)
+
+        with patch('cora.git_snapshot.os.read', delayed_read), \
+                patch('cora.git_snapshot.threading.Thread.join', scheduled_join):
+            with self.assertRaisesRegex(ValueError, 'Git response exceeds local bound'):
+                git_snapshot._run_bounded_git(
+                    [sys.executable, '-c', 'import os; os.write(1,b"x"*1025)'],
+                    output_limit=1024, timeout=3)
 
     def test_batch_framing_preserved(self):
         ids = ['a'*40, 'b'*40]

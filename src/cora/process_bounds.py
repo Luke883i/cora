@@ -21,7 +21,7 @@ def run_bounded(argv: list[str], *, cwd: Path, timeout: int,
                 max_output: int, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     """Run argv without a shell, refusing output growth before it is stored.
 
-    A background reader drains only up to max_output + READ_SIZE. On overflow
+    A background reader drains at most max_output + 1 bytes. On overflow
     or timeout the child is terminated, never returned as a successful probe.
     """
     if (not isinstance(argv, (list, tuple)) or not argv
@@ -45,7 +45,7 @@ def run_bounded(argv: list[str], *, cwd: Path, timeout: int,
         assert process.stdout is not None
         try:
             while True:
-                chunk = process.stdout.read(READ_SIZE)
+                chunk = os.read(process.stdout.fileno(), min(READ_SIZE, max_output - total + 1))
                 if not chunk:
                     break
                 total += len(chunk)
