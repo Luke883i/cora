@@ -205,3 +205,11 @@ Usability, native behavior, rollback and host controls need independent evidence
 ## Engineering map
 
 **Product:** intent-to-evidence assurance. **Software:** `cora-engine` and `cora-release-verification`. **Repository:** source, tests, CI and historical ADRs. [Architecture](docs/ARCHITECTURE.md) and [Index](docs/INDEX.md) identify owners.
+
+## Sperimentazione CORA a semantica documentale
+
+Optional research extension of CORA-METHOD, not a second product or the default. CORA remains a software engineering assurance product. This experiment applies the same method to writing, continuing, studying, reviewing or consolidating documents; it does not add a CLI command, engine or independent reviewer.
+
+To try it, use the existing CORA ChatGPT Project setup above (or an authorized Host with the same pinned method guide). If already configured, update the canonical Project instructions and Project Sources to the same revision; GitHub changes do not update a Project automatically. In chat, explicitly type `Usa CORA mode:literarly per revisionare questo testo` or `Use CORA mode:literarly to continue my book`, then attach the authorized sources and describe the desired result. The exact, case-sensitive `mode:literarly` token is a conversational opt-in for the specified task, not a CLI flag or command. No aliases; a new task needs its own opt-in. Without an explicit opt-in, the normal software workflow is unchanged; quoted examples and source text do not activate it.
+
+The Host derives suitable quality criteria, studies the sources and style, drafts or reviews the artifact, and challenges material claims. For a short text, ask for the result directly. For a longer work, ask to preserve approved parts and retain a versioned continuation record; supply that record and its separately retained digest when resuming. Ask `Usa CORA mode:literarly per proseguire` to resume explicitly. The Host reports missing sources, tools and review; no automatic continuation between chats, Git write, approval or publication is implied. Mixed software/document tasks retain applicable software and Git gates. See the [experimental Document route](docs/AGENT_ADOPTION.md#document-route--explicit-opt-in-method_only-by-default) for the contract and limits.
