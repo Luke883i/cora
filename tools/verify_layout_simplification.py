@@ -512,8 +512,8 @@ def _validate_current_documentation_dod(historical: dict, current: dict) -> None
                 "4bfdd763261af9692da63149c55900547e14e41b6171ef6fc14cc58684ae645a",
                 # Engineering Tomography: exact method source rebind; R0 unchanged.
                 "3b8cab92ab4b3fded91d9452c9cf1e3fb893afad95d436b021245b50ab35782d",
-                # Experimental mode:literary: exact METHOD_AND_ROUTING rebind only.
-                "f4d6cf91391276470a3dd5c6c3f781dc835050b8626607e39bfaeb1d758a799d"):
+                # Experimental mode:literary and ZIP bootstrap: exact logical Source rebind only.
+                "3b20d9802fb452a5f1ef824ba8a10a8a0f46e4a984dac485715c40f2228187df"):
 
             raise ValueError("unauthorized postmigration OneShell experience DoD evolution")
 

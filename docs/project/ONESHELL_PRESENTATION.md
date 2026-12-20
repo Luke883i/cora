@@ -2,7 +2,7 @@
 
 **Document status:** CURRENT
 **Current scope:** Sole Host layout, typography and visual summary owner; authority=0.
-**Operational use:** Install this Markdown as a Project Source and read back its exact pinned bytes.
+**Operational use:** Read this Markdown from the attached CORA source ZIP (separate upload optional) and verify its exact pinned bytes.
 **Evidence:** The original emblem and existing runtime projection; no native UI claim.
 **Limits:** Layout instructions never execute CORA or authorize actions; real host rendering remains BLOCKED_EXTERNAL.
 
@@ -26,7 +26,7 @@ not installed package data, nor a newly designed or recolored logo.
 
 R0 is mandatory on every reply, including AOSP Relay and METHOD_ONLY, never a seventh slot. Request one enclosing visible frame containing R0 and all six regions. Use the verified original PNG at 28 px, contain, antialias, original alpha, on a light contrast patch beside **CORA OneShell**.
 
-Select the first eligible source in this exact order: Project image, verified ZIP, authorized pinned Git. Eligibility requires readable original bytes, the pinned SHA-256, local-use rights and actual compact image capability. Read back installed Project Sources separately. Skip a refuted route for the same Host, surface, asset and configuration until a material change is observed. No remote image URL, substitute artwork, new redistribution or product-turn redispatch to repair graphics.
+Select the first eligible source in this exact order: Project image, verified ZIP, authorized pinned Git. Eligibility requires readable original bytes, the pinned SHA-256, local-use rights and actual compact image capability. Read back logical Source bytes separately from image display and Project configuration. Skip a refuted route for the same Host, surface, asset and configuration until a material change is observed. No remote image URL, substitute artwork, new redistribution or product-turn redispatch to repair graphics.
 
 Record byte verification, installed-source readback, image request and actual display separately. Only a current frame-bound Host observation (turn/frame ID, owner and asset digest, surface/configuration, logo and border visibility and fidelity) can support display PASS. A URL, ZIP filename, base64 text, earlier screenshot, local reader or model claim cannot establish actual ChatGPT display.
 

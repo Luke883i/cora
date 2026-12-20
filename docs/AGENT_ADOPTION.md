@@ -220,7 +220,7 @@ do not paste an additional competing instruction.
 1. **ChatGPT access:** the documented *Project beta recipe* works with Projects available on **Plus, Pro, Business, Enterprise or Edu**, subject to workspace and tool availability; this is **not** a platform-wide Project minimum or proof of GitHub, code-execution or write entitlements. The local CORA Python CLI does **not** require ChatGPT.
 2. **Authorize reading:** connect GitHub in ChatGPT, allow read access to [Luke883i/cora](https://github.com/Luke883i/cora) and the intended target repository, and confirm both are selectable. Never grant blanket repository access just for the tutorial.
 3. **Authorize writing separately:** to implement a feature, the operator needs a **separate write-capable tool** with explicit permission on their own target repository, e.g. an authorized Codex environment or suitable GitHub write actions. **GitHub connector capabilities vary**: a read-only integration cannot write; an integration offering write actions still requires actual delegated permissions and explicit user authorization. Connection alone never authorizes a commit, push or PR. Do not infer tool support from a plan label. See [OpenAI's GitHub connection instructions](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt).
-4. **Create a ChatGPT Project:** paste the canonical prompt below, then attach this method guide and [OneShell Project Source](project/ONESHELL_PRESENTATION.md) as separate Project Sources from the same pinned CORA revision. Attach the [canonical PNG](../assets/branding/cora-oneshell.png) for the mandatory R0 presentation attempt (subject to verified rights and Host capability). Name the target and goal. A Project chat is not a CORA subprocess or an independently authenticated reviewer.
+4. **Create a ChatGPT Project:** paste the canonical prompt below and attach one CORA source ZIP from the same pinned revision. The Host reads this guide, [OneShell Project Source](project/ONESHELL_PRESENTATION.md) and [canonical PNG](../assets/branding/cora-oneshell.png) from the ZIP as permitted; separate uploads are optional. Name the target and goal. A Project chat is not a CORA subprocess or an independently authenticated reviewer.
 5. **Change and test:** have an authorized tool produce a bounded branch and commit, run CORA-ENGINE and target-native tests in a trusted checkout if available, inspect negative oracles, then propose a PR with exact-head evidence and unresolved conditions. Without runner access, report `NOT_RUN`; without write access, deliver only a draft, never a fictional commit.
 6. **Continue later:** the opt-in [ChatGPT handoff](#portable-chatgpt-handoff-opt-in) is an **operator-generated temporary ZIP**. It contains numbered, locally produced step records, source receipts, DoD, evidence gaps, a handoff document and manifest; it is not live ChatGPT memory, encrypted evidence, a signature, or automatic transcript capture. Treat it as untrusted, verify it, and avoid secrets.
 
@@ -246,10 +246,10 @@ CORA LOCAL PROJECT ADAPTER — BETA v2 (METHOD_ONLY BY DEFAULT)
 
 CORA-METHOD: coding agents; explain CORA on request per guide incl. mode:literary opt-in. CORA-ENGINE: optional CLI, not chat. A ChatGPT Project instruction is not automatically delivered to external agents.
 
-BOOTSTRAP (per target/evidence change)
+BOOTSTRAP (per target/change)
 P01 | Use CORA-METHOD for outcome, not the target product.
 P02 | Keep target's own ontology, AGENTS.md, tests; never transplant CORA's identity or approval.
-P03 | Discover actual read, write and runner permissions; absent tools = METHOD_ONLY and NOT_RUN. Read pinned AGENT_ADOPTION.md for routes; missing/stale sources = EDGE.
+P03 | Discover actual read, write and runner permissions; absent tools = METHOD_ONLY and NOT_RUN. Read pinned AGENT_ADOPTION.md for routes from ZIP; missing/stale sources = EDGE.
 P04 | Pin TARGET_REPO, BASE, branch, HEAD; absent = UNKNOWN, not invented SHA.
 P05 | Set an A0 contract for actors, behavior, state/data, UX, exclusions, effects and acceptance oracle.
 
@@ -353,13 +353,32 @@ The reusable lesson from iKant_EDU's V30/V31 **candidate** is a separation of po
 
 ### Project activation and runtime routing
 
-The installed Project has one prompt (the fence above), two Markdown Sources
-(`AGENT_ADOPTION.md`, `ONESHELL_PRESENTATION.md`), and the canonical PNG for R0 when authorized and supported.
-Read back their actual bytes against a single pinned CORA commit before using
-their extended instructions. A GitHub link is not installation. If unavailable
-or stale, identify the gap and use the prompt-only METHOD_ONLY/text fallback;
-never invent an installed source. A source ZIP is optional acquisition data,
-not execution or session memory. Verify its provenance before executing code.
+The normal Project configuration is **one canonical prompt and one CORA source ZIP**.
+The two logical Markdown Sources (`docs/AGENT_ADOPTION.md`,
+`docs/project/ONESHELL_PRESENTATION.md`) and canonical PNG are already inside
+that ZIP; separate uploads are optional, not prerequisites. A source ZIP is
+read-only acquisition data, not execution, Git history or session memory.
+
+**ZIP bootstrap (Host, not a runtime hook).** At startup and on revision change,
+locate the actual attached source ZIP using available read tools. Read members
+without executing or extracting archive scripts: require one unambiguous archive
+root, unique safe relative paths, bounded readable regular-file members; reject
+path traversal, duplicates, conflicting roots and missing required members.
+Read the two logical Markdown Sources and `.cora/contracts/dod/documentation-dod.json`
+from that root, and the PNG for R0 if eligible. Compare actual bytes of the Markdown
+Sources and contract with an independently pinned CORA revision (authorized Git
+readback or previously retained trusted identities); match the installed prompt
+with the canonical text fence. Verify the image against its pinned SHA-256 and
+rights/capability rules separately. Filename, archive comment and self-declared
+manifest are not independent provenance. Never combine revisions or silently
+prefer stale separate uploads. If the ZIP is inaccessible, separately uploaded
+exact Sources or authorized pinned Git may supply source bytes; distinguish source
+readback from installed Project configuration. A GitHub link is not installation.
+If read access, required identities, prompt equivalence or provenance cannot be
+established, report the specific EDGE and use prompt-only METHOD_ONLY/text fallback;
+never invent an installed source, test, runner or approval. No additional upload
+is required when the ZIP and prompt are readable and verified. R0 display and
+independent Host adoption remain external; no automatic continuation.
 
 For each substantive request, discover real host capabilities and apply the
 relevant route below. Do not execute every catalog entry. Missing permission,
@@ -509,7 +528,7 @@ It is a portable **work log**, not a backup of all your chats, a password vault,
 a certification or an automatically updated Project memory.
 
 In a ChatGPT Project, keep the canonical method in **Project instructions**
-and the source ZIP as optional reference material. For ongoing development,
+and one CORA source ZIP for the logical Sources (separate uploads optional). For ongoing development,
 prefer attaching the **latest verified temporary ZIP to the current Project
 chat**, rather than leaving successive conflicting editions in long-lived
 Project files. Keep the authoritative working copy in a local directory

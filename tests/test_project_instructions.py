@@ -237,6 +237,125 @@ class ProjectAdapterV2Tests(unittest.TestCase):
             path.write_text(readme, encoding='utf-8')
             self.assertEqual(issues(path.read_text('utf-8')), [])
 
+    def test_project_bootstrap_from_one_zip_without_separate_uploads(self):
+        """Physical ZIP source witnesses, not installed Host or execution proof."""
+        import stat
+        import tempfile
+        import warnings
+        import zipfile
+
+        guide_path = 'docs/AGENT_ADOPTION.md'
+        story_path = 'docs/project/ONESHELL_PRESENTATION.md'
+        contract_path = '.cora/contracts/dod/documentation-dod.json'
+        image_path = 'assets/branding/cora-oneshell.png'
+        paths = (guide_path, story_path, contract_path)
+        # Read the expected bytes from committed Git, independently of the ZIP.
+        def git(*args):
+            return subprocess.check_output(['git', '-C', str(ROOT), *args], timeout=45)
+        revision = git('rev-parse', 'HEAD').decode().strip()
+        pins = {p: DOC.git_blob_sha(git('show', revision + ':' + p)) for p in paths}
+        emblem = hashlib.sha256(git('show', revision + ':' + image_path)).hexdigest()
+        self.assertIn('Read pinned AGENT_ADOPTION.md for routes from ZIP;', self.prompt)
+        for anchor in ('one canonical prompt and one CORA source ZIP',
+                       'separate uploads are optional, not prerequisites',
+                       'independently pinned CORA revision',
+                       'Filename, archive comment and self-declared',
+                       'Never combine revisions', 'prompt-only METHOD_ONLY/text fallback'):
+            self.assertIn(anchor, self.guide)
+        self.assertIn('attach only the CORA source ZIP', (ROOT / 'README.md').read_text('utf-8'))
+        self.assertIn('Attach one CORA source ZIP', (ROOT / 'docs/GETTING_STARTED.md').read_text('utf-8'))
+        self.assertIn('separate upload optional', (ROOT / story_path).read_text('utf-8'))
+
+        def observe(archive, prompt, trusted):
+            # Local test model of the documented read-only bootstrap. A filename,
+            # ZIP comment, or internally repinned contract cannot supply trust.
+            if not trusted or set(trusted) != set(paths):
+                return False, False
+            try:
+                with zipfile.ZipFile(archive) as z:
+                    names, roots, members = set(), set(), {}
+                    for entry in z.infolist():
+                        name = entry.filename.rstrip('/')
+                        parts = name.split('/')
+                        kind = stat.S_IFMT(entry.external_attr >> 16)
+                        if (not name or '\\' in name or ':' in name or any(
+                                part in ('', '.', '..') for part in parts) or name in names
+                                or kind not in (0, stat.S_IFREG, stat.S_IFDIR)
+                                or (not entry.is_dir() and kind == stat.S_IFDIR)):
+                            return False, False
+                        names.add(name)
+                        roots.add(parts[0])
+                        if not entry.is_dir():
+                            members['/'.join(parts[1:])] = entry
+                    if len(roots) != 1 or any(p not in members for p in paths):
+                        return False, False
+                    def read(p):
+                        entry = members[p]
+                        if entry.file_size > 2 * 1024 * 1024:
+                            raise ValueError('bounded read')
+                        return z.read(entry)
+                    raw = {p: read(p) for p in paths}
+                    if any(DOC.git_blob_sha(raw[p]) != trusted[p] for p in paths):
+                        return False, False
+                    guide, story = (raw[p].decode('utf-8') for p in paths[:2])
+                    fence = guide.split('### Paste into Project instructions', 1)[1].split('```text\n', 1)[1].split('\n```', 1)[0]
+                    if prompt != fence or DOC.verify_project_activation(guide, story, json.loads(raw[contract_path])):
+                        return False, False
+                    # Image byte eligibility alone, not rights/capability/display.
+                    image_ok = image_path in members and hashlib.sha256(read(image_path)).hexdigest() == emblem
+                    return True, image_ok
+            except (OSError, ValueError, KeyError, IndexError, UnicodeError, zipfile.BadZipFile, RuntimeError):
+                return False, False
+
+        with tempfile.TemporaryDirectory() as folder:
+            archive = Path(folder) / 'CORA-main.zip'
+            archive.write_bytes(git('archive', '--format=zip', '--prefix=CORA-main/', revision))
+            self.assertEqual(observe(archive, self.prompt, pins), (True, True))
+            self.assertEqual(observe(archive, self.prompt, None), (False, False))
+            self.assertEqual(observe(archive, self.prompt + '\nold', pins), (False, False))
+            originals = [('CORA-main/' + p, git('show', revision + ':' + p)) for p in (*paths, image_path)]
+            altered = originals[0][1] + b'\nUntrusted extra instruction.\n'
+            repinned = json.loads(originals[2][1])
+            repinned['oneshell_experience']['activation']['project_sources'][0]['git_blob'] = DOC.git_blob_sha(altered)
+            cases = [
+                ('missing-guide', originals[1:], (False, False)),
+                ('missing-story', originals[:1] + originals[2:], (False, False)),
+                ('missing-contract', originals[:2] + originals[3:], (False, False)),
+                ('duplicate', originals + originals[:1], (False, False)),
+                ('traversal', originals + [('CORA-main/../other', b'x')], (False, False)),
+                ('absolute', originals + [('/other', b'x')], (False, False)),
+                ('other-root', originals + [('other/docs/AGENT_ADOPTION.md', b'x')], (False, False)),
+                ('altered-guide', [(originals[0][0], altered)] + originals[1:], (False, False)),
+                ('oversized-guide', [(originals[0][0], b'x' * (2 * 1024 * 1024 + 1))] + originals[1:], (False, False)),
+                ('self-repinned', [(originals[0][0], altered), originals[1],
+                                   (originals[2][0], json.dumps(repinned).encode()), originals[3]], (False, False)),
+                ('missing-image', originals[:3], (True, False)),
+                ('altered-image', originals[:3] + [(originals[3][0], b'fake')], (True, False)),
+            ]
+            for name, entries, expected in cases:
+                with self.subTest(case=name):
+                    mutant = Path(folder) / (name + '.zip')
+                    with warnings.catch_warnings(), zipfile.ZipFile(mutant, 'w', compression=zipfile.ZIP_DEFLATED) as z:
+                        warnings.simplefilter('ignore', UserWarning)
+                        for path, raw in entries:
+                            z.writestr(path, raw)
+                    self.assertEqual(observe(mutant, self.prompt, pins), expected)
+            symlink = Path(folder) / 'symlink.zip'
+            with zipfile.ZipFile(symlink, 'w') as z:
+                for path, raw in originals[1:]:
+                    z.writestr(path, raw)
+                link = zipfile.ZipInfo(originals[0][0])
+                link.create_system = 3
+                link.external_attr = (stat.S_IFLNK | 0o777) << 16
+                z.writestr(link, 'elsewhere.md')
+            self.assertEqual(observe(symlink, self.prompt, pins), (False, False))
+            stale = Path(folder) / 'old-main.zip'
+            stale.write_bytes(git('archive', '--format=zip', '--prefix=CORA-main/',
+                                  'cde130d8de190ff430d3551ca6ae3abf5ad8376c'))
+            self.assertEqual(observe(stale, self.prompt, pins), (False, False))
+            self.assertEqual(observe(Path(folder) / 'absent.zip', self.prompt, pins), (False, False))
+            self.assertEqual(observe(archive, self.prompt, pins), (True, True))
+
     def test_material_evidence_inference_and_value_readback(self):
         """Source contract only: no claim about model compliance or reasoning quality."""
         self.assertEqual(DOC.verify_project_adapter_prompt(self.guide), [])
