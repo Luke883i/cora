@@ -121,7 +121,9 @@ def _pr36_ci_owner_contract(documentation: str, integrated: str) -> None:
     assert 'PR36 execute original Git' not in documentation, 'duplicated PR36 execution'
     assert '/tmp/cora-one-run.json' not in documentation, 'stale owned artifact in docs'
     assert "python-version: ['3.11', '3.13']" in block
-    assert 'fail-fast: false' in block and 'timeout-minutes: 50' in block
+    assert 'fail-fast: false' in block
+    budget = [line for line in block.splitlines() if line.startswith('    timeout-minutes:')]
+    assert budget == ['    timeout-minutes: 75'], 'PR36 bounded job budget'
     assert 'ref: ${{ github.event.pull_request.head.sha || github.sha }}' in block
     assert 'fetch-depth: 0' in block and 'persist-credentials: false' in block
     assert 'test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"' in block
@@ -170,7 +172,7 @@ class Pr87CiOwnershipTests(unittest.TestCase):
             ('--cases 100000', '--cases 99999'),
             ('cmp /tmp/cora-one-run-100k.json', ': /tmp/cora-one-run-100k.json'),
             ('if: always()', 'if: false'),
-            ('timeout-minutes: 50', 'timeout-minutes: 12'),
+            ('timeout-minutes: 75', 'timeout-minutes: 12'),
             ('test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"', 'echo "$EXPECTED_SHA"'),
             ("python-version: ['3.11', '3.13']", "python-version: ['3.11']"),
             ('PR36 execute original Git one-run methods', 'PR36 execute original Git one-run methods\n        continue-on-error: true'),
@@ -187,6 +189,19 @@ class Pr87CiOwnershipTests(unittest.TestCase):
                 documentation + '      - name: PR36 execute original Git one-run methods and render JSON/HTML\n',
                 integrated)
         self.assertEqual(len(alterations) + 1, 16)
+
+    def test_pr36_rejects_stale_unbounded_or_duplicate_timeout(self):
+        documentation = Path('.github/workflows/ci-documentation.yml').read_text()
+        integrated = Path('.github/workflows/ci-one-run-integrated.yml').read_text()
+        _pr36_ci_owner_contract(documentation, integrated)
+        for replacement in ('    timeout-minutes: 50',
+                            '    timeout-minutes: 121',
+                            '    timeout-minutes: 750',
+                            '    # missing job timeout',
+                            '    timeout-minutes: 75\n    timeout-minutes: 50'):
+            with self.subTest(budget=replacement), self.assertRaises(AssertionError):
+                _pr36_ci_owner_contract(documentation, _mutate_pr36_owner(
+                    integrated, '    timeout-minutes: 75', replacement))
 
     def test_single_replay_keeps_original_source_oracle_chain(self):
         """Static call-graph guard; native PR36 tests prove actual execution."""

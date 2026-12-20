@@ -807,12 +807,12 @@
       "project_sources": [
         {
           "path": "docs/AGENT_ADOPTION.md",
-          "git_blob": "a059abd6a9a3538422c3a881236342185a04cca4",
+          "git_blob": "4842dde8dfc9764096dfcd772ff7db94418776e4",
           "role": "METHOD_AND_ROUTING"
         },
         {
           "path": "docs/project/ONESHELL_PRESENTATION.md",
-          "git_blob": "0face1b600413c1179e5874caeaaa49d362a9d0c",
+          "git_blob": "3aba78873e7a8abff5fc9a5778d1e089f68aa678",
           "role": "PRESENTATION_ONLY"
         }
       ],
