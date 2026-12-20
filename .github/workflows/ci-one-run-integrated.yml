@@ -407,7 +407,10 @@ jobs:
   pr36-native-owner:
     name: PR36 exact-Git source replay and falsifiers (${{ matrix.python-version }})
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    # Python 3.11 exhausted 50 minutes during the final double 100k replay
+    # on main (50152513105) and PR124 (50668759012). Retain every oracle
+    # within the same bounded 75-minute budget as integrated-source.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
