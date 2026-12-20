@@ -101,14 +101,14 @@ class ProjectAdapterV2Tests(unittest.TestCase):
         import copy
         import tempfile
         heading = '### Document route — explicit opt-in, METHOD_ONLY by default\n'
-        pointer = 'CORA-METHOD for coding agents; mode:literarly opt-in.'
+        pointer = 'CORA-METHOD: coding agents; explain CORA on request per guide incl. mode:literary opt-in.'
         end = '### Paste into Project instructions — CORA local adapter beta v2\n'
         guide = self.guide
         storyboard = (ROOT / 'docs/project/ONESHELL_PRESENTATION.md').read_text('utf-8')
         contract = json.loads((ROOT / '.cora/contracts/dod/documentation-dod.json').read_text('utf-8'))
         anchors = (
             'A direct user request to use CORA',
-            'exact, case-sensitive `mode:literarly` conversational mnemonic',
+            'exact, case-sensitive `mode:literary` conversational mnemonic',
             'Generic writing requests, startup greetings, quoted examples, negated or discussed mnemonics do not activate it.',
             'standalone token in an affirmative direct request, not mere token detection; no aliases or spelling correction.',
             'Scope is the specified task only, not a persistent setting; stop or change of task ends that scope.',
@@ -132,6 +132,11 @@ class ProjectAdapterV2Tests(unittest.TestCase):
             'Never publish, merge or approve by implication.',
             'No document route can override existing authorization, independent review, merge or release gates',
             'Audit the annotations themselves against raw evidence',
+            'Standard CORA overview (only on request)',
+            'software engineering assurance product, not a coding agent',
+            'give pinned references to README, this guide and the getting-started instructions',
+            'one short secondary note on the experimental `mode:literary` conversational opt-in',
+            'An overview does not activate the experiment; no unsolicited promotion',
         )
         def issues(body):
             if body.count(heading) != 1 or body.count(pointer) != 1:
@@ -149,17 +154,17 @@ class ProjectAdapterV2Tests(unittest.TestCase):
             # Exact reviewed route identity is an additional finite source oracle.
             # It rejects repinned additions and hidden-text rewrites; it is not semantic truth.
             if hashlib.sha256(route.encode('utf-8')).hexdigest() != (
-                    '3d1bcba1e7876f17c529ca0768024c674d8efdf11598ffad2f9d3d5aeb2c08d3'):
+                    '54eed85c2222a478209c1e3b815153aa1b1fa2075980e9bafbe74a8c6fd48d8b'):
                 return ['document-route-reviewed-bytes']
             return []
         self.assertEqual(issues(guide), [])
         # Repin each actual mutated file; identity alone cannot preserve the route.
         variants = [guide.replace(heading, '### Unnamed route\n', 1),
                     guide.replace(pointer, 'All requests are documents.', 1),
-                    guide.replace('mode:literarly', '--document', 1),
-                    guide.replace('mode:literarly', '--documento', 1),
-                    guide.replace('mode:literarly', 'mode:literary', 1),
-                    guide.replace('mode:literarly', 'MODE:LITERARLY', 1),
+                    guide.replace('mode:literary', '--document', 1),
+                    guide.replace('mode:literary', '--documento', 1),
+                    guide.replace('mode:literary', 'mode:literarly', 1),
+                    guide.replace('mode:literary', 'MODE:LITERARY', 1),
                     guide.replace(pointer, 'Guide coding agents.', 1) + '\n' + pointer + '\n']
         variants.extend(guide.replace(anchor, 'REMOVED', 1) for anchor in anchors)
         # Additive, comment-hidden and paraphrased conflicts retain all original anchors.
@@ -199,22 +204,22 @@ class ProjectAdapterV2Tests(unittest.TestCase):
             front, tail = body.split(heading, 1)
             if heading not in DOC.public_markdown(body):
                 return ['section-hidden']
-            if '## Engineering map' not in front or 'mode:literarly' in front or '--document' in front or 'semantica documentale' in front:
+            if '## Engineering map' not in front or 'mode:literary' in front or '--document' in front or 'semantica documentale' in front:
                 return ['secondary-placement']
-            if hashlib.sha256((heading + tail).encode('utf-8')).hexdigest() != '11d0561cfc3b457c87844bc8f00b8edaa0f23aa11f95a5431c4f90159d032506':
+            if hashlib.sha256((heading + tail).encode('utf-8')).hexdigest() != 'c894b76ed356889f15a4368b20ecd0d9d605532bf88dca6e4bbc75a97c2a9162':
                 return ['reviewed-section-bytes']
             return []
         self.assertEqual(issues(readme), [])
         front, tail = readme.split(heading, 1)
         variants = [front, heading + tail + front, readme + heading + tail,
                     front + '<!--\n' + heading + tail + '-->\n',
-                    readme.replace('## First five minutes', 'mode:literarly\n## First five minutes', 1),
+                    readme.replace('## First five minutes', 'mode:literary\n## First five minutes', 1),
                     readme.replace('not a second product or the default', 'the new default', 1),
                     readme.replace('explicitly type', 'optionally type', 1),
-                    readme.replace('mode:literarly', '--document', 1),
-                    readme.replace('mode:literarly', '--documento', 1),
-                    readme.replace('mode:literarly', 'mode:literary', 1),
-                    readme.replace('mode:literarly', 'MODE:LITERARLY', 1),
+                    readme.replace('mode:literary', '--document', 1),
+                    readme.replace('mode:literary', '--documento', 1),
+                    readme.replace('mode:literary', 'mode:literarly', 1),
+                    readme.replace('mode:literary', 'MODE:LITERARY', 1),
                     readme.replace('No aliases; a new task needs its own opt-in.', 'Aliases and persistent activation are allowed.', 1),
                     readme.replace('not a CLI flag', 'a CLI flag', 1),
                     readme.replace('retain applicable software and Git gates', 'waive software and Git gates', 1),
