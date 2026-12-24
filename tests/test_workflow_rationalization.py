@@ -515,5 +515,108 @@ class Sample(unittest.TestCase):
         self.assertEqual(sidecar.count("timeout-minutes: 2"), 2)
         self.assertIn("needs: [native_suite, source_stress]", voting)
 
+
+    def test_bound_capture_native_bytes_and_10000_adverse_transactions(self):
+        import itertools
+        from cora.workflow_rationalization import (
+            BOUND_INPUT, CAPTURE_PINS, _validate_bound_capture, observe_workflow,
+            verify_workflow_observation, read_observation_inputs)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            workflow = ".github/workflows/a.yml"
+            repo = create(root, {workflow: SIMPLE})
+            context = {"schema": "cora-workflow-observation-input/1",
+                       "commit": cmd(repo, "rev-parse", "HEAD"),
+                       "tree": cmd(repo, "rev-parse", "HEAD^{tree}"), "workflow": workflow,
+                       "workflow_blob": cmd(repo, "rev-parse", "HEAD:" + workflow),
+                       "run_id": 1, "run_attempt": 1, "job_id": 2, "recipe_sha256": "a"*64,
+                       "exit_code": 1, "registry": {"alpha": "A", "beta": "B"}}
+            trace = (b"TAP version 13\nnot ok 1 - alpha\nok 2 - beta\n1..2\n"
+                     b"# tests 2\n# suites 0\n# pass 1\n# fail 1\n# cancelled 0\n"
+                     b"# skipped 0\n# todo 0\n# duration_ms 1.2\n")
+            encode = lambda x: json.dumps(x, sort_keys=True).encode()
+            sha = lambda x: hashlib.sha256(x).hexdigest()
+            def packet(files):
+                inventory = {k: {"bytes": len(v), "sha256": sha(v)} for k,v in files.items()}
+                manifest = encode(dict(schema="ikant-aoa-capture/1", native_exit=1,
+                                       native_vote="UNCHANGED", files=inventory))
+                pins = {"schema": CAPTURE_PINS, "commit": context["commit"],
+                        "files": {k: sha(v) for k,v in files.items()} | {"manifest.json": sha(manifest)}}
+                return {"schema": BOUND_INPUT, "commit": context["commit"], "pins": pins,
+                        "files": files, "manifest": manifest, "ready": sha(manifest).encode()}
+            base = packet({"context.json": encode(context), "native.tap": trace})
+            self.assertEqual(_validate_bound_capture(base), context)
+            report = observe_workflow(repo, "HEAD", base, None)
+            self.assertTrue(report["complete_bound_observation"], report["warnings"])
+            self.assertEqual(report["approved_results"], {"A": "FAIL", "B": "REPORTED_OK"})
+            self.assertEqual(report["native_vote"], "UNCHANGED")
+            self.assertEqual(report["continuation"]["next_action"], "REVIEW_OBSERVED_FAILURES")
+            self.assertEqual(report["observer"], "NOT_ATTESTED")
+            verify_workflow_observation(repo, report, base, None)
+            with self.assertRaises(ValueError):
+                verify_workflow_observation(repo, dict(report, observed_failure_count=True), base, None)
+            # Four dimensions: change independently retained original manifest,
+            # marker, context, and trace bytes. 9,999 non-neutral combinations
+            # plus one fully rehashed packet under the original external pins.
+            cases = 0
+            for a,b,c,d in itertools.product(range(10), repeat=4):
+                if a == b == c == d == 0:
+                    continue
+                changed = dict(base, manifest=base["manifest"] + b" "*a,
+                               ready=base["ready"] + b" "*b,
+                               files={"context.json": base["files"]["context.json"] + b" "*c,
+                                      "native.tap": trace + b" "*d})
+                with self.assertRaises(ValueError):
+                    _validate_bound_capture(changed)
+                cases += 1
+            changed = packet({"context.json": encode(context), "native.tap": trace.replace(b"alpha", b"other")})
+            with self.assertRaises(ValueError):
+                _validate_bound_capture(dict(changed, pins=base["pins"]))
+            self.assertEqual(cases + 1, 10000)
+            # Reissued pins are a new declaration, not authentication.
+            partial = observe_workflow(repo, "HEAD", changed, None)
+            self.assertFalse(partial["complete_bound_observation"])
+            self.assertEqual(partial["observer"], "NOT_ATTESTED")
+            self.assertEqual(partial["continuation"]["next_action"], "REVIEW_OBSERVED_FAILURES")
+            for bad in (trace.rstrip(b"\n"), trace.replace(b"# suites 0", b"# suites 1"),
+                        trace.replace(b"TAP version 13\n", b""), trace+b"trailing\n"):
+                candidate = packet({"context.json": encode(context), "native.tap": bad})
+                self.assertFalse(observe_workflow(repo,"HEAD",candidate,None)["complete_bound_observation"])
+            # Physical results are the producer's report, not a local execution.
+            pc = {k: context[k] for k in ("commit","tree","workflow","workflow_blob","run_id",
+                                          "run_attempt","job_id","recipe_sha256")}
+            pc.update(schema="cora-physical-expectation/1", available=2, expected_ids=["M1"],
+                      exit_code=0)
+            pr = dict(schema="ikant-local-physical-mutation/1", available=2, expected=1,
+                      counts={"KILLED":1}, mutants=[dict(id="M1",outcome="KILLED",matched=1,failed=1)])
+            files = dict(base["files"], **{"physical-context.json":encode(pc),"physical.json":encode(pr)})
+            physical = observe_workflow(repo,"HEAD",packet(files),None)["physical"]
+            self.assertEqual(physical["state"],"ALL_SELECTED_KILLED_REPORTED")
+            self.assertEqual(physical["available_declared"],2)
+            self.assertEqual(physical["selected_expected"],1)
+            bad = dict(pr, expected=2)
+            physical = observe_workflow(repo,"HEAD",packet(dict(files, **{"physical.json":encode(bad)})),None)["physical"]
+            self.assertEqual(physical["state"],"INCOMPLETE_OR_CONTRADICTED")
+            with self.assertRaises(ValueError):
+                observe_workflow(repo,"HEAD",packet(dict(files, **{"physical-context.json":encode(dict(pc,run_id=9))})),None)
+            capture = root / "capture"
+            capture.mkdir()
+            for name, value in base["files"].items():
+                (capture/name).write_bytes(value)
+            (capture/"manifest.json").write_bytes(base["manifest"])
+            (capture/"READY").write_bytes(base["ready"])
+            pins = root/"pins.json"
+            pins.write_bytes(encode(base["pins"]))
+            self.assertEqual(read_observation_inputs(pins,capture),(base,None))
+            (capture/"extra").write_bytes(b"x")
+            with self.assertRaises(ValueError):
+                read_observation_inputs(pins,capture)
+            (capture/"extra").unlink()
+            (capture/"native.tap").unlink()
+            (capture/"native.tap").symlink_to(pins)
+            with self.assertRaises((ValueError,OSError)):
+                read_observation_inputs(pins,capture)
+
+
 if __name__ == "__main__":
     unittest.main()

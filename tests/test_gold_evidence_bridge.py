@@ -131,6 +131,122 @@ class PR51NativeGoldBridge(unittest.TestCase):
                 row["state"] = "NOT_RUN"
         return bridge_gold(self.repos[idx][0], self.repos[idx][1], doc, rows)
 
+
+    def test_aoa_portable_one_run_preserves_gold_and_replays_original_observation(self):
+        from cora.workflow_rationalization import observe_workflow
+        repo, _, _ = self.repos[0]
+        workflow = ".github/workflows/ci.yml"
+        (repo / ".github/workflows").mkdir(parents=True)
+        (repo / workflow).write_text("name: fixture\non: push\njobs: {}\n")
+        git(repo, "add", ".")
+        git(repo, "commit", "-qm", "declared native workflow source")
+        commit = git(repo, "rev-parse", "HEAD")
+        self.repos[0] = (repo, commit, "app.py")
+        doc = self.profile()
+        doc["claims"][0]["oracle_id"] = "ORACLE_A"
+        doc["witnesses"][0]["oracle_id"] = "ORACLE_A"
+        self.write(doc)
+        path = doc["claims"][0]["oracle_path"]
+        key = json.dumps([path,1,1,0,1,"alpha","test"], separators=(",",":"))
+        ctx = dict(schema="cora-workflow-observation-input/2", commit=commit,
+                   tree=git(repo,"rev-parse","HEAD^{tree}"), workflow=workflow,
+                   workflow_blob=git(repo,"rev-parse","HEAD:"+workflow),
+                   run_id=1,run_attempt=1,job_id=2,recipe_sha256="b"*64,
+                   exit_code=1,registry={key:"ORACLE_A"})
+        event = dict(type="fail",file=path,line=1,column=1,nesting=0,number=1,
+                     name="alpha",kind="test",skip=False,todo=False)
+        summary = dict(type="summary",success=False,counts=dict(tests=1,failed=1,passed=0,
+                      cancelled=0,skipped=0,todo=0,suites=0,topLevel=1))
+        raw = ("\n".join(json.dumps(x) for x in (event,summary))+"\n").encode()
+        before = run_portable(repo,commit,self.profile_path,evidence_dir=self.art)
+        result = run_portable(repo,commit,self.profile_path,evidence_dir=self.art,observation=(ctx,raw))
+        self.assertEqual(result["gold"], before["gold"])
+        self.assertEqual(result["behavior_status"],"BLOCKED_EXTERNAL")
+        self.assertEqual(result["aoa_observation"],observe_workflow(repo,commit,ctx,raw))
+        link = result["aoa_gold_links"]["links"][0]
+        self.assertEqual(link["relation"],"DECLARED_ID_AND_ORACLE_PATH_MATCH_UNATTESTED")
+        self.assertEqual(link["reported_result"],"FAIL")
+        self.assertFalse(link["claim_proven"])
+        self.assertEqual(result["aoa_dependency_index"]["witnesses"][0]["scope"],"TARGET_RUNTIME")
+        self.assertTrue(verify_portable(repo,result,self.profile_path,evidence_dir=self.art,
+                                      observation=(ctx,raw),html_page=render_portable_html(result)))
+        with self.assertRaises(ValueError):
+            verify_portable(repo,result,self.profile_path,evidence_dir=self.art)
+        forged = copy.deepcopy(result)
+        forged["aoa_gold_links"]["links"][0]["claim_proven"] = True
+        with self.assertRaises(ValueError):
+            verify_portable(repo,forged,self.profile_path,evidence_dir=self.art,observation=(ctx,raw))
+        with self.assertRaises(ValueError):
+            verify_portable(repo,result,self.profile_path,evidence_dir=self.art,
+                            observation=(dict(ctx,run_attempt=2),raw))
+        self.assertNotIn("aoa_observation",before)
+        # Bound capture uses the SAME canonical portable route, not a second dossier.
+        capture = self.root/"capture"
+        capture.mkdir()
+        files = {"context.json":json.dumps(ctx,sort_keys=True).encode(),"native.tap":raw}
+        sha = lambda data: hashlib.sha256(data).hexdigest()
+        manifest = json.dumps(dict(schema="ikant-aoa-capture/1",native_exit=1,native_vote="UNCHANGED",
+                                  files={k:dict(bytes=len(v),sha256=sha(v)) for k,v in files.items()}),
+                              sort_keys=True).encode()
+        pins = dict(schema="cora-aoa-capture-pins/1",commit=commit,
+                    files={k:sha(v) for k,v in files.items()} | {"manifest.json":sha(manifest)})
+        for name, value in files.items():
+            (capture/name).write_bytes(value)
+        (capture/"manifest.json").write_bytes(manifest)
+        (capture/"READY").write_text(sha(manifest))
+        pin_path = self.root/"pins.json"
+        pin_path.write_text(json.dumps(pins))
+        from cora.workflow_rationalization import read_observation_inputs
+        pair = read_observation_inputs(pin_path,capture)
+        bounded = run_portable(repo,commit,self.profile_path,evidence_dir=self.art,observation=pair)
+        self.assertTrue(bounded["aoa_observation"]["complete_bound_observation"])
+        self.assertEqual(bounded["gold"],before["gold"])
+        self.assertTrue(verify_portable(repo,bounded,self.profile_path,evidence_dir=self.art,observation=pair))
+        expected = self.root/"expected.json"
+        expected.write_text(json.dumps(ctx))
+        trace = self.root/"native.jsonl"
+        trace.write_bytes(raw)
+        output = self.root/"aoa-dossier.json"
+        # The public entry point, not just the owner function.
+        from cora.cli import main
+        self.assertEqual(main(["process-run",str(repo),"--revision",commit,"--one-run",
+                               "--portable-profile",str(self.profile_path),"--portable-evidence-dir",str(self.art),
+                               "--observation-contract",str(expected),"--observation-log",str(trace),
+                               "--output",str(output)]),0 if result["source_status"]=="PASS_SCOPED_GIT_SOURCE_ONLY" else 2)
+        self.assertEqual(json.loads(output.read_text()),result)
+        self.assertEqual(main(["verify-process",str(output),"--repo",str(repo),"--one-run",
+                               "--portable-profile",str(self.profile_path),"--portable-evidence-dir",str(self.art),
+                               "--observation-contract",str(expected),"--observation-log",str(trace)]),0)
+        self.assertEqual(main(["process-run",str(repo),"--revision",commit,"--one-run",
+                               "--portable-profile",str(self.profile_path),"--portable-evidence-dir",str(self.art),
+                               "--observation-contract",str(pin_path),"--observation-log",str(capture),
+                               "--output",str(output)]),0 if result["source_status"]=="PASS_SCOPED_GIT_SOURCE_ONLY" else 2)
+        self.assertEqual(json.loads(output.read_text()),bounded)
+        self.assertEqual(main(["verify-process",str(output),"--repo",str(repo),"--one-run",
+                               "--portable-profile",str(self.profile_path),"--portable-evidence-dir",str(self.art),
+                               "--observation-contract",str(pin_path),"--observation-log",str(capture)]),0)
+
+    def test_aoa_dependency_index_reuses_static_edges_without_causal_promotion(self):
+        from cora.portable_assurance import _aoa_dependency_index
+        from cora.reticulum import invalidated_witnesses, MAX_WITNESSES
+        witness = dict(id="ORACLE_A",dependencies=["test/a.mjs",".github/workflows/ci.yml"],
+                       revision="a"*40,scope="TARGET_RUNTIME")
+        edge = lambda a,b: dict(path=a,candidate=b,status="RESOLVED_EXACT_COMMITTED_GIT_PATH")
+        result = dict(aoa_observation=dict(continuation=dict(witnesses=[witness])),
+                      js_import_graph=dict(candidateEdges=[edge("test/a.mjs","src/core.mjs"),
+                        edge("src/core.mjs","src/lib.mjs"),edge("src/lib.mjs","src/core.mjs")]))
+        index = _aoa_dependency_index(result)
+        self.assertEqual(index["witnesses"][0]["dependencies"],
+                         [".github/workflows/ci.yml","src/core.mjs","src/lib.mjs","test/a.mjs"])
+        cut = invalidated_witnesses(index["witnesses"],["src/lib.mjs"],source_revision="b"*40)
+        self.assertEqual(cut["witnesses"][0]["state"],"INVALIDATED_BY_CHANGED_SOURCE")
+        cut = invalidated_witnesses(index["witnesses"],["src/other.mjs"],source_revision="b"*40)
+        self.assertEqual(cut["witnesses"][0]["state"],"NOT_INVALIDATED_REQUIRES_REVALIDATION")
+        result["aoa_observation"]["continuation"]["witnesses"] = [witness]*(MAX_WITNESSES+1)
+        limited = _aoa_dependency_index(result)
+        self.assertTrue(limited["bound_exceeded"])
+        self.assertEqual(limited["witnesses"],[])
+
     def test_two_original_git_targets_and_four_gold_rails(self):
         for idx in range(2):
             with self.subTest(target=idx):

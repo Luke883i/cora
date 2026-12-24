@@ -296,6 +296,8 @@ OBSERVATION_ID = re.compile(r"[A-Z][A-Z0-9_]{0,31}\Z")
 
 def read_observation_inputs(contract: Path, log: Path | None) -> tuple[dict, bytes | None]:
     def bounded(path: Path, limit=OBSERVATION_LIMIT) -> bytes:
+        if not path.is_file():
+            raise ValueError("observation input must be a regular file")
         with path.open("rb") as stream:
             data = stream.read(limit + 1)
         if len(data) > limit:
@@ -311,6 +313,10 @@ def read_observation_inputs(contract: Path, log: Path | None) -> tuple[dict, byt
         return result
 
     expected = json.loads(bounded(contract), object_pairs_hook=unique)
+    if isinstance(expected, dict) and expected.get("schema") == CAPTURE_PINS:
+        # Re-read with the bounded strict JSON reader and nofollow policy.
+        expected = _capture_json(_capture_bytes(contract, OBSERVATION_LIMIT))
+        return _read_bound_capture(expected, log), None
     limit = (NODE_OBSERVATION_LIMIT if isinstance(expected, dict)
              and expected.get("schema") in (NODE_INPUT_SCHEMA, UNITTEST_INPUT_SCHEMA) else OBSERVATION_LIMIT)
     return expected, None if log is None else bounded(log, limit)
@@ -525,6 +531,8 @@ def observe_workflow(repo: Path, revision: str, expected: dict, raw: bytes | Non
     Source identity is checked against Git; run identity and log origin are
     declared, not independently authenticated. Never changes the native vote.
     """
+    if type(expected) is dict and expected.get("schema") == BOUND_INPUT:
+        return _observe_bound_capture(repo, revision, expected, raw)
     keys = {"schema", "commit", "tree", "workflow", "workflow_blob", "run_id",
             "run_attempt", "job_id", "recipe_sha256", "exit_code", "registry"}
     unittest_format = type(expected) is dict and expected.get("schema") == UNITTEST_INPUT_SCHEMA
@@ -645,5 +653,269 @@ def observe_workflow(repo: Path, revision: str, expected: dict, raw: bytes | Non
 def verify_workflow_observation(repo: Path, report: dict, expected: dict, raw: bytes | None) -> None:
     if type(report) is not dict or report.get("schema") != OBSERVATION_SCHEMA:
         raise ValueError("invalid workflow observation")
-    if observe_workflow(repo, expected["commit"], expected, raw) != report:
+    fresh = observe_workflow(repo, expected["commit"], expected, raw)
+    if (fresh != report or (expected.get("schema") == BOUND_INPUT
+                            and _sha_report(fresh) != _sha_report(report))):
         raise ValueError("workflow observation replay mismatch")
+
+
+# Bound Capture is opt-in. The original /1-/2-/3 observation receipts remain
+# replayable without reinterpretation. No target execution or authority here.
+CAPTURE_PINS = "cora-aoa-capture-pins/1"
+BOUND_INPUT = "cora-aoa-bound-input/1"
+CAPTURE_LIMITS = {"context.json": OBSERVATION_LIMIT, "native.tap": NODE_OBSERVATION_LIMIT,
+                  "physical-context.json": OBSERVATION_LIMIT, "physical.json": NODE_OBSERVATION_LIMIT}
+
+
+def _capture_json(raw, limit=OBSERVATION_LIMIT):
+    if type(raw) is not bytes or not 0 < len(raw) <= limit:
+        raise ValueError("AoA capture JSON bound")
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("AoA duplicate JSON key")
+            result[key] = value
+        return result
+    def nonfinite(_):
+        raise ValueError("AoA nonfinite JSON")
+    try:
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=unique, parse_constant=nonfinite)
+    except (UnicodeError, RecursionError) as exc:
+        raise ValueError("AoA invalid JSON") from exc
+
+
+def _capture_hash(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _capture_bytes(path, limit):
+    # Fixed file names, no FIFO/symlink reads, bounded bytes from one descriptor.
+    import os
+    import stat
+    if not hasattr(os, "O_NOFOLLOW"):
+        raise ValueError("AoA bounded capture reader requires nofollow support")
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    with os.fdopen(fd, "rb") as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError("AoA capture must be a regular file")
+        data = stream.read(limit + 1)
+    if not 0 < len(data) <= limit:
+        raise ValueError("AoA capture file bound")
+    return data
+
+
+def _pin_names(pins):
+    if (type(pins) is not dict or set(pins) != {"schema", "commit", "files"}
+            or pins["schema"] != CAPTURE_PINS or type(pins["commit"]) is not str
+            or not SHA.fullmatch(pins["commit"]) or type(pins["files"]) is not dict):
+        raise ValueError("AoA invalid separate pin contract")
+    names = set(pins["files"]) - {"manifest.json"}
+    if (names not in ({"context.json", "native.tap"}, set(CAPTURE_LIMITS))
+            or set(pins["files"]) != names | {"manifest.json"}
+            or any(type(v) is not str or not re.fullmatch(r"[a-f0-9]{64}", v)
+                   for v in pins["files"].values())):
+        raise ValueError("AoA invalid capture inventory")
+    return names
+
+
+def _read_bound_capture(pins, directory):
+    names = _pin_names(pins)
+    if directory is None or directory.is_symlink() or not directory.is_dir():
+        raise ValueError("AoA pins require the retained capture directory")
+    if {p.name for p in directory.iterdir()} != names | {"manifest.json", "READY"}:
+        raise ValueError("AoA unexpected capture inventory")
+    return {"schema": BOUND_INPUT, "commit": pins["commit"], "pins": pins,
+            "files": {name: _capture_bytes(directory / name, CAPTURE_LIMITS[name])
+                      for name in sorted(names)},
+            "manifest": _capture_bytes(directory / "manifest.json", OBSERVATION_LIMIT),
+            "ready": _capture_bytes(directory / "READY", 64)}
+
+
+def _validate_bound_capture(expected):
+    if (type(expected) is not dict or set(expected) !=
+            {"schema", "commit", "pins", "files", "manifest", "ready"}
+            or expected["schema"] != BOUND_INPUT):
+        raise ValueError("AoA invalid bound input")
+    pins, files, manifest_raw = expected["pins"], expected["files"], expected["manifest"]
+    names = _pin_names(pins)
+    if (expected["commit"] != pins["commit"] or type(files) is not dict or set(files) != names
+            or any(type(v) is not bytes or not 0 < len(v) <= CAPTURE_LIMITS[k]
+                   for k, v in files.items())):
+        raise ValueError("AoA capture inventory/bound mismatch")
+    manifest = _capture_json(manifest_raw)
+    if expected["ready"] != _capture_hash(manifest_raw).encode("ascii"):
+        raise ValueError("AoA capture not committed")
+    if (type(manifest) is not dict or set(manifest) != {"schema", "native_exit", "native_vote", "files"}
+            or manifest["schema"] != "ikant-aoa-capture/1" or manifest["native_vote"] != "UNCHANGED"
+            or type(manifest["native_exit"]) is not int):
+        raise ValueError("AoA invalid capture manifest")
+    inventory = {k: {"bytes": len(v), "sha256": _capture_hash(v)} for k, v in files.items()}
+    # Exact canonical comparison, not Python True == 1.
+    if _sha_report(manifest["files"]) != _sha_report(inventory):
+        raise ValueError("AoA capture content mismatch")
+    observed = {k: v["sha256"] for k, v in inventory.items()}
+    observed["manifest.json"] = _capture_hash(manifest_raw)
+    if observed != pins["files"]:
+        raise ValueError("AoA separate original pin mismatch")
+    context = _capture_json(files["context.json"])
+    if (type(context) is not dict or context.get("commit") != pins["commit"]
+            or type(context.get("exit_code")) is not int
+            or context["exit_code"] != manifest["native_exit"]):
+        raise ValueError("AoA capture source/exit mismatch")
+    return context
+
+
+def _strict_node_warnings(context, raw):
+    warnings = set()
+    if context["exit_code"] not in (0, 1):
+        warnings.add("NATIVE_EXIT_UNQUALIFIED")
+    if not raw.endswith(b"\n"):
+        warnings.add("MISSING_TERMINAL_NEWLINE")
+    try:
+        lines = raw.decode("utf-8").splitlines()
+    except UnicodeError:
+        return warnings | {"NON_UTF8"}
+    if context["schema"] == "cora-workflow-observation-input/1":
+        if lines.count("TAP version 13") != 1:
+            warnings.add("TAP_HEADER_UNQUALIFIED")
+        if [x for x in lines if x.startswith("# suites ")] != ["# suites 0"]:
+            warnings.add("SUITE_DENOMINATOR_UNQUALIFIED")
+        footer = lines[-8:]
+        keys = ["tests", "suites", "pass", "fail", "cancelled", "skipped", "todo", "duration_ms"]
+        if len(footer) != 8 or not all(re.fullmatch(
+                r"# " + k + (r" [0-9]+(?:\.[0-9]+)?" if k == "duration_ms" else r" [0-9]+"), x)
+                for k, x in zip(keys, footer)):
+            warnings.add("NODE_FOOTER_UNQUALIFIED")
+        if [i for i, x in enumerate(lines) if re.fullmatch(r"1\.\.[0-9]+", x)] != [len(lines)-9]:
+            warnings.add("PLAN_NOT_TERMINAL")
+        if any(any(ord(c) < 32 or ord(c) == 127 for c in x)
+               for x in lines if x.startswith(("ok ", "not ok "))):
+            warnings.add("CONTROL_IN_EVENT_NAME")
+        for line in lines:
+            if line.startswith("not ok ") and re.search(r" # SKIP(?: |$)", line, re.I):
+                warnings.add("CONTRADICTORY_TERMINAL_EVENT")
+    elif context["schema"] == NODE_INPUT_SCHEMA:
+        top = set()
+        for line in lines:
+            try:
+                event = _capture_json(line.encode("utf-8"), NODE_OBSERVATION_LIMIT)
+            except ValueError:
+                warnings.add("MALFORMED_NODE_EVENT")
+                continue
+            if type(event) is not dict:
+                warnings.add("MALFORMED_NODE_EVENT")
+                continue
+            if event.get("type") not in ("pass", "fail"):
+                continue
+            if event["type"] == "fail" and event.get("skip") is True:
+                warnings.add("CONTRADICTORY_TERMINAL_EVENT")
+            if event.get("nesting") == 0 and type(event.get("number")) is int:
+                number = event["number"]
+                if number in top:
+                    warnings.add("DUPLICATE_TOP_LEVEL_ORDINAL")
+                top.add(number)
+            if type(event.get("name")) is str and any(ord(c) < 32 or ord(c) == 127 for c in event["name"]):
+                warnings.add("CONTROL_IN_EVENT_NAME")
+        if top and top != set(range(1, len(top)+1)):
+            warnings.add("TOP_LEVEL_ORDINAL_GAP")
+    else:
+        warnings.add("STRICT_NODE_PROFILE_NOT_APPLICABLE")
+    return warnings
+
+
+def _physical_capture(context, context_raw, raw):
+    """Project the actual iKant physical report shape, never vote or attest it."""
+    expected = _capture_json(context_raw)
+    report = _capture_json(raw, NODE_OBSERVATION_LIMIT)
+    keys = {"schema", "commit", "tree", "workflow", "workflow_blob", "run_id",
+            "run_attempt", "job_id", "recipe_sha256", "exit_code", "available", "expected_ids"}
+    if (type(expected) is not dict or set(expected) != keys
+            or expected["schema"] != "cora-physical-expectation/1"
+            or type(expected["job_id"]) is not int or expected["job_id"] < 1
+            or any(_sha_report(expected[k]) != _sha_report(context.get(k))
+                   for k in ("commit", "tree", "workflow", "workflow_blob", "run_id", "run_attempt", "job_id"))
+            or type(expected["recipe_sha256"]) is not str
+            or not re.fullmatch(r"[a-f0-9]{64}", expected["recipe_sha256"])):
+        raise ValueError("AoA physical context mismatch")
+    ids = expected["expected_ids"]
+    if (type(ids) is not list or not 1 <= len(ids) <= 4096
+            or any(type(i) is not str or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", i) for i in ids)
+            or len(set(ids)) != len(ids) or type(expected["available"]) is not int
+            or expected["available"] < len(ids) or type(expected["exit_code"]) is not int):
+        raise ValueError("AoA physical denominator mismatch")
+    allowed = {"KILLED", "SURVIVED", "INVALID_BASELINE_ORACLE", "INVALID_MUTANT_NO_ANCHOR",
+               "INVALID_MUTANT_AMBIGUOUS_ANCHOR", "INVALID_MUTANT_SYNTAX",
+               "INVALID_ORACLE_NOT_MATCHED", "INVALID_EXECUTION", "TIMEOUT",
+               "BLOCKED_HISTORICAL_GIT_SOURCE"}
+    if (type(report) is not dict or report.get("schema") != "ikant-local-physical-mutation/1"
+            or type(report.get("available")) is not int or report["available"] != expected["available"]
+            or type(report.get("expected")) is not int or type(report.get("mutants")) is not list):
+        raise ValueError("AoA physical report invalid")
+    rows = {}
+    for row in report["mutants"]:
+        if (type(row) is not dict or type(row.get("id")) is not str or row["id"] in rows
+                or type(row.get("outcome")) is not str or row["outcome"] not in allowed):
+            raise ValueError("AoA physical row invalid")
+        if row["outcome"] == "KILLED" and (type(row.get("failed")) is not int or row["failed"] <= 0
+                or type(row.get("matched")) is not int or row["matched"] < row["failed"]):
+            raise ValueError("AoA physical kill lacks reported failing oracle")
+        rows[row["id"]] = row["outcome"]
+    counts = {k: list(rows.values()).count(k) for k in set(rows.values())}
+    complete = (set(rows) == set(ids) and report["expected"] == len(ids)
+                and _sha_report(report.get("counts")) == _sha_report(counts))
+    negative = sum(v != "KILLED" for v in rows.values())
+    exit_matches = expected["exit_code"] == (1 if negative else 0)
+    state = ("INCOMPLETE_OR_CONTRADICTED" if not complete or not exit_matches else
+             "INVALID_BASELINE_REPORTED" if "INVALID_BASELINE_ORACLE" in rows.values() else
+             "SURVIVOR_REPORTED" if "SURVIVED" in rows.values() else
+             "INCONCLUSIVE_REPORTED" if negative else "ALL_SELECTED_KILLED_REPORTED")
+    return {"state": state, "selected_expected": len(ids), "available_declared": expected["available"],
+            "observed": len(rows), "negative_count": negative,
+            "approved_outcomes": {k: rows[k] for k in sorted(set(ids) & set(rows))},
+            "missing_ids": sorted(set(ids) - set(rows)),
+            "unregistered_count": len(set(rows) - set(ids)),
+            "original_sha256": _capture_hash(raw), "context_sha256": _capture_hash(context_raw),
+            "observer": "NOT_ATTESTED", "authorization": "NONE"}
+
+
+def _observe_bound_capture(repo, revision, expected, raw):
+    if raw is not None:
+        raise ValueError("AoA bound input already contains native bytes")
+    context = _validate_bound_capture(expected)
+    files = expected["files"]
+    trace = files["native.tap"]
+    base = observe_workflow(repo, revision, context, trace)
+    warnings = set(base["warnings"]) | _strict_node_warnings(context, trace)
+    result = {k: v for k, v in base.items()
+              if k not in ("receipt_sha256", "complete_flat_observation",
+                           "complete_node_observation", "complete_unittest_observation")}
+    complete = (not warnings and any(base.get(k) is True for k in
+                ("complete_flat_observation", "complete_node_observation", "complete_unittest_observation")))
+    result.update(input_schema=BOUND_INPUT, original_receipt_sha256=base["receipt_sha256"],
+                  capture_pins_sha256=_sha_report(expected["pins"]),
+                  complete_bound_observation=complete, warnings=sorted(warnings),
+                  status=("OBSERVED_FAILURES" if base["observed_failure_count"] else
+                          "NO_FAILURE_REPORTED" if complete else "INCOMPLETE"))
+    result["unregistered_failure_count"] = base["observed_failure_count"] - sum(
+        v == "FAIL" for v in base["approved_results"].values())
+    continuation = dict(base.get("continuation", {}))
+    continuation.update(schema="cora-assurance-continuation/1",
+                        failing_ids=sorted(k for k, v in base["approved_results"].items() if v == "FAIL"),
+                        skipped_ids=sorted(k for k, v in base["approved_results"].items() if v == "SKIPPED"),
+                        missing_ids=base["missing_ids"],
+                        unregistered_failure_count=result["unregistered_failure_count"],
+                        witnesses=continuation.get("witnesses", []),
+                        dependency_scope="DECLARED_DIRECT_PATHS_NOT_CAUSAL_CLOSURE",
+                        authorization="NONE", independent_agent="NOT_ATTESTED")
+    if "physical.json" in files:
+        result["physical"] = _physical_capture(context, files["physical-context.json"], files["physical.json"])
+    physical = result.get("physical")
+    continuation["next_action"] = (
+        "REVIEW_OBSERVED_FAILURES" if base["observed_failure_count"] or (physical and physical["negative_count"])
+        else "ACQUIRE_MISSING_OBSERVATIONS" if not complete or continuation["skipped_ids"]
+        or (physical and physical["state"] != "ALL_SELECTED_KILLED_REPORTED")
+        else "REVIEW_UNATTESTED_RESULTS")
+    result["continuation"] = continuation
+    result["receipt_sha256"] = _sha_report(result)
+    return result
