@@ -69,6 +69,40 @@ jobs:
           path: /tmp/cora-full-native-unit.log
           if-no-files-found: warn
           retention-days: 14
+      - name: Observe retained native trace with CORA AoA (non-voting)
+        id: aoa_native_observation
+        timeout-minutes: 2
+        if: ${{ always() && steps.full_native_suite.outputs.status != '' }}
+        continue-on-error: true
+        env:
+          NATIVE_EXIT: ${{ steps.full_native_suite.outputs.status }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/cora-aoa"
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from cora.workflow_rationalization import self_unittest_context
+          context=self_unittest_context(Path('.'), 'HEAD', '.github/workflows/ci-verify-pull-request.yml',
+              run_id=int(os.environ['GITHUB_RUN_ID']), run_attempt=int(os.environ['GITHUB_RUN_ATTEMPT']),
+              job_key=os.environ['GITHUB_JOB'], exit_code=int(os.environ['NATIVE_EXIT']),
+              recipe_sha256=hashlib.sha256(b'python -m unittest discover -s tests -v').hexdigest())
+          (Path(os.environ['RUNNER_TEMP'])/'cora-aoa'/'expected.json').write_text(
+              json.dumps(context,sort_keys=True,indent=2)+'\n',encoding='utf-8')
+          PY
+          cora workflow-audit . --revision HEAD --observation-contract "$RUNNER_TEMP/cora-aoa/expected.json" --observation-log /tmp/cora-full-native-unit.log --output "$RUNNER_TEMP/cora-aoa/observation.json"
+          cora verify-workflows "$RUNNER_TEMP/cora-aoa/observation.json" --repo . --observation-contract "$RUNNER_TEMP/cora-aoa/expected.json" --observation-log /tmp/cora-full-native-unit.log
+      - name: Retain AoA declared observation and separate Git registry
+        timeout-minutes: 2
+        if: ${{ always() && steps.aoa_native_observation.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cora-aoa-native-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            ${{ runner.temp }}/cora-aoa/expected.json
+            ${{ runner.temp }}/cora-aoa/observation.json
+          if-no-files-found: warn
+          retention-days: 14
   source_stress:
     runs-on: ubuntu-latest
     timeout-minutes: 30

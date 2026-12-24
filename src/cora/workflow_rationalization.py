@@ -290,6 +290,7 @@ OBSERVATION_SCHEMA = "cora-workflow-observation/1"
 OBSERVATION_LIMIT = 256_000
 NODE_OBSERVATION_LIMIT = 4 * 1024 * 1024
 NODE_INPUT_SCHEMA = 'cora-workflow-observation-input/2'
+UNITTEST_INPUT_SCHEMA = 'cora-workflow-observation-input/3'
 OBSERVATION_ID = re.compile(r"[A-Z][A-Z0-9_]{0,31}\Z")
 
 
@@ -311,7 +312,7 @@ def read_observation_inputs(contract: Path, log: Path | None) -> tuple[dict, byt
 
     expected = json.loads(bounded(contract), object_pairs_hook=unique)
     limit = (NODE_OBSERVATION_LIMIT if isinstance(expected, dict)
-             and expected.get("schema") == NODE_INPUT_SCHEMA else OBSERVATION_LIMIT)
+             and expected.get("schema") in (NODE_INPUT_SCHEMA, UNITTEST_INPUT_SCHEMA) else OBSERVATION_LIMIT)
     return expected, None if log is None else bounded(log, limit)
 
 
@@ -388,6 +389,136 @@ def _node_event_observation(raw, entries):
     return rows, failures, warnings
 
 
+
+def _self_registry(repo, commit, entries):
+    """Reuse the comprehensive registry's AST case owner on exact Git bytes."""
+    from .integrated_registry import _cases
+    paths = sorted(p for p in entries if re.fullmatch(r"tests/test_[^/]+\.py", p))
+    texts, _ = _read(repo, entries, paths)
+    result = {}
+    for path in paths:
+        for name, _ in _cases(texts[path], path):
+            key = "case:" + path + ":" + name
+            result[key] = "T_" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:30].upper()
+    if not result or len(result) > 4096 or len(set(result.values())) != len(result):
+        raise ValueError("unqualified self-observation source registry")
+    return result
+
+
+def self_unittest_context(repo, revision, workflow, *, run_id, run_attempt,
+                          job_key, exit_code, recipe_sha256):
+    """Git-derived denominator; run and exit metadata remain caller declarations."""
+    repo = Path(repo).resolve(strict=True)
+    commit, entries = _source(repo, revision)
+    if workflow not in entries or entries[workflow][0] != "100644":
+        raise ValueError("missing self-observation workflow")
+    return {"schema": UNITTEST_INPUT_SCHEMA, "commit": commit,
+            "tree": git(repo, "rev-parse", commit + "^{tree}", max_output=128).decode("ascii").strip(),
+            "workflow": workflow, "workflow_blob": entries[workflow][1],
+            "run_id": run_id, "run_attempt": run_attempt, "job_key": job_key,
+            "recipe_sha256": recipe_sha256, "exit_code": exit_code,
+            "registry": _self_registry(repo, commit, entries)}
+
+
+def _unittest_observation(raw):
+    """Reuse the existing unittest event parser; normalize only split descriptions."""
+    from .integrated_run import _parse_unittest_log
+    rows, failures, warnings = {}, set(), set()
+    try:
+        lines = [] if raw is None else raw.decode("utf-8").splitlines()
+    except UnicodeDecodeError:
+        lines = []
+        warnings.add("NON_UTF8")
+    if len(lines) > 65536:
+        raise ValueError("too many unittest observation lines")
+    header = re.compile(r"^test_[A-Za-z0-9_]+ \([A-Za-z0-9_.]+\)$")
+    tail = re.compile(r" \.\.\. (ok|FAIL|ERROR|skipped .+|expected failure|unexpected success)$")
+    normalized = []
+    for i, line in enumerate(lines):
+        if header.fullmatch(line) and i + 1 < len(lines):
+            match = tail.search(lines[i + 1])
+            if match:
+                normalized.append(line + " ..." + " " + match.group(1))
+                continue
+        normalized.append(line)
+    count_lines = [x for x in lines if re.fullmatch(r"Ran [0-9]{1,6} tests? in .+", x)]
+    try:
+        cases, reported, parser_warnings = _parse_unittest_log("\n".join(normalized).encode("utf-8"))
+        warnings.update(parser_warnings)
+    except ValueError:
+        cases, reported = [], None
+        warnings.add("DUPLICATE_RESULT")
+    for event in cases:
+        key = event["activity_id"]
+        state = event["state"]
+        if event["outcome"] in ("expected failure", "unexpected success"):
+            warnings.add("UNQUALIFIED_UNITTEST_EXPECTATION")
+        rows[key] = "REPORTED_OK" if state == "RUN_REPORTED_UNATTESTED" else state
+        if state == "FAIL":
+            failures.add(key)
+    # Error/FAIL sections independently witness adverse cases even when a
+    # subtest or description prevented a terminal event from being parsed.
+    adverse = set()
+    for line in lines:
+        if not line.startswith(("FAIL: ", "ERROR: ")):
+            continue
+        m = re.fullmatch(r"(?:FAIL|ERROR): .+? \(([A-Za-z0-9_.]+)\)", line)
+        if not m or len(m.group(1).split(".")) < 3:
+            warnings.add("UNQUALIFIED_UNITTEST_ADVERSE_HEADER")
+            continue
+        module, name = m.group(1).split(".", 1)
+        key = "case:tests/" + module + ".py:" + name
+        adverse.add(key)
+        if rows.get(key) != "FAIL":
+            warnings.add("ADVERSE_HEADER_WITHOUT_TERMINAL_EVENT")
+        rows[key] = "FAIL"
+        failures.add(key)
+    terminal = [x for x in lines if re.fullmatch(r"(?:OK|FAILED)(?: \([^()\n]+\))?", x)]
+    summary = terminal[0] if len(terminal) == 1 else ""
+    if (len(count_lines) != 1 or reported != len(rows) or not summary
+            or not lines or next((x for x in reversed(lines) if x.strip()), "") != summary
+            or summary.startswith("FAILED") != bool(failures)
+            or adverse != failures):
+        warnings.add("DENOMINATOR_NOT_RECONCILED")
+    counters = {}
+    if " (" in summary:
+        for field in summary[summary.index(" (") + 2:-1].split(", "):
+            m = re.fullmatch(r"(failures|errors|skipped)=([0-9]{1,6})", field)
+            if not m or m.group(1) in counters:
+                warnings.add("UNQUALIFIED_UNITTEST_SUMMARY")
+            else:
+                counters[m.group(1)] = int(m.group(2))
+    if (counters.get("failures", 0) + counters.get("errors", 0) != len(failures)
+            or counters.get("skipped", 0) != list(rows.values()).count("SKIPPED")):
+        warnings.add("DENOMINATOR_NOT_RECONCILED")
+    return rows, failures, warnings
+
+
+def _continuation(result, registry, *, unittest_format):
+    """A portable non-authoritative next-action and declared dependency index."""
+    failing = sorted(k for k, v in result["approved_results"].items() if v == "FAIL")
+    skipped = sorted(k for k, v in result["approved_results"].items() if v == "SKIPPED")
+    context = result["context"]
+    witnesses = []
+    for key, ident in sorted(registry.items(), key=lambda item: item[1]):
+        if ident not in result["approved_results"]:
+            continue
+        if unittest_format:
+            path = key.removeprefix("case:").split(":", 1)[0]
+        else:
+            path = json.loads(key)[0]
+        witnesses.append({"id": ident, "dependencies": sorted({path, context["workflow"]}),
+                          "revision": context["commit"], "scope": "TARGET_RUNTIME"})
+    return {"schema": "cora-assurance-continuation/1", "failing_ids": failing,
+            "skipped_ids": skipped, "missing_ids": result["missing_ids"],
+            "unregistered_failure_count": result["unregistered_failure_count"],
+            "next_action": "REVIEW_OBSERVED_FAILURES" if failing else
+                "ACQUIRE_MISSING_OBSERVATIONS" if result["warnings"] or skipped else
+                "REVIEW_UNATTESTED_RESULTS",
+            "witnesses": witnesses, "dependency_scope": "DECLARED_DIRECT_PATHS_NOT_CAUSAL_CLOSURE",
+            "authorization": "NONE", "independent_agent": "NOT_ATTESTED"}
+
+
 def observe_workflow(repo: Path, revision: str, expected: dict, raw: bytes | None) -> dict:
     """Replay a bounded flat TAP observation against a separate caller contract.
 
@@ -396,12 +527,18 @@ def observe_workflow(repo: Path, revision: str, expected: dict, raw: bytes | Non
     """
     keys = {"schema", "commit", "tree", "workflow", "workflow_blob", "run_id",
             "run_attempt", "job_id", "recipe_sha256", "exit_code", "registry"}
+    unittest_format = type(expected) is dict and expected.get("schema") == UNITTEST_INPUT_SCHEMA
+    if unittest_format:
+        keys.remove("job_id")
+        keys.add("job_key")
     if (type(expected) is not dict or set(expected) != keys
-            or expected["schema"] not in ("cora-workflow-observation-input/1", NODE_INPUT_SCHEMA)
+            or expected["schema"] not in ("cora-workflow-observation-input/1", NODE_INPUT_SCHEMA, UNITTEST_INPUT_SCHEMA)
             or any(type(expected[k]) is not str or not SHA.fullmatch(expected[k])
                    for k in ("commit", "tree", "workflow_blob"))
             or any(type(expected[k]) is not int or expected[k] < 1
-                   for k in ("run_id", "run_attempt", "job_id"))
+                   for k in (("run_id", "run_attempt") if unittest_format else ("run_id", "run_attempt", "job_id")))
+            or (unittest_format and (type(expected["job_key"]) is not str
+                 or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]{0,127}", expected["job_key"])))
             or type(expected["recipe_sha256"]) is not str
             or not re.fullmatch(r"[a-f0-9]{64}", expected["recipe_sha256"])
             or (expected["exit_code"] is not None and type(expected["exit_code"]) is not int)
@@ -411,6 +548,7 @@ def observe_workflow(repo: Path, revision: str, expected: dict, raw: bytes | Non
             or not PATH.fullmatch(expected["workflow"])):
         raise ValueError("invalid observation context")
     node_format = expected["schema"] == NODE_INPUT_SCHEMA
+    structured = node_format or unittest_format
     registry = expected["registry"]
     if (type(registry) is not dict or not (0 if node_format else 1) <= len(registry) <= 4096
             or any(type(k) is not str or not 1 <= len(k) <= 512 or "\n" in k or "\r" in k
@@ -418,14 +556,18 @@ def observe_workflow(repo: Path, revision: str, expected: dict, raw: bytes | Non
                    for k, v in registry.items())
             or len(set(registry.values())) != len(registry)):
         raise ValueError("invalid observation registry")
-    if raw is not None and (type(raw) is not bytes or len(raw) > (NODE_OBSERVATION_LIMIT if node_format else OBSERVATION_LIMIT)):
+    if raw is not None and (type(raw) is not bytes or len(raw) > (NODE_OBSERVATION_LIMIT if structured else OBSERVATION_LIMIT)):
         raise ValueError("invalid or oversized observation log")
     commit, entries = _source(repo.resolve(strict=True), revision)
     tree = git(repo, "rev-parse", commit + "^{tree}", max_output=128).decode("ascii").strip()
     if (commit != expected["commit"] or tree != expected["tree"]
             or entries.get(expected["workflow"]) != ("100644", expected["workflow_blob"])):
         raise ValueError("observation Git scope mismatch")
-    if node_format:
+    if unittest_format:
+        if registry != _self_registry(repo.resolve(strict=True), commit, entries):
+            raise ValueError("self-observation registry differs from original Git")
+        rows, failures, warnings = _unittest_observation(raw)
+    elif node_format:
         rows, failures, warnings = _node_event_observation(raw, entries)
     else:
         rows, numbers, counts, plans, failures = {}, set(), {}, [], set()
@@ -471,7 +613,7 @@ def observe_workflow(repo: Path, revision: str, expected: dict, raw: bytes | Non
                   "fail": len(failures), "skipped": list(rows.values()).count("SKIPPED"),
                   "cancelled": 0, "todo": 0}
     rc = expected["exit_code"]
-    if (missing or unknown or (not node_format and
+    if (missing or unknown or (not structured and
             (plans != [len(rows)] or numbers != set(range(1, len(rows) + 1))
              or counts != calculated)) or (node_format and not registry)):
         warnings.add("DENOMINATOR_NOT_RECONCILED")
@@ -490,11 +632,12 @@ def observe_workflow(repo: Path, revision: str, expected: dict, raw: bytes | Non
                         "NOT_RUN" if raw is None and rc is None else "INCOMPLETE",
               "native_vote": "UNCHANGED", "observer": "NOT_ATTESTED",
               "authorization": "NONE", "governed_status": "BLOCKED_EXTERNAL"}
-    if node_format:
+    if structured:
         result.pop("complete_flat_observation")
-        result["input_schema"] = NODE_INPUT_SCHEMA
-        result["complete_node_observation"] = complete
+        result["input_schema"] = expected["schema"]
+        result["complete_unittest_observation" if unittest_format else "complete_node_observation"] = complete
         result["unregistered_failure_count"] = len(failures - registry.keys())
+        result["continuation"] = _continuation(result, registry, unittest_format=unittest_format)
     result["receipt_sha256"] = _sha_report(result)
     return result
 

@@ -441,5 +441,76 @@ class WorkflowObservationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_workflow_observation(repo, dict(report, observer="AUTHENTICATED"), expected, raw)
 
+
+    def test_self_unittest_observation_uses_original_git_and_native_trace(self):
+        import sys
+        from cora.workflow_rationalization import self_unittest_context, observe_workflow, verify_workflow_observation
+        from cora.reticulum import invalidated_witnesses
+        with tempfile.TemporaryDirectory() as td:
+            workflow = ".github/workflows/a.yml"
+            path = "tests/test_sample.py"
+            source = '''import unittest
+class Sample(unittest.TestCase):
+    def test_alpha(self):
+        """A split description."""
+        self.fail("first")
+    def test_beta(self):
+        raise RuntimeError("second")
+    @unittest.skip("fixture")
+    def test_gamma(self):
+        pass
+    def test_ok(self):
+        pass
+'''
+            repo = create(Path(td), {workflow: SIMPLE, path: source})
+            expected = self_unittest_context(repo, "HEAD", workflow, run_id=1,
+                run_attempt=1, job_key="native_suite", exit_code=1, recipe_sha256="b"*64)
+            native = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
+                                    cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    check=False, timeout=30)
+            self.assertEqual(native.returncode, 1)
+            report = observe_workflow(repo, "HEAD", expected, native.stdout)
+            self.assertTrue(report["complete_unittest_observation"], report["warnings"])
+            self.assertEqual(report["observed_failure_count"], 2)
+            self.assertEqual(report["observed_count"], 4)
+            self.assertEqual(report["native_vote"], "UNCHANGED")
+            self.assertEqual(report["continuation"]["next_action"], "REVIEW_OBSERVED_FAILURES")
+            self.assertEqual(len(report["continuation"]["failing_ids"]), 2)
+            verify_workflow_observation(repo, report, expected, native.stdout)
+            for raw in (native.stdout.split(b"Ran 4 tests")[0], native.stdout + b"\nFAILED\n",
+                        native.stdout.replace(b"failures=1", b"failures=2")):
+                self.assertFalse(observe_workflow(repo, "HEAD", expected, raw)["complete_unittest_observation"])
+            with self.assertRaises(ValueError):
+                observe_workflow(repo, "HEAD", dict(expected, registry={}), native.stdout)
+            forged = json.loads(json.dumps(report))
+            forged["continuation"]["next_action"] = "MERGE"
+            with self.assertRaises(ValueError):
+                verify_workflow_observation(repo, forged, expected, native.stdout)
+            successor = change(repo, {path: source + "\n# successor\n"})
+            dependencies = report["continuation"]["witnesses"]
+            cut = invalidated_witnesses(dependencies, [path], source_revision=successor)
+            self.assertTrue(all(x["state"] == "INVALIDATED_BY_CHANGED_SOURCE" for x in cut["witnesses"]))
+            self.assertTrue(all(x["scope"] == "TARGET_RUNTIME" for x in cut["witnesses"]))
+            with self.assertRaises(ValueError):
+                observe_workflow(repo, "HEAD", expected, native.stdout)
+            verify_workflow_observation(repo, report, expected, native.stdout)
+
+
+    def test_self_observer_keeps_original_voting_gate_and_single_native_invocation(self):
+        source = (ROOT / ".github/workflows/ci-verify-pull-request.yml").read_text("utf-8")
+        boundary = "      - name: Observe retained native trace with CORA AoA (non-voting)"
+        self.assertEqual(source.count(boundary), 1)
+        original, tail = source.split(boundary)
+        sidecar, voting = tail.split("  source_stress:\n", 1)
+        self.assertEqual(original.count("python -m unittest discover -s tests -v 2>&1"), 1)
+        self.assertIn('test "${{ steps.full_native_suite.outputs.status }}" -eq 0', original)
+        self.assertIn("Falsify self-assurance guards with six disposable source mutants", original)
+        self.assertNotIn("python -m unittest discover -s tests -v 2>&1", sidecar)
+        self.assertIn("cora workflow-audit", sidecar)
+        self.assertIn("cora verify-workflows", sidecar)
+        self.assertEqual(sidecar.count("continue-on-error: true"), 2)
+        self.assertEqual(sidecar.count("timeout-minutes: 2"), 2)
+        self.assertIn("needs: [native_suite, source_stress]", voting)
+
 if __name__ == "__main__":
     unittest.main()
