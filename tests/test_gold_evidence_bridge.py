@@ -180,6 +180,18 @@ class PR51NativeGoldBridge(unittest.TestCase):
             verify_portable(repo,result,self.profile_path,evidence_dir=self.art,
                             observation=(dict(ctx,run_attempt=2),raw))
         self.assertNotIn("aoa_observation",before)
+        # Flat TAP cannot establish event file identity. Reuse target-owned
+        # Gold paths for possible impact, never promote the ID-only relation.
+        flat = dict(ctx,schema="cora-workflow-observation-input/1",registry={"alpha":"ORACLE_A"})
+        tap = b"TAP version 13\nnot ok 1 - alpha\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1\n"
+        passive = run_portable(repo,commit,self.profile_path,evidence_dir=self.art,observation=(flat,tap))
+        self.assertEqual(passive["aoa_gold_links"]["links"][0]["relation"],"DECLARED_ID_ONLY_NO_SOURCE_EVENT")
+        self.assertFalse(passive["aoa_gold_links"]["links"][0]["claim_proven"])
+        self.assertEqual(passive["aoa_dependency_index"]["declared_gold_ids"],["ORACLE_A"])
+        self.assertEqual(passive["aoa_dependency_index"]["witnesses"][0]["dependencies"],
+                         [workflow,"app.py",path])
+        self.assertEqual(passive["gold"],before["gold"])
+        self.assertTrue(verify_portable(repo,passive,self.profile_path,evidence_dir=self.art,observation=(flat,tap)))
         # Bound capture uses the SAME canonical portable route, not a second dossier.
         capture = self.root/"capture"
         capture.mkdir()
@@ -242,7 +254,8 @@ class PR51NativeGoldBridge(unittest.TestCase):
         self.assertEqual(cut["witnesses"][0]["state"],"INVALIDATED_BY_CHANGED_SOURCE")
         cut = invalidated_witnesses(index["witnesses"],["src/other.mjs"],source_revision="b"*40)
         self.assertEqual(cut["witnesses"][0]["state"],"NOT_INVALIDATED_REQUIRES_REVALIDATION")
-        result["aoa_observation"]["continuation"]["witnesses"] = [witness]*(MAX_WITNESSES+1)
+        result["aoa_observation"]["continuation"]["witnesses"] = [
+            dict(witness,id="W_"+str(n)) for n in range(MAX_WITNESSES+1)]
         limited = _aoa_dependency_index(result)
         self.assertTrue(limited["bound_exceeded"])
         self.assertEqual(limited["witnesses"],[])

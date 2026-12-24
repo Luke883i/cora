@@ -119,6 +119,42 @@ class IntegratedOneRunTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "AoA"):
                 verify_integrated(ROOT, forged, evidence_dir=evidence, observation=(expected, raw))
 
+    def test_bound_capture_joins_comprehensive_one_run_and_replays_original_inputs(self):
+        import hashlib
+        from cora.workflow_rationalization import BOUND_INPUT, CAPTURE_PINS
+        path = ".github/workflows/ci-verify-pull-request.yml"
+        expected = {"schema": "cora-workflow-observation-input/1",
+                    "commit": self.sha, "tree": git(ROOT, "rev-parse", self.sha + "^{tree}"),
+                    "workflow": path, "workflow_blob": git(ROOT, "rev-parse", self.sha + ":" + path),
+                    "run_id": 1, "run_attempt": 1, "job_id": 2, "recipe_sha256": "a" * 64,
+                    "exit_code": 1, "registry": {"alpha": "A"}}
+        raw = (b"TAP version 13\nnot ok 1 - alpha\n1..1\n# tests 1\n# suites 0\n"
+               b"# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1\n")
+        sha = lambda data: hashlib.sha256(data).hexdigest()
+        encode = lambda x: json.dumps(x,sort_keys=True).encode()
+        files = {"context.json":encode(expected),"native.tap":raw}
+        manifest = encode(dict(schema="ikant-aoa-capture/1",native_exit=1,native_vote="UNCHANGED",
+                               files={k:dict(bytes=len(v),sha256=sha(v)) for k,v in files.items()}))
+        pins = dict(schema=CAPTURE_PINS,commit=self.sha,
+                    files={k:sha(v) for k,v in files.items()} | {"manifest.json":sha(manifest)})
+        packet = dict(schema=BOUND_INPUT,commit=self.sha,pins=pins,files=files,
+                      manifest=manifest,ready=sha(manifest).encode())
+        with tempfile.TemporaryDirectory() as out:
+            evidence = Path(out)
+            report = run_integrated(ROOT,self.sha,process="source",evidence_dir=evidence,
+                                    observation=(packet,None))
+            observed = report["aoa_observation"]
+            self.assertTrue(observed["complete_bound_observation"])
+            self.assertEqual(observed["approved_results"],{"A":"FAIL"})
+            self.assertEqual(report["tests"]["state"],"NOT_RUN")
+            self.assertEqual(report["product_status"],"BLOCKED_EXTERNAL")
+            self.assertEqual(json.loads((evidence/"aoa-observation.json").read_text()),observed)
+            self.assertTrue(verify_integrated(ROOT,report,evidence_dir=evidence,observation=(packet,None)))
+            forged = copy.deepcopy(report)
+            forged["aoa_observation"]["observed_failure_count"] = True
+            with self.assertRaisesRegex(ValueError,"AoA"):
+                verify_integrated(ROOT,forged,evidence_dir=evidence,observation=(packet,None))
+
     def test_comprehensive_value_route_requires_original_contract(self):
         def node(key, scope, deps, paths=()):
             return dict(id=key, scope=scope, depends_on=deps, paths=list(paths),

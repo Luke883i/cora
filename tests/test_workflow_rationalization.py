@@ -555,17 +555,30 @@ class Sample(unittest.TestCase):
             verify_workflow_observation(repo, report, base, None)
             with self.assertRaises(ValueError):
                 verify_workflow_observation(repo, dict(report, observed_failure_count=True), base, None)
-            # Four dimensions: change independently retained original manifest,
-            # marker, context, and trace bytes. 9,999 non-neutral combinations
-            # plus one fully rehashed packet under the original external pins.
+            # Four dimensions: independent manifest, marker, context and trace
+            # variants. 9,999 non-neutral combinations + coherent rehash.
+            manifests = [base["manifest"]]
+            for changes in ({"native_vote":"PASS"},{"native_exit":True},{"native_exit":0},
+                            {"schema":"forged"},{"authority":"GRANTED"},{"files":{}},
+                            {"native_exit":7},{"files":{"../outside":{}}},{"files":None}):
+                manifests.append(encode(dict(json.loads(base["manifest"]),**changes)))
+            contexts = [base["files"]["context.json"]]
+            for changes in ({"run_id":2},{"run_attempt":2},{"job_id":3},{"commit":"0"*40},
+                            {"tree":"0"*40},{"workflow_blob":"0"*40},{"recipe_sha256":"0"*64},
+                            {"registry":{"alpha":"FOREIGN"}},{"exit_code":0}):
+                contexts.append(encode(dict(context,**changes)))
+            traces = [trace,trace.replace(b"not ok 1",b"ok 1"),trace[:-10],
+                      trace.replace(b"# tests 2\n",b""),trace+b"forged tail\n",
+                      trace.replace(b"# fail 1",b"# fail 0"),trace.replace(b"1..2\n",b"not ok 1 - duplicate\n1..2\n"),
+                      b"\xff"+trace,trace.replace(b"TAP version 13\n",b""),b""]
+            markers = [base["ready"]]+[b" "*n for n in range(1,10)]
             cases = 0
             for a,b,c,d in itertools.product(range(10), repeat=4):
                 if a == b == c == d == 0:
                     continue
-                changed = dict(base, manifest=base["manifest"] + b" "*a,
-                               ready=base["ready"] + b" "*b,
-                               files={"context.json": base["files"]["context.json"] + b" "*c,
-                                      "native.tap": trace + b" "*d})
+                changed = dict(base, manifest=manifests[a],
+                               ready=sha(manifests[a]).encode() if b == 0 else markers[b],
+                               files={"context.json": contexts[c], "native.tap": traces[d]})
                 with self.assertRaises(ValueError):
                     _validate_bound_capture(changed)
                 cases += 1
@@ -597,6 +610,15 @@ class Sample(unittest.TestCase):
             bad = dict(pr, expected=2)
             physical = observe_workflow(repo,"HEAD",packet(dict(files, **{"physical.json":encode(bad)})),None)["physical"]
             self.assertEqual(physical["state"],"INCOMPLETE_OR_CONTRADICTED")
+            for outcome, state in (("SURVIVED","SURVIVOR_REPORTED"),
+                    ("INVALID_BASELINE_ORACLE","INVALID_BASELINE_REPORTED"),
+                    ("TIMEOUT","INCONCLUSIVE_REPORTED")):
+                variant = dict(pr,counts={outcome:1},mutants=[dict(id="M1",outcome=outcome)])
+                pair = dict(files, **{"physical.json":encode(variant),
+                                      "physical-context.json":encode(dict(pc,exit_code=1))})
+                physical = observe_workflow(repo,"HEAD",packet(pair),None)["physical"]
+                self.assertEqual(physical["state"],state)
+                self.assertEqual(physical["approved_outcomes"],{"M1":outcome})
             with self.assertRaises(ValueError):
                 observe_workflow(repo,"HEAD",packet(dict(files, **{"physical-context.json":encode(dict(pc,run_id=9))})),None)
             capture = root / "capture"

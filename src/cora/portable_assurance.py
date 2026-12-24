@@ -331,7 +331,21 @@ def _aoa_dependency_index(result):
                     and valid_path(edge.get("path")) and valid_path(edge.get("candidate"))):
                 edges.setdefault(edge["path"], set()).add(edge["candidate"])
     from .reticulum import MAX_WITNESSES
-    witnesses = observation.get("continuation", {}).get("witnesses", [])
+    by_id = {w["id"]: dict(w, dependencies=list(w["dependencies"]))
+             for w in observation.get("continuation", {}).get("witnesses", [])}
+    # Flat TAP has no event source path. Reuse the already validated target
+    # Gold oracle/owner declarations, not title matching or another registry.
+    declared_gold_ids = set()
+    for claim in result.get("gold", {}).get("claims", []):
+        ident = claim["oracle_id"]
+        if claim["scope"] == "EXTERNAL" or ident not in observation.get("approved_results", {}):
+            continue
+        paths = {claim["oracle_path"], claim["source_path"], observation["context"]["workflow"]}
+        witness = by_id.setdefault(ident, {"id": ident, "dependencies": [],
+            "revision": observation["context"]["commit"], "scope": "TARGET_RUNTIME"})
+        witness["dependencies"] = sorted(set(witness["dependencies"]) | paths)
+        declared_gold_ids.add(ident)
+    witnesses = [by_id[k] for k in sorted(by_id)]
     rows, partial = [], len(witnesses) > MAX_WITNESSES
     for witness in ([] if partial else witnesses):
         reached = set(witness["dependencies"])
@@ -349,7 +363,8 @@ def _aoa_dependency_index(result):
         partial |= exceeded
         rows.append(dict(witness, dependencies=sorted(set(witness["dependencies"]) if exceeded else reached)))
     return {"schema": "cora-aoa-dependency-index/1", "witnesses": rows,
-            "scope": "POTENTIAL_STATIC_PATHS_NOT_RUNTIME_CAUSALITY",
+            "scope": "DECLARED_GOLD_AND_POTENTIAL_STATIC_PATHS_NOT_RUNTIME_CAUSALITY",
+            "declared_gold_ids": sorted(declared_gold_ids),
             "static_graph_observed": isinstance(graph, dict), "bound_exceeded": partial,
             "no_hit": "REQUIRES_REVALIDATION", "authorization": "NONE"}
 
