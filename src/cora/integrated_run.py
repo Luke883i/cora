@@ -628,6 +628,8 @@ def _artifact_payloads(bundle: dict, log: bytes | None) -> dict[str, bytes]:
         files["capability-operation.json"] = _serialize(bundle["capability_operation"])
     if "portable_link" in bundle:
         files["portable-link.json"] = _serialize(bundle["portable_link"])
+    if "aoa_observation" in bundle:
+        files["aoa-observation.json"] = _serialize(bundle["aoa_observation"])
     if log is not None:
         files["unittest-verbose.log"] = log
     return files
@@ -776,7 +778,8 @@ def run_integrated(repo: Path, revision: str = "HEAD", *, process: str = "full",
                    capability_request: Path | None = None,
                    execute_capabilities: bool = False,
                    portable_link: Path | None = None,
-                   value_contract: dict | None = None) -> dict:
+                   value_contract: dict | None = None,
+                   observation: tuple[dict, bytes | None] | None = None) -> dict:
     repo = Path(repo).resolve(strict=True)
     preflight_comprehensive_history(repo, revision)
     sha = snapshot(repo, revision)["commit"]
@@ -852,6 +855,9 @@ def run_integrated(repo: Path, revision: str = "HEAD", *, process: str = "full",
             repo, base, request, execute=execute_capabilities, evidence_dir=out)
     if portable_link is not None:
         bundle["portable_link"] = _portable_source_target_link(repo, base, portable_link)
+    if observation is not None:
+        from .workflow_rationalization import observe_workflow
+        bundle["aoa_observation"] = observe_workflow(repo, sha, *observation)
     bundle["evidence_manifest"] = _manifest(bundle, log, out is not None)
     bundle["receipt_digest"] = domain_hash("CORA:integrated-one-run:2", bundle)
     if out is not None:
@@ -867,7 +873,8 @@ def run_integrated(repo: Path, revision: str = "HEAD", *, process: str = "full",
 def verify_integrated(repo: Path, receipt: dict, *, html_page: str | None = None,
                       evidence_dir: Path | None = None,
                       portable_link: Path | None = None,
-                      value_contract: dict | None = None) -> bool:
+                      value_contract: dict | None = None,
+                      observation: tuple[dict, bytes | None] | None = None) -> bool:
     if (not isinstance(receipt, dict) or receipt.get("schema") != SCHEMA
             or receipt.get("authority") != "NONE"
             or receipt.get("authorization") != "NONE"
@@ -880,6 +887,12 @@ def verify_integrated(repo: Path, receipt: dict, *, html_page: str | None = None
     repo = Path(repo).resolve(strict=True)
     if receipt["tree"] != git(repo, "rev-parse", sha + "^{tree}").decode().strip():
         raise ValueError("wrong integrated Git tree")
+    if ("aoa_observation" in receipt) != (observation is not None):
+        raise ValueError("AoA replay requires original separate observation inputs")
+    if observation is not None:
+        from .workflow_rationalization import observe_workflow
+        if receipt["aoa_observation"] != observe_workflow(repo, sha, *observation):
+            raise ValueError("AoA observation differs from original inputs")
     if not verify_one(repo, receipt["baseline_pr36"], value_contract=value_contract):
         raise ValueError("PR36 original source replay failed")
     if receipt["baseline_pr36"]["commit"] != sha:

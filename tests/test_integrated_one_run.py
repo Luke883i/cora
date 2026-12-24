@@ -91,6 +91,34 @@ class IntegratedOneRunTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HTML"):
             verify_integrated(ROOT, report, html_page=page + "<b>APPROVED</b>")
 
+    def test_aoa_observation_joins_canonical_one_run_and_replays_original_inputs(self):
+        path = ".github/workflows/ci-verify-pull-request.yml"
+        expected = {"schema": "cora-workflow-observation-input/1",
+                    "commit": self.sha, "tree": git(ROOT, "rev-parse", self.sha + "^{tree}"),
+                    "workflow": path, "workflow_blob": git(ROOT, "rev-parse", self.sha + ":" + path),
+                    "run_id": 1, "run_attempt": 1, "job_id": 2, "recipe_sha256": "a" * 64,
+                    "exit_code": 1, "registry": {"alpha": "A", "beta": "B"}}
+        raw = b"TAP version 13\nnot ok 1 - alpha\nnot ok 2 - beta\n1..2\n# tests 2\n# pass 0\n# fail 2\n# skipped 0\n# cancelled 0\n# todo 0\n"
+        with tempfile.TemporaryDirectory() as out:
+            evidence = Path(out)
+            report = run_integrated(ROOT, self.sha, process="source", evidence_dir=evidence,
+                                    observation=(expected, raw))
+            observed = report["aoa_observation"]
+            self.assertEqual(observed["approved_results"], {"A": "FAIL", "B": "FAIL"})
+            self.assertEqual(observed["native_vote"], "UNCHANGED")
+            self.assertEqual(report["tests"]["state"], "NOT_RUN")
+            self.assertEqual(report["product_status"], "BLOCKED_EXTERNAL")
+            self.assertEqual(json.loads((evidence / "aoa-observation.json").read_text()), observed)
+            self.assertTrue(verify_integrated(ROOT, report, evidence_dir=evidence,
+                                              observation=(expected, raw)))
+            for inputs in (None, (dict(expected, run_attempt=2), raw), (expected, raw + b"\n")):
+                with self.assertRaisesRegex(ValueError, "AoA"):
+                    verify_integrated(ROOT, report, evidence_dir=evidence, observation=inputs)
+            forged = copy.deepcopy(report)
+            forged["aoa_observation"]["approved_results"]["A"] = "REPORTED_OK"
+            with self.assertRaisesRegex(ValueError, "AoA"):
+                verify_integrated(ROOT, forged, evidence_dir=evidence, observation=(expected, raw))
+
     def test_comprehensive_value_route_requires_original_contract(self):
         def node(key, scope, deps, paths=()):
             return dict(id=key, scope=scope, depends_on=deps, paths=list(paths),

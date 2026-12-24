@@ -342,5 +342,178 @@ class WorkflowRationalizationTests(unittest.TestCase):
         self.assertEqual(len(distinct), 1000)
 
 
+
+class WorkflowObservationTests(unittest.TestCase):
+    def test_native_observation_and_replay(self):
+        from cora.workflow_rationalization import observe_workflow, verify_workflow_observation
+        with tempfile.TemporaryDirectory() as t:
+            path = ".github/workflows/a.yml"
+            repo = create(Path(t), {path: SIMPLE})
+            expected = {"schema": "cora-workflow-observation-input/1",
+                        "commit": cmd(repo, "rev-parse", "HEAD"),
+                        "tree": cmd(repo, "rev-parse", "HEAD^{tree}"),
+                        "workflow": path, "workflow_blob": cmd(repo, "rev-parse", "HEAD:" + path),
+                        "run_id": 1, "run_attempt": 1, "job_id": 2, "recipe_sha256": "a" * 64,
+                        "exit_code": 1, "registry": {"alpha": "A", "beta": "B", "gamma": "C"}}
+            raw = b"TAP version 13\nnot ok 1 - alpha\nnot ok 2 - beta\nok 3 - gamma # SKIP\n1..3\n# tests 3\n# pass 0\n# fail 2\n# skipped 1\n# cancelled 0\n# todo 0\n"
+            def observe(data=raw, **changes):
+                return observe_workflow(repo, "HEAD", dict(expected, **changes), data)
+            report = observe()
+            self.assertTrue(report["complete_flat_observation"])
+            self.assertEqual(report["approved_results"], {"A": "FAIL", "B": "FAIL", "C": "SKIPPED"})
+            self.assertEqual(report["native_vote"], "UNCHANGED")
+            self.assertEqual(report["observer"], "NOT_ATTESTED")
+            verify_workflow_observation(repo, report, expected, raw)
+            for data in (raw.split(b"# tests")[0], raw + b"    not ok 1 - nested\n",
+                         raw + b"ok 2 - beta\n", raw.replace(b"alpha", b"private-token-example"),
+                         raw + b"# fail 2\n", b"\xff", raw.replace(b"1..3", b"1..9")):
+                with self.subTest(data=data[-30:]):
+                    partial = observe(data)
+                    self.assertFalse(partial["complete_flat_observation"])
+                    self.assertNotIn("private-token-example", json.dumps(partial))
+                    self.assertEqual(partial["native_vote"], "UNCHANGED")
+            self.assertFalse(observe(exit_code=0)["complete_flat_observation"])
+            self.assertEqual(observe(None, exit_code=None)["status"], "NOT_RUN")
+            self.assertEqual(observe(None)["status"], "INCOMPLETE")
+            for changes in ({"tree": "0" * 40}, {"workflow_blob": "0" * 40}, {"run_id": True},
+                            {"registry": {"alpha": "A", "beta": "A"}}, {"exit_code": True}):
+                with self.subTest(changes=changes), self.assertRaises(ValueError):
+                    observe(**changes)
+            for forged in (dict(report, observer="AUTHENTICATED"), dict(report, status="PASS"),
+                           dict(report, approved_results={}), dict(report, native_vote="PASS")):
+                with self.assertRaises(ValueError):
+                    verify_workflow_observation(repo, forged, expected, raw)
+            with self.assertRaises(ValueError):
+                verify_workflow_observation(repo, report, dict(expected, run_attempt=2), raw)
+            with self.assertRaises(ValueError):
+                verify_workflow_observation(repo, report, expected, raw + b"\n")
+            change(repo, {path: SIMPLE + "# changed\n"})
+            with self.assertRaises(ValueError):
+                observe()
+            # Original committed scope remains replayable; no current HEAD promotion.
+            verify_workflow_observation(repo, report, expected, raw)
+
+
+    def test_structured_node_observation_keeps_nested_identities(self):
+        from cora.workflow_rationalization import observe_workflow, verify_workflow_observation
+        with tempfile.TemporaryDirectory() as td:
+            path = ".github/workflows/a.yml"
+            source = "test/example.test.mjs"
+            repo = create(Path(td), {path: SIMPLE, source: "// declared fixture\n"})
+            def event(name, line, nesting, number, outcome="fail", skip=False):
+                return dict(type=outcome, file=source, line=line, column=1, nesting=nesting,
+                            number=number, name=name, kind="test", skip=skip, todo=False)
+            events = [event("same", 2, 1, 1), event("same", 3, 1, 2),
+                      event("parent", 1, 0, 1), event("skip", 4, 0, 2, "pass", True)]
+            summary = dict(type="summary", success=False, counts=dict(
+                tests=4, failed=3, passed=0, cancelled=0, skipped=1, todo=0, suites=0, topLevel=2))
+            registry = {json.dumps([source, line, 1, nesting, number, name, "test"],
+                                   ensure_ascii=True, separators=(",", ":")): ident
+                        for line, nesting, number, name, ident in
+                        [(2, 1, 1, "same", "A"), (3, 1, 2, "same", "B"),
+                         (1, 0, 1, "parent", "P"), (4, 0, 2, "skip", "S")]}
+            expected = dict(schema="cora-workflow-observation-input/2",
+                            commit=cmd(repo, "rev-parse", "HEAD"),
+                            tree=cmd(repo, "rev-parse", "HEAD^{tree}"), workflow=path,
+                            workflow_blob=cmd(repo, "rev-parse", "HEAD:" + path),
+                            run_id=1, run_attempt=1, job_id=2, recipe_sha256="b"*64,
+                            exit_code=1, registry=registry)
+            def encode(items):
+                return ("\n".join(json.dumps(x) for x in items) + "\n").encode()
+            raw = encode(events + [summary])
+            report = observe_workflow(repo, "HEAD", expected, raw)
+            self.assertTrue(report["complete_node_observation"])
+            self.assertNotIn("complete_flat_observation", report)
+            self.assertEqual(report["approved_results"], dict(A="FAIL", B="FAIL", P="FAIL", S="SKIPPED"))
+            self.assertEqual(report["observed_failure_count"], 3)
+            verify_workflow_observation(repo, report, expected, raw)
+            for items in (events, events + [events[0], summary], events + [dict(summary, success=True)],
+                          [dict(events[0], file="../escape")] + events[1:] + [summary],
+                          [dict(events[0], todo=True)] + events[1:] + [summary],
+                          [dict(events[0], kind="suite")] + events[1:] + [summary]):
+                with self.subTest(items=items):
+                    self.assertFalse(observe_workflow(repo, "HEAD", expected, encode(items))["complete_node_observation"])
+            partial = observe_workflow(repo, "HEAD", dict(expected, registry={}), raw)
+            self.assertFalse(partial["complete_node_observation"])
+            self.assertEqual(partial["unregistered_failure_count"], 3)
+            self.assertEqual(partial["native_vote"], "UNCHANGED")
+            self.assertNotIn("same", json.dumps(partial))
+            with self.assertRaises(ValueError):
+                verify_workflow_observation(repo, dict(report, observer="AUTHENTICATED"), expected, raw)
+
+
+    def test_self_unittest_observation_uses_original_git_and_native_trace(self):
+        import sys
+        from cora.workflow_rationalization import self_unittest_context, observe_workflow, verify_workflow_observation
+        from cora.reticulum import invalidated_witnesses
+        with tempfile.TemporaryDirectory() as td:
+            workflow = ".github/workflows/a.yml"
+            path = "tests/test_sample.py"
+            source = '''import unittest
+class Sample(unittest.TestCase):
+    def test_alpha(self):
+        """A split description."""
+        self.fail("first")
+    def test_beta(self):
+        raise RuntimeError("second")
+    @unittest.skip("fixture")
+    def test_gamma(self):
+        pass
+    def test_ok(self):
+        pass
+'''
+            repo = create(Path(td), {workflow: SIMPLE, path: source})
+            expected = self_unittest_context(repo, "HEAD", workflow, run_id=1,
+                run_attempt=1, job_key="native_suite", exit_code=1, recipe_sha256="b"*64)
+            native = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
+                                    cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    check=False, timeout=30)
+            self.assertEqual(native.returncode, 1)
+            report = observe_workflow(repo, "HEAD", expected, native.stdout)
+            self.assertTrue(report["complete_unittest_observation"], report["warnings"])
+            self.assertEqual(report["observed_failure_count"], 2)
+            self.assertEqual(report["observed_count"], 4)
+            self.assertEqual(report["native_vote"], "UNCHANGED")
+            self.assertEqual(report["continuation"]["next_action"], "REVIEW_OBSERVED_FAILURES")
+            self.assertEqual(len(report["continuation"]["failing_ids"]), 2)
+            verify_workflow_observation(repo, report, expected, native.stdout)
+            for raw in (native.stdout.split(b"Ran 4 tests")[0], native.stdout + b"\nFAILED\n",
+                        native.stdout.replace(b"failures=1", b"failures=2")):
+                self.assertFalse(observe_workflow(repo, "HEAD", expected, raw)["complete_unittest_observation"])
+            with self.assertRaises(ValueError):
+                observe_workflow(repo, "HEAD", dict(expected, registry={}), native.stdout)
+            forged = json.loads(json.dumps(report))
+            forged["continuation"]["next_action"] = "MERGE"
+            with self.assertRaises(ValueError):
+                verify_workflow_observation(repo, forged, expected, native.stdout)
+            successor = change(repo, {path: source + "\n# successor\n"})
+            dependencies = report["continuation"]["witnesses"]
+            cut = invalidated_witnesses(dependencies, [path], source_revision=successor)
+            self.assertTrue(all(x["state"] == "INVALIDATED_BY_CHANGED_SOURCE" for x in cut["witnesses"]))
+            self.assertTrue(all(x["scope"] == "TARGET_RUNTIME" for x in cut["witnesses"]))
+            with self.assertRaises(ValueError):
+                observe_workflow(repo, "HEAD", expected, native.stdout)
+            verify_workflow_observation(repo, report, expected, native.stdout)
+
+
+    def test_self_observer_keeps_original_voting_gate_and_single_native_invocation(self):
+        source = (ROOT / ".github/workflows/ci-verify-pull-request.yml").read_text("utf-8")
+        boundary = "      - name: Observe retained native trace with CORA AoA (non-voting)"
+        self.assertEqual(source.count(boundary), 1)
+        original, tail = source.split(boundary)
+        sidecar, voting = tail.split("  source_stress:\n", 1)
+        command = "python -m unittest discover -s tests -v"
+        self.assertEqual(source.count(command), 1)
+        self.assertIn("recipe_sha256='" + hashlib.sha256(command.encode("ascii")).hexdigest() + "'", sidecar)
+        self.assertEqual(original.count(command + " 2>&1"), 1)
+        self.assertIn('test "${{ steps.full_native_suite.outputs.status }}" -eq 0', original)
+        self.assertIn("Falsify self-assurance guards with six disposable source mutants", original)
+        self.assertNotIn("python -m unittest discover -s tests -v 2>&1", sidecar)
+        self.assertIn("cora workflow-audit", sidecar)
+        self.assertIn("cora verify-workflows", sidecar)
+        self.assertEqual(sidecar.count("continue-on-error: true"), 2)
+        self.assertEqual(sidecar.count("timeout-minutes: 2"), 2)
+        self.assertIn("needs: [native_suite, source_stress]", voting)
+
 if __name__ == "__main__":
     unittest.main()

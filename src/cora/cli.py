@@ -53,7 +53,8 @@ from .agent_saturation import saturate_agent_dod
 from .gold_assurance import load_gold_contract, retrograde_gold, pilot_sources, contextual_gold
 from .gold_mutations import physical_mutants
 from .gold_effects import audit_workflow, reconcile_effect_claim
-from .workflow_rationalization import audit_workflows, verify_workflows
+from .workflow_rationalization import (audit_workflows, verify_workflows, OBSERVATION_SCHEMA,
+                                       read_observation_inputs, observe_workflow, verify_workflow_observation)
 from .method_synthesis import synthesize, verify_synthesis, analyst_request
 from .integrated_service import integrated_case, verify_integrated, ai_request as integrated_ai_request, stress_integrated
 from .synergy import unified_assurance, verify_unified_assurance, stress_five_synergies
@@ -380,6 +381,8 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument('--output',type=Path)
     pr.add_argument('--one-run',action='store_true',help='Integrated source execution + measured results atlas; not all 71 commands')
     pr.add_argument('--value-contract',type=Path,help=argparse.SUPPRESS)
+    pr.add_argument('--observation-contract',type=Path,help=argparse.SUPPRESS)
+    pr.add_argument('--observation-log',type=Path,help=argparse.SUPPRESS)
     pr.add_argument('--atlas-html',type=Path,help='Offline navigable HTML with actual measured run outcomes')
     pr.add_argument('--atlas-json',type=Path,help='Full one-run JSON for human and AI inspection')
     pr.add_argument('--execute-self-tests',action='store_true',help='Explicit opt-in to locally execute CORA unittest suite; not an external oracle')
@@ -406,6 +409,8 @@ def main(argv: list[str] | None = None) -> int:
     pv.add_argument('--output',type=Path)
     pv.add_argument('--one-run',action='store_true',help='Verify original Git source, metrics and optional HTML')
     pv.add_argument('--value-contract',type=Path,help=argparse.SUPPRESS)
+    pv.add_argument('--observation-contract',type=Path,help=argparse.SUPPRESS)
+    pv.add_argument('--observation-log',type=Path,help=argparse.SUPPRESS)
     pv.add_argument('--atlas-json',type=Path)
     pv.add_argument('--atlas-html',type=Path)
     pv.add_argument('--portable-profile',type=Path,help='Original caller profile for exact-source replay')
@@ -467,10 +472,14 @@ def main(argv: list[str] | None = None) -> int:
     wa.add_argument('repo', type=Path)
     wa.add_argument('--revision', default='HEAD')
     wa.add_argument('--base', help='Optional original revision for added/removed/modified comparison')
+    wa.add_argument('--observation-contract', type=Path, help=argparse.SUPPRESS)
+    wa.add_argument('--observation-log', type=Path, help=argparse.SUPPRESS)
     wa.add_argument('--output', type=Path)
     wv = sub.add_parser('verify-workflows', help='Replay CI workflow report from exact Git objects')
     wv.add_argument('report', type=Path)
     wv.add_argument('--repo', required=True, type=Path)
+    wv.add_argument('--observation-contract', type=Path, help=argparse.SUPPRESS)
+    wv.add_argument('--observation-log', type=Path, help=argparse.SUPPRESS)
     wv.add_argument('--output', type=Path)
     ms = sub.add_parser('method-synthesize', help='Join same-commit evidence and prepare non-authoritative AI case')
     ms.add_argument('repo', type=Path)
@@ -827,6 +836,13 @@ def main(argv: list[str] | None = None) -> int:
                                      authorize_probe=args.authorize_probe)
             code = 0
         elif args.cmd == 'process-run':
+            observation = None
+            if args.observation_contract or args.observation_log:
+                if (not args.observation_contract or not args.one_run
+                        or args.profile != 'comprehensive' or args.portable_profile
+                        or args.foreign_request or args.chat_bundle):
+                    raise ValueError('AoA observation requires explicit comprehensive One-Run without chat/foreign/portable mode')
+                observation = read_observation_inputs(args.observation_contract, args.observation_log)
             value_contract = None
             if args.value_contract is not None:
                 if not args.one_run or args.portable_profile or args.foreign_request:
@@ -904,7 +920,7 @@ def main(argv: list[str] | None = None) -> int:
                         change_base=args.change_base,
                         capability_intent=chat_step['intent'] if chat_step else None,
                         portable_link=args.portable_link,
-                        value_contract=value_contract, **operation_args)
+                        value_contract=value_contract, observation=observation, **operation_args)
                     if args.atlas_json:
                         args.atlas_json.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n',encoding='utf-8')
                     if args.atlas_html:
@@ -947,6 +963,12 @@ def main(argv: list[str] | None = None) -> int:
             if args.chat_cockpit_html and (not args.one_run or not args.chat_bundle):
                 raise ValueError('cockpit HTML requires --one-run --chat-bundle with integrated source receipt')
             item = json.loads(args.report.read_text(encoding='utf-8'))
+            observation = None
+            if args.observation_contract or args.observation_log:
+                if (not args.observation_contract or not args.one_run
+                        or item.get('schema') != 'cora-integrated-one-run/2' or args.chat_bundle):
+                    raise ValueError('AoA replay requires original comprehensive One-Run and separate observation contract')
+                observation = read_observation_inputs(args.observation_contract, args.observation_log)
             value_contract = None
             baseline = item.get('baseline_pr36', item)
             if ('value_route' in baseline) != (args.value_contract is not None):
@@ -992,7 +1014,7 @@ def main(argv: list[str] | None = None) -> int:
                     verify_integrated_one_run(args.repo,item,
                         html_page=args.atlas_html.read_text('utf-8') if args.atlas_html else None,
                         evidence_dir=args.evidence_dir,
-                        portable_link=args.portable_link, value_contract=value_contract)
+                        portable_link=args.portable_link, value_contract=value_contract, observation=observation)
                     result = {'schema':'cora-integrated-one-run-replay/2',
                               'status':'GIT_SOURCE_REPLAYED_LOCAL_TESTS_NOT_INDEPENDENTLY_ATTESTED',
                               'receipt_digest':item['receipt_digest'],'commit':item['commit'],
@@ -1071,16 +1093,40 @@ def main(argv: list[str] | None = None) -> int:
             result=stress_continuous(seed=args.seed,cases=args.cases)
             code=2 if result['mismatches'] else 0
         elif args.cmd == 'workflow-audit':
-            result = audit_workflows(args.repo, args.revision, base=args.base)
-            code = 0 if result['source_status'] == 'PASS_SCOPED_SOURCE' else 2
+            if args.observation_contract:
+                if args.base is not None:
+                    raise ValueError('observation mode does not accept a source comparison base')
+                expected, raw = read_observation_inputs(args.observation_contract, args.observation_log)
+                result = observe_workflow(args.repo, args.revision, expected, raw)
+                # Collection success is not a native test vote.
+                code = 0
+            else:
+                if args.observation_log:
+                    raise ValueError('observation log requires a separate context contract')
+                result = audit_workflows(args.repo, args.revision, base=args.base)
+                code = 0 if result['source_status'] == 'PASS_SCOPED_SOURCE' else 2
         elif args.cmd == 'verify-workflows':
             candidate = json.loads(args.report.read_text('utf-8'))
-            verify_workflows(args.repo, candidate)
-            result = {'schema': 'cora-workflow-rationalization-verification/1',
-                      'commit': candidate['commit'],
-                      'receipt_sha256': candidate['receipt_sha256'],
-                      'status': 'REPLAYED_SOURCE_NOT_GOVERNED',
-                      'authorization': 'NONE'}
+            if not isinstance(candidate, dict):
+                raise ValueError('workflow report must be an object')
+            if candidate.get('schema') == OBSERVATION_SCHEMA:
+                if not args.observation_contract:
+                    raise ValueError('observation replay requires original separate context')
+                expected, raw = read_observation_inputs(args.observation_contract, args.observation_log)
+                verify_workflow_observation(args.repo, candidate, expected, raw)
+                result = {'schema': 'cora-workflow-observation-verification/1',
+                          'commit': expected['commit'], 'receipt_sha256': candidate['receipt_sha256'],
+                          'status': 'REPLAYED_DECLARED_OBSERVATION_NOT_AUTHENTICATED',
+                          'authorization': 'NONE'}
+            else:
+                if args.observation_contract or args.observation_log:
+                    raise ValueError('source-only replay cannot consume observation inputs')
+                verify_workflows(args.repo, candidate)
+                result = {'schema': 'cora-workflow-rationalization-verification/1',
+                          'commit': candidate['commit'],
+                          'receipt_sha256': candidate['receipt_sha256'],
+                          'status': 'REPLAYED_SOURCE_NOT_GOVERNED',
+                          'authorization': 'NONE'}
             code = 0
         elif args.cmd == 'method-synthesize':
             loaded = {}
