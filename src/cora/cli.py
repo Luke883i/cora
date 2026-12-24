@@ -839,9 +839,9 @@ def main(argv: list[str] | None = None) -> int:
             observation = None
             if args.observation_contract or args.observation_log:
                 if (not args.observation_contract or not args.one_run
-                        or args.profile != 'comprehensive' or args.portable_profile
+                        or not (args.profile == 'comprehensive' or args.portable_profile)
                         or args.foreign_request or args.chat_bundle):
-                    raise ValueError('AoA observation requires explicit comprehensive One-Run without chat/foreign/portable mode')
+                    raise ValueError('AoA observation requires explicit comprehensive or portable One-Run without chat/foreign mode')
                 observation = read_observation_inputs(args.observation_contract, args.observation_log)
             value_contract = None
             if args.value_contract is not None:
@@ -899,7 +899,7 @@ def main(argv: list[str] | None = None) -> int:
                                           evidence_dir=args.portable_evidence_dir,
                                           parse_js=args.portable_parse_js,
                                           upstream_paths=parse_upstream_paths(args.portable_upstream),
-                                          native_probe=args.portable_native_probe)
+                                          native_probe=args.portable_native_probe, observation=observation)
                     if args.atlas_json:
                         args.atlas_json.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n',encoding='utf-8')
                     if args.atlas_html:
@@ -966,8 +966,8 @@ def main(argv: list[str] | None = None) -> int:
             observation = None
             if args.observation_contract or args.observation_log:
                 if (not args.observation_contract or not args.one_run
-                        or item.get('schema') != 'cora-integrated-one-run/2' or args.chat_bundle):
-                    raise ValueError('AoA replay requires original comprehensive One-Run and separate observation contract')
+                        or item.get('schema') not in ('cora-integrated-one-run/2', 'cora-portable-one-run/1') or args.chat_bundle):
+                    raise ValueError('AoA replay requires original comprehensive or portable One-Run and separate observation contract')
                 observation = read_observation_inputs(args.observation_contract, args.observation_log)
             value_contract = None
             baseline = item.get('baseline_pr36', item)
@@ -1005,7 +1005,7 @@ def main(argv: list[str] | None = None) -> int:
                          html_page=args.atlas_html.read_text('utf-8') if args.atlas_html else None,
                          parse_js=args.portable_parse_js,
                          upstream_paths=parse_upstream_paths(args.portable_upstream),
-                         native_probe=args.portable_native_probe)
+                         native_probe=args.portable_native_probe, observation=observation)
                     result = {'schema':'cora-portable-one-run-replay/1',
                         'status':'GIT_SOURCE_REPLAYED_EXTERNAL_NOT_ATTESTED',
                         'receipt_digest':item['receipt_digest'],'commit':item['commit'],

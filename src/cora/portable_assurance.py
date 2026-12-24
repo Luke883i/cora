@@ -164,7 +164,8 @@ def parse_upstream_paths(items: list[str]) -> dict[str, Path]:
 def run_portable(repo: Path, revision: str, profile: Path, *,
                  evidence_dir: Path | None = None, parse_js: bool = False,
                  upstream_paths: dict[str, Path] | None = None,
-                 native_probe: Path | None = None) -> dict:
+                 native_probe: Path | None = None,
+                 observation: tuple[dict, bytes | None] | None = None) -> dict:
     """Read-only source dossier. No arbitrary target code or target test execution."""
     repo = Path(repo).resolve(strict=True)
     provenance = snapshot(repo, revision)
@@ -287,8 +288,85 @@ def run_portable(repo: Path, revision: str, profile: Path, *,
             result["native_gold"] = native
     elif native_probe is not None:
         _reject("native runner correlation requires v2 target-owned Gold profile")
+    if observation is not None:
+        from .workflow_rationalization import observe_workflow
+        result["aoa_observation"] = observe_workflow(repo, commit, *observation)
+        result["aoa_gold_links"] = _aoa_gold_links(result)
+        result["aoa_dependency_index"] = _aoa_dependency_index(result)
     result["receipt_digest"] = domain_hash("CORA:portable-one-run:1", result)
     return result
+
+
+
+def _aoa_gold_links(result):
+    """Reuse the already verified target-owned Gold bridge; never promote claims."""
+    observation = result["aoa_observation"]
+    witnesses = {w["id"]: w for w in observation.get("continuation", {}).get("witnesses", [])}
+    approved = observation["approved_results"]
+    links = []
+    for claim in result.get("gold", {}).get("claims", []):
+        ident = claim["oracle_id"]
+        observed = approved.get(ident)
+        exact_path = (claim["oracle_path"] in witnesses.get(ident, {}).get("dependencies", [])
+                      and claim["oracle_path"] != observation["context"]["workflow"])
+        state = ("NO_APPROVED_EVENT" if observed is None else
+                 "DECLARED_ID_AND_ORACLE_PATH_MATCH_UNATTESTED" if exact_path else
+                 "DECLARED_ID_ONLY_NO_SOURCE_EVENT")
+        links.append({"claim_id": claim["id"], "oracle_id": ident, "relation": state,
+                      "reported_result": observed, "claim_proven": False})
+    return {"schema": "cora-aoa-gold-link/1", "links": links,
+            "gold_digest": result.get("gold", {}).get("digest"),
+            "observation_receipt_sha256": observation["receipt_sha256"],
+            "scope": "DECLARED_CORRELATION_NOT_ORACLE_EQUIVALENCE", "authorization": "NONE"}
+
+
+def _aoa_dependency_index(result):
+    """Conservative potential edges from the existing parsed ESM source graph."""
+    observation = result["aoa_observation"]
+    graph = result["js_import_graph"]
+    edges = {}
+    if isinstance(graph, dict):
+        for edge in graph.get("candidateEdges", []):
+            if (edge.get("status") == "RESOLVED_EXACT_COMMITTED_GIT_PATH"
+                    and valid_path(edge.get("path")) and valid_path(edge.get("candidate"))):
+                edges.setdefault(edge["path"], set()).add(edge["candidate"])
+    from .reticulum import MAX_WITNESSES
+    by_id = {w["id"]: dict(w, dependencies=list(w["dependencies"]))
+             for w in observation.get("continuation", {}).get("witnesses", [])}
+    # Flat TAP has no event source path. Reuse the already validated target
+    # Gold oracle/owner declarations, not title matching or another registry.
+    declared_gold_ids = set()
+    for claim in result.get("gold", {}).get("claims", []):
+        ident = claim["oracle_id"]
+        if claim["scope"] == "EXTERNAL" or ident not in observation.get("approved_results", {}):
+            continue
+        paths = {claim["oracle_path"], claim["source_path"], observation["context"]["workflow"]}
+        witness = by_id.setdefault(ident, {"id": ident, "dependencies": [],
+            "revision": observation["context"]["commit"], "scope": "TARGET_RUNTIME"})
+        witness["dependencies"] = sorted(set(witness["dependencies"]) | paths)
+        declared_gold_ids.add(ident)
+    witnesses = [by_id[k] for k in sorted(by_id)]
+    rows, partial = [], len(witnesses) > MAX_WITNESSES
+    for witness in ([] if partial else witnesses):
+        reached = set(witness["dependencies"])
+        pending = list(sorted(reached))
+        exceeded = False
+        while pending and not exceeded:
+            for path in sorted(edges.get(pending.pop(), ())):
+                if path not in reached:
+                    if len(reached) >= 512:
+                        exceeded = True
+                        break
+                    reached.add(path)
+                    pending.append(path)
+        # A partial cut cannot justify reuse; retain direct paths on overflow.
+        partial |= exceeded
+        rows.append(dict(witness, dependencies=sorted(set(witness["dependencies"]) if exceeded else reached)))
+    return {"schema": "cora-aoa-dependency-index/1", "witnesses": rows,
+            "scope": "DECLARED_GOLD_AND_POTENTIAL_STATIC_PATHS_NOT_RUNTIME_CAUSALITY",
+            "declared_gold_ids": sorted(declared_gold_ids),
+            "static_graph_observed": isinstance(graph, dict), "bound_exceeded": partial,
+            "no_hit": "REQUIRES_REVALIDATION", "authorization": "NONE"}
 
 
 def render_portable_html(result: dict) -> str:
@@ -336,6 +414,14 @@ def render_portable_html(result: dict) -> str:
                   + "; verified retained bytes: "
                   + esc(bridge["native_witness_bytes_verified"]) + "</p>",
                   "<ul>"]
+    if "aoa_observation" in result:
+        aoa = result["aoa_observation"]
+        lines += ["</ul><h2>AoA retained observation (not a vote)</h2><ul>",
+                  "<li>Observed failures: " + esc(aoa["observed_failure_count"]) + "</li>",
+                  "<li>Status: " + esc(aoa["status"]) + "</li>",
+                  "<li>Observer: " + esc(aoa["observer"]) + "</li>"]
+        for link in result["aoa_gold_links"]["links"]:
+            lines.append("<li>" + esc(link["claim_id"]) + ": " + esc(link["relation"]) + "</li>")
     lines += ["</ul><h2>Unclosed gates</h2><p>Browser, human acceptance, host,",
               "foreign source readback and release remain BLOCKED_EXTERNAL.</p>",
               "<p>Authorization: NONE. Dynamic and non-Python callers: UNKNOWN.</p>",
@@ -347,14 +433,16 @@ def verify_portable(repo: Path, receipt: dict, profile: Path, *,
                     evidence_dir: Path | None = None,
                     html_page: str | None = None, parse_js: bool = False,
                     upstream_paths: dict[str, Path] | None = None,
-                    native_probe: Path | None = None) -> bool:
+                    native_probe: Path | None = None,
+                    observation: tuple[dict, bytes | None] | None = None) -> bool:
     if not isinstance(receipt, dict) or receipt.get("schema") != SCHEMA:
         _reject("wrong report schema")
     fresh = run_portable(repo, receipt.get("commit", ""), profile,
                          evidence_dir=evidence_dir, parse_js=parse_js,
                          upstream_paths=upstream_paths,
-                         native_probe=native_probe)
-    if fresh != receipt:
+                         native_probe=native_probe, observation=observation)
+    if (fresh != receipt or ("aoa_observation" in fresh and
+            domain_hash("CORA:portable-one-run:1", fresh) != domain_hash("CORA:portable-one-run:1", receipt))):
         _reject("Git/source/profile/receipt replay mismatch")
     if html_page is not None and render_portable_html(fresh) != html_page:
         _reject("HTML mismatch")

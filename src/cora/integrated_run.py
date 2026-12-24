@@ -891,7 +891,9 @@ def verify_integrated(repo: Path, receipt: dict, *, html_page: str | None = None
         raise ValueError("AoA replay requires original separate observation inputs")
     if observation is not None:
         from .workflow_rationalization import observe_workflow
-        if receipt["aoa_observation"] != observe_workflow(repo, sha, *observation):
+        observed = observe_workflow(repo, sha, *observation)
+        if domain_hash("CORA:aoa-replay:1", receipt["aoa_observation"]) != domain_hash(
+                "CORA:aoa-replay:1", observed):
             raise ValueError("AoA observation differs from original inputs")
     if not verify_one(repo, receipt["baseline_pr36"], value_contract=value_contract):
         raise ValueError("PR36 original source replay failed")
