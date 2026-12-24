@@ -381,6 +381,8 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument('--output',type=Path)
     pr.add_argument('--one-run',action='store_true',help='Integrated source execution + measured results atlas; not all 71 commands')
     pr.add_argument('--value-contract',type=Path,help=argparse.SUPPRESS)
+    pr.add_argument('--observation-contract',type=Path,help=argparse.SUPPRESS)
+    pr.add_argument('--observation-log',type=Path,help=argparse.SUPPRESS)
     pr.add_argument('--atlas-html',type=Path,help='Offline navigable HTML with actual measured run outcomes')
     pr.add_argument('--atlas-json',type=Path,help='Full one-run JSON for human and AI inspection')
     pr.add_argument('--execute-self-tests',action='store_true',help='Explicit opt-in to locally execute CORA unittest suite; not an external oracle')
@@ -407,6 +409,8 @@ def main(argv: list[str] | None = None) -> int:
     pv.add_argument('--output',type=Path)
     pv.add_argument('--one-run',action='store_true',help='Verify original Git source, metrics and optional HTML')
     pv.add_argument('--value-contract',type=Path,help=argparse.SUPPRESS)
+    pv.add_argument('--observation-contract',type=Path,help=argparse.SUPPRESS)
+    pv.add_argument('--observation-log',type=Path,help=argparse.SUPPRESS)
     pv.add_argument('--atlas-json',type=Path)
     pv.add_argument('--atlas-html',type=Path)
     pv.add_argument('--portable-profile',type=Path,help='Original caller profile for exact-source replay')
@@ -468,14 +472,14 @@ def main(argv: list[str] | None = None) -> int:
     wa.add_argument('repo', type=Path)
     wa.add_argument('--revision', default='HEAD')
     wa.add_argument('--base', help='Optional original revision for added/removed/modified comparison')
-    wa.add_argument('--observation-contract', type=Path, help='Separate declared native observation context and expected public IDs')
-    wa.add_argument('--observation-log', type=Path, help='Retained bounded flat TAP bytes, never executed')
+    wa.add_argument('--observation-contract', type=Path, help=argparse.SUPPRESS)
+    wa.add_argument('--observation-log', type=Path, help=argparse.SUPPRESS)
     wa.add_argument('--output', type=Path)
     wv = sub.add_parser('verify-workflows', help='Replay CI workflow report from exact Git objects')
     wv.add_argument('report', type=Path)
     wv.add_argument('--repo', required=True, type=Path)
-    wv.add_argument('--observation-contract', type=Path, help='Separate declared native observation context and expected public IDs')
-    wv.add_argument('--observation-log', type=Path, help='Retained bounded flat TAP bytes, never executed')
+    wv.add_argument('--observation-contract', type=Path, help=argparse.SUPPRESS)
+    wv.add_argument('--observation-log', type=Path, help=argparse.SUPPRESS)
     wv.add_argument('--output', type=Path)
     ms = sub.add_parser('method-synthesize', help='Join same-commit evidence and prepare non-authoritative AI case')
     ms.add_argument('repo', type=Path)
@@ -832,6 +836,13 @@ def main(argv: list[str] | None = None) -> int:
                                      authorize_probe=args.authorize_probe)
             code = 0
         elif args.cmd == 'process-run':
+            observation = None
+            if args.observation_contract or args.observation_log:
+                if (not args.observation_contract or not args.one_run
+                        or args.profile != 'comprehensive' or args.portable_profile
+                        or args.foreign_request or args.chat_bundle):
+                    raise ValueError('AoA observation requires explicit comprehensive One-Run without chat/foreign/portable mode')
+                observation = read_observation_inputs(args.observation_contract, args.observation_log)
             value_contract = None
             if args.value_contract is not None:
                 if not args.one_run or args.portable_profile or args.foreign_request:
@@ -909,7 +920,7 @@ def main(argv: list[str] | None = None) -> int:
                         change_base=args.change_base,
                         capability_intent=chat_step['intent'] if chat_step else None,
                         portable_link=args.portable_link,
-                        value_contract=value_contract, **operation_args)
+                        value_contract=value_contract, observation=observation, **operation_args)
                     if args.atlas_json:
                         args.atlas_json.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n',encoding='utf-8')
                     if args.atlas_html:
@@ -952,6 +963,12 @@ def main(argv: list[str] | None = None) -> int:
             if args.chat_cockpit_html and (not args.one_run or not args.chat_bundle):
                 raise ValueError('cockpit HTML requires --one-run --chat-bundle with integrated source receipt')
             item = json.loads(args.report.read_text(encoding='utf-8'))
+            observation = None
+            if args.observation_contract or args.observation_log:
+                if (not args.observation_contract or not args.one_run
+                        or item.get('schema') != 'cora-integrated-one-run/2' or args.chat_bundle):
+                    raise ValueError('AoA replay requires original comprehensive One-Run and separate observation contract')
+                observation = read_observation_inputs(args.observation_contract, args.observation_log)
             value_contract = None
             baseline = item.get('baseline_pr36', item)
             if ('value_route' in baseline) != (args.value_contract is not None):
@@ -997,7 +1014,7 @@ def main(argv: list[str] | None = None) -> int:
                     verify_integrated_one_run(args.repo,item,
                         html_page=args.atlas_html.read_text('utf-8') if args.atlas_html else None,
                         evidence_dir=args.evidence_dir,
-                        portable_link=args.portable_link, value_contract=value_contract)
+                        portable_link=args.portable_link, value_contract=value_contract, observation=observation)
                     result = {'schema':'cora-integrated-one-run-replay/2',
                               'status':'GIT_SOURCE_REPLAYED_LOCAL_TESTS_NOT_INDEPENDENTLY_ATTESTED',
                               'receipt_digest':item['receipt_digest'],'commit':item['commit'],
