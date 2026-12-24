@@ -56,6 +56,76 @@ class RepositoryContract(unittest.TestCase):
         self.assertIn('first-read-duplicated-product-name',
                       audit_contract(ROOT, readme_override=duplicated))
 
+
+    def test_epoch_beginner_diagram_and_authority_boundary(self):
+        import xml.etree.ElementTree as ET
+        readme = (ROOT / 'README.md').read_text('utf-8')
+        guide = (ROOT / 'docs/GETTING_STARTED.md').read_text('utf-8')
+        image = (ROOT / 'assets/cora-project-quickstart.svg').read_text('utf-8')
+        def check(front, walkthrough, artwork):
+            intro = front.split('## First five minutes', 1)[0]
+            required = (
+                '**For beginners — start here.**',
+                'assets/cora-project-quickstart.svg',
+                'CORA is not a coding agent',
+            )
+            if any(x not in intro for x in required):
+                raise ValueError('beginner-first')
+            for term in ('Pro is a suggested starting environment',
+                         'Settings → Plugins (or Apps) → GitHub',
+                         'grant **read access** only',
+                         'read-only is not permission to push or merge',
+                         'Do not write yet.',
+                         'they are not all installed runtime',
+                         'Observer authenticity is unproved; partial evidence stays partial.'):
+                if term not in front:
+                    raise ValueError('beginner-boundary')
+            for term in ('not a current UI screenshot',
+                         'Copy only the canonical prompt text fence',
+                         'same CORA revision',
+                         'The standard GitHub connection is read-only.',
+                         'approved runner for writes and tests'):
+                if term not in walkthrough:
+                    raise ValueError('guide-boundary')
+            if re.search(r'(?i)Pro guarantees (?:write access|a runner)|GitHub read access authorizes writes|a green CI approves release', front+walkthrough):
+                raise ValueError('false-authority')
+            root = ET.fromstring(artwork)
+            tags = {node.tag.rsplit('}',1)[-1] for node in root.iter()}
+            if not tags <= {'svg','title','desc','rect','g','text','circle'}:
+                raise ValueError('nonstatic-svg')
+            if any(key.rsplit('}',1)[-1].lower().startswith('on') or
+                   key.rsplit('}',1)[-1].lower() in {'href','src','style'}
+                   for node in root.iter() for key in node.attrib):
+                raise ValueError('svg-external-or-script')
+            labels = ' '.join(root.itertext())
+            for term in ('Conceptual guide, not a screenshot', 'Create a Project',
+                         'Copy the canonical text fence','Add the same-revision source ZIP',
+                         'Connect GitHub','Read access is not write access',
+                         'Start a chat','METHOD_ONLY / NOT_RUN'):
+                if term not in labels:
+                    raise ValueError('visual-boundary')
+        import re
+        check(readme, guide, image)
+        # One material omission or affirmative contradiction per case; source-only.
+        cases = [
+            (readme.replace('**For beginners — start here.**','For experts only'), guide, image),
+            (readme.replace('assets/cora-project-quickstart.svg','missing.svg'),guide,image),
+            (readme.replace('grant **read access** only','grant full permissions'),guide,image),
+            (readme.replace('Do not write yet.','Commit now.'),guide,image),
+            (readme.replace('they are not all installed runtime','all checks are runtime'),guide,image),
+            (readme.replace('Observer authenticity is unproved; partial evidence stays partial.','Observer certified.'),guide,image),
+            (readme+'\nPro guarantees a runner.\n',guide,image),
+            (readme,guide+'\nGitHub read access authorizes writes.\n',image),
+            (readme,guide.replace('same CORA revision','any revision'),image),
+            (readme,guide,image.replace('Read access is not write access','Read access grants writes')),
+            (readme,guide,image.replace('</svg>','<script>bad</script></svg>')),
+            (readme,guide,image.replace('<rect width="800"','<rect onclick="bad" width="800"')),
+        ]
+        for n,args in enumerate(cases):
+            with self.subTest(case=n), self.assertRaises(ValueError):
+                check(*args)
+        check(readme.replace('start here.','start here.',1), guide+'\n', image+'\n')
+
     def test_readme_missing_limit_is_detected(self):
         doc = (ROOT / 'README.md').read_text('utf-8')
         changed = doc.replace('## Operating boundaries', '## Undocumented')

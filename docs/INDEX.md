@@ -11,6 +11,8 @@ Start at the [README](../README.md): a source-scoped product promise, a bounded 
 
 ## How to navigate
 
+For the post-126 source inventory, retention decisions, novice route and release gates, see the [epoch boundary](DOCUMENTATION_DOD.md#post-126-epoch-boundary--source-inventory-retention-and-novice-access). The current README includes the original static Project quickstart diagram; it is instructional artwork, not a Host screenshot.
+
 The [README](../README.md) is the **compressed public front door**: outcome, method, first use in ChatGPT or Python, target boundaries and evidence. Implementation and historical detail belongs in the linked guides. This file remains the **exhaustive 49-document index**, not a second landing page. Read in the order: README → user task → current method → applicable DoD and source evidence → historical ADR/audit only when needed. Links and document classifications are checked by `tools/verify_documentation.py`; navigation alone does not establish user comprehension.
 
 ## Choose your path

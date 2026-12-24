@@ -4,11 +4,15 @@
 
 **Engineering evidence for AI-assisted software changes.**
 
+**For beginners — start here.** CORA helps you tell an AI what to build, ask how to test it, and see what remains unknown.
+
+![Create Project, paste prompt and ZIP, connect GitHub, start chat](assets/cora-project-quickstart.svg)
+
 **CORA supports justified engineering decisions under incomplete information.** It helps operators and reviewers derive testable changes and **produce reproducible pre/post-merge review reports** linking the proposed change, the source evidence, tests or counterexamples, and the work still needed.
 
 **CORA is not a coding agent** or runner. CORA-METHOD guides authorized agents; CORA-ENGINE checks Git-bound claims. The scope of any PASS is limited to the executed checks.
 
-**Why it matters:** CI can pass while an issue fails after restart; unresolved risks remain.
+**Why it matters:** AI can write code faster than beginners can verify it. CI can pass while an issue fails after restart; unresolved risks remain.
 
 **Current status:** experimental `cora-audit 1.0.0a5`; [public pre-release v1.0.0a5](https://github.com/Luke883i/cora/releases/tag/v1.0.0a5), **not a stable API or independently approved distribution**. **Document status:** CURRENT. **Current scope:** Git source. **Operational use:** inspect commits. **Evidence:** Git tests. **Limits:** `BLOCKED_EXTERNAL`. Verify the exact checked-out Git revision.
 
@@ -51,6 +55,8 @@ Check both exit codes and the ledger revision. This verifies a source claim, not
 
 ## Engineering effectiveness: expert discipline, available to newcomers
 
+**Why assurance is larger than feature code.** A beginner directing AI must bridge intent, proposed code, committed source, running behavior and human approval. A short change can affect several boundaries. Tests, falsifiers, replay and retained history expose that gap; they are not all installed runtime. More checks alone do not prove greater quality; choose the minimum relevant AND obligations.
+
 **The goal is effectiveness, not speed.** A well-executed expert checklist can impose the *same acceptance obligations*. A beginner can drive the *same obligations* with guidance, not replace specialists.
 
 - Define A0 and backward AND-DoD: SOURCE, TARGET_RUNTIME and EXTERNAL obligations; an unresolved necessary leaf blocks acceptance.
@@ -65,12 +71,12 @@ For identical obligations and observations, CORA and a complete AND-checklist sh
 <a id="use-cora-in-a-chatgpt-project--beginner-walkthrough"></a>
 ## Path A — Use CORA in a ChatGPT Project — beginner walkthrough
 
-**Project chat:** no runner means `METHOD_ONLY`; a ZIP cannot execute CORA. Projects are available to eligible users, including Plus, Pro, Business, Enterprise and Edu; subscription alone does not grant GitHub write actions or a test runner. [Project availability](https://help.openai.com/en/articles/10169521-projects-in-chatgpt).
+**Project chat:** no runner means `METHOD_ONLY`; a ZIP cannot execute CORA. Pro is a suggested starting environment, not a prerequisite for Projects or a guarantee of tool access. Projects are available to eligible users, including Plus, Pro, Business, Enterprise and Edu; subscription alone does not grant GitHub write actions or a test runner. [Project availability](https://help.openai.com/en/articles/10169521-projects-in-chatgpt).
 
 1. **New repository**: on [GitHub](https://github.com) create the **target repository**; record its SHA.
 2. **Code → Download ZIP**: obtain [CORA source](https://github.com/Luke883i/cora) at the chosen revision (no Git history). In ChatGPT select **New project** → **Project settings** → **Project instructions**. Paste the [canonical prompt](docs/AGENT_ADOPTION.md#chatgpt-project-beta-adapter); attach only the CORA source ZIP as the Project source; the Host reads the [canonical sources inside it](docs/AGENT_ADOPTION.md#project-activation-and-runtime-routing). Separate uploads are optional.
-3. **Authorized source:** attach a verified target ZIP or grant **read access**. GitHub connector abilities vary: read-only is not permission to push or merge; write actions require verified permissions and explicit authorization.
-4. **Plan:** ask for backward requirements decomposition, AND tests and a reversible POST → SQLite → GET slice. In Project chat this is *a proposal*. Use a write-capable coding tool, such as Codex, with authorization and a separate Python runner. CORA-METHOD guides you **without** executing CORA-ENGINE. Without an authorized runner: `METHOD_ONLY` / `NOT_RUN`.
+3. **Authorized source:** in ChatGPT Settings → Plugins (or Apps) → GitHub, connect and grant **read access** only to CORA and your selected target repository. [Official GitHub setup](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt). Ask for its README and exact SHA; attach a verified target ZIP if unavailable. GitHub connector abilities vary: read-only is not permission to push or merge; write actions require verified permissions and explicit authorization.
+4. **Plan:** start a chat in the Project: “Use CORA. Read my repository and propose one small change with tests and rollback. Do not write yet.” Ask for backward requirements decomposition, AND tests and a reversible POST → SQLite → GET slice. In Project chat this is *a proposal*. Use a write-capable coding tool, such as Codex, with authorization and a separate Python runner. CORA-METHOD guides you **without** executing CORA-ENGINE. Without an authorized runner: `METHOD_ONLY` / `NOT_RUN`.
 5. **Verify and continue:** run target-native tests and CORA at the same SHA. Use `--chat-step` and `--chat-bundle`; verify and upload the latest copy to this Project chat. Read `iterations/000001/handoff.md` as caller history, not reconciled NEXT; the ZIP is **not** automatic chat memory and neither automatic chat capture nor authenticated review.
 
 [Full walkthrough](docs/GETTING_STARTED.md#github-and-chatgpt-project-from-zero) · [Verified offline cockpit](docs/AGENT_ADOPTION.md#cockpit-for-beginners--same-path-a-and-path-b-no-third-engine) (`--chat-cockpit-html`) · [OneShell](docs/AGENT_ADOPTION.md#oneshell-presentation-contract--adapted-from-ikant_edu) (presentation only; native rendering is not attested).
@@ -87,6 +93,8 @@ Executable outside ChatGPT Project, not a third chat mode. CORA-ENGINE (local Py
 
 **CTO evaluation snapshot — source-scoped, not an enterprise-readiness certificate**
 
+Current main includes newer capabilities than the frozen published alpha. The unchanged package version alone does not establish feature availability: verify the exact Git revision or distribution.
+
 | Decision question | Current answer |
 | --- | --- |
 | **Who / what?** | CTOs, reviewers, AI coding-agent operators: bounded software change, falsifiable DoD, unresolved obligations. |
@@ -99,6 +107,8 @@ Executable outside ChatGPT Project, not a third chat mode. CORA-ENGINE (local Py
 **Assurance levels:** **L1** = Git/source checks; **L2** = bounded product experiments; **L3** = optional external assurance. L1/L2 may be useful without L3; CI cannot approve a release.
 
 **71 declared CLI commands** in [capability atlas](.cora/assurance/capability-atlas.json) are inventory, not 71 independently proven features. [parser-checked CLI reference](docs/CLI_REFERENCE.md) · [complete documentation index](docs/INDEX.md).
+
+**AoA (Assurance of Assurance):** retained native logs and mutation reports can be checked against separate pins, replayed and linked to existing Gold through comprehensive or portable One-Run. Observer authenticity is unproved; partial evidence stays partial. [Inputs and limitations](docs/CLI_REFERENCE.md#aoa-bound-capture--portable-gold-continuation-experimental).
 
 **81-owner frontier (71 CLI + 10 external candidates):** selection is not execution. `--portable-link` links `cora:process-run` to native tests; executes zero additional owners. [Portable-link details](docs/CLI_REFERENCE.md).
 

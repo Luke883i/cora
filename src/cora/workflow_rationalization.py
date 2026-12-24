@@ -312,10 +312,17 @@ def read_observation_inputs(contract: Path, log: Path | None) -> tuple[dict, byt
             result[key] = value
         return result
 
-    expected = json.loads(bounded(contract), object_pairs_hook=unique)
+    # One bounded read identifies and validates the pin contract. Never
+    # classify bytes from one read and admit different bytes from another.
+    import os
+    supported = hasattr(os, "O_NOFOLLOW") and hasattr(os, "O_NONBLOCK")
+    raw_contract = (_capture_bytes(contract, OBSERVATION_LIMIT)
+                    if supported else bounded(contract))
+    expected = json.loads(raw_contract, object_pairs_hook=unique)
     if isinstance(expected, dict) and expected.get("schema") == CAPTURE_PINS:
-        # Re-read with the bounded strict JSON reader and nofollow policy.
-        expected = _capture_json(_capture_bytes(contract, OBSERVATION_LIMIT))
+        if not supported:
+            raise ValueError("AoA bounded capture reader requires nofollow support")
+        expected = _capture_json(raw_contract)
         return _read_bound_capture(expected, log), None
     limit = (NODE_OBSERVATION_LIMIT if isinstance(expected, dict)
              and expected.get("schema") in (NODE_INPUT_SCHEMA, UNITTEST_INPUT_SCHEMA) else OBSERVATION_LIMIT)
@@ -697,11 +704,17 @@ def _capture_bytes(path, limit):
         raise ValueError("AoA bounded capture reader requires nofollow support")
     fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
     with os.fdopen(fd, "rb") as stream:
-        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+        before = os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode):
             raise ValueError("AoA capture must be a regular file")
+        if not 0 < before.st_size <= limit:
+            raise ValueError("AoA capture file bound")
         data = stream.read(limit + 1)
-    if not 0 < len(data) <= limit:
-        raise ValueError("AoA capture file bound")
+        after = os.fstat(stream.fileno())
+    fingerprint = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+    if (not 0 < len(data) <= limit or len(data) != before.st_size
+            or fingerprint(before) != fingerprint(after)):
+        raise ValueError("AoA capture file changed or exceeded bound")
     return data
 
 

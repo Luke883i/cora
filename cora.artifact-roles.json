@@ -1605,6 +1605,13 @@
         "DOCUMENTATION"
       ],
       "rationale": "Local AOSP programme badge; presentation only, no product, execution or approval authority."
+    },
+    {
+      "pattern": "assets/cora-project-quickstart.svg",
+      "roles": [
+        "DOCUMENTATION"
+      ],
+      "rationale": "Original static Project quickstart diagram; illustrative instructions, no screenshot, host observation, executable code or approval."
     }
   ]
 }

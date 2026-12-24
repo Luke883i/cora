@@ -146,3 +146,7 @@ The existing `cora-engine` owns `src/cora/chat_bundle.py`, integrated only throu
 
 An explicit invocation is required per chat iteration. The chat itself cannot guarantee this invocation or provide a signed human approval. All unresolved independent-target, usability, isolation, host enforcement and release gates remain `BLOCKED_EXTERNAL`.
 
+
+## Post-126 assurance boundary
+
+AoA is an optional runtime capability owned by `workflow_rationalization.py` and the existing comprehensive/portable One-Run owners: original native observation, separate capture pins, negative continuation, reported physical outcomes, and declared Gold/dependency linkage. The target's own runner supplies its vote. CORA replays the original inputs, not an authority asserted by a chat or by a self-digest. The method-only document route is not an executable document engine. See [AoA input and replay contract](CLI_REFERENCE.md#aoa-bound-capture--portable-gold-continuation-experimental). The [epoch inventory](DOCUMENTATION_DOD.md#post-126-epoch-boundary--source-inventory-retention-and-novice-access) separates runtime, tests, governance, research and historical evidence, and explains why no-hit does not establish removable code.

@@ -10,6 +10,8 @@ The repository carries experimental `cora-audit 1.0.0a5` source metadata; only t
 
 ## Present engineering capabilities
 
+Post-126: opt-in AoA native observations (/1 TAP, /2 Node, /3 Python), Bound Capture, Negative Continuation, Physical Evidence Link and Portable Gold Continuation use existing workflow and One-Run entry points. The experimental `mode:literary` document route remains CORA-METHOD only. See [CLI inputs](docs/CLI_REFERENCE.md#aoa-bound-capture--portable-gold-continuation-experimental) and [source epoch boundary](docs/DOCUMENTATION_DOD.md#post-126-epoch-boundary--source-inventory-retention-and-novice-access). These are current source capabilities, not a replacement of the published alpha.
+
 CORA offers one Python `cora` CLI with 71 **declared** commands in eight families, original Git evidence and replay, partial language/source graph analysis, conservative file triage, evidence-bound engineering debt, scoped One-Run and JSON/HTML reports, a typed noncompensatory DoD, mutation and finite-model falsifiers, opt-in native Teddy/ICTC experiments, and explicit agent-support and portable handoff. Engineering Tomography is the adopted method; incremental Git and child-output bounds include causal regression tests for late overflow and idle-child overflow. These controls are not isolation attestation. Source checks do not certify 71 independently executed behaviors or complete dynamic consumers.
 
 ## Source assurance and release limits
