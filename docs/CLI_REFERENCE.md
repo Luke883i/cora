@@ -165,6 +165,19 @@ The [complete capability atlas](../.cora/assurance/capability-atlas.json) enumer
 - `workflow-audit` — source-bound workflow inventory, reusable callers, risks and conservative adjustment/retirement candidates; run `cora workflow-audit REPO --revision HEAD --base BASE_SHA --output /tmp/workflows.json`. Never edits workflow files or attests external consumers.
 - `verify-workflows` — rederive the exact source report: `cora verify-workflows /tmp/workflows.json --repo REPO`. See [continuous development](CONTINUOUS_DEVELOPMENT.md) for the review-only DoD and the host prerequisites.
 
+### Optional AoA/1 declared diagnostic observation
+
+Use the existing workflow owner, not a second runner. Supply an independently retained expectation JSON and original flat Node TAP log (each input at most 256,000 bytes):
+
+```sh
+cora workflow-audit REPO --revision COMMIT --observation-contract expected.json --observation-log native.tap --output observation.json
+cora verify-workflows observation.json --repo REPO --observation-contract expected.json --observation-log native.tap
+```
+
+The expectation object has exactly these keys: schema (`cora-workflow-observation-input/1`), commit, tree, workflow (tracked YAML path), workflow_blob, run_id, run_attempt, job_id, recipe_sha256, exit_code (integer or null), registry (mapping independently declared exact test names to distinct public IDs matching `[A-Z][A-Z0-9_]{0,31}`). Git resolves commit/tree/blob; run IDs, recipe digest, exit code and observer are declarations, not authenticated native evidence. Construct the expected registry independently of the observed log. Preserve the native exit status outside CORA: the command exit 0 means collection/replay succeeded, NOT that the target tests passed.
+
+The report retains named approved results, known negatives, missing public IDs, unregistered counts, summary/plan/exit contradictions and raw-byte digest. It does not publish raw diagnostic text, and never grants PASS or authority. Nested TAP, duplicate results, missing summaries, unsupported directives or inconsistent totals cannot claim complete flat observation; oversized inputs are rejected. Omit the log for an explicit no-observation record. Keep the original inputs separately and authorized for replay. This separate receipt is not a replacement for the static workflow report consumed by method-synthesize. No automatic test execution, Git write, release or workflow policy change. Use `python -m unittest discover -s tests -p 'test_workflow_rationalization.py'` to falsify the adapter. Independent target observation, broader TAP coverage and One-Run linkage remain open.
+
 **Full Git change range:** `cora process-run . --revision HEAD --change-base BASE_SHA` also works with existing `--one-run --profile comprehensive`. BASE must be a full, original-Git ancestor of HEAD. `verify-process` replays the pinned report. By default, the change range is the first-parent single commit; an explicit `--change-base` adds rename paths and actual tracked documents. Neither provides authenticated PR metadata, runtime behavior or release authority.
 
 ## Cross-method inference and source case

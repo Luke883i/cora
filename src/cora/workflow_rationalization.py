@@ -284,3 +284,136 @@ def verify_workflows(repo: Path, report: dict) -> None:
     rebuilt = audit_workflows(repo, report["commit"], base=report["base_commit"])
     if rebuilt != report:
         raise ValueError("workflow Git-revision replay mismatch")
+
+# AoA: declared native observations, never a voting or authentication authority.
+OBSERVATION_SCHEMA = "cora-workflow-observation/1"
+OBSERVATION_LIMIT = 256_000
+OBSERVATION_ID = re.compile(r"[A-Z][A-Z0-9_]{0,31}\Z")
+
+
+def read_observation_inputs(contract: Path, log: Path | None) -> tuple[dict, bytes | None]:
+    def bounded(path: Path) -> bytes:
+        with path.open("rb") as stream:
+            data = stream.read(OBSERVATION_LIMIT + 1)
+        if len(data) > OBSERVATION_LIMIT:
+            raise ValueError("observation input exceeds bound")
+        return data
+
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate observation input key")
+            result[key] = value
+        return result
+
+    return json.loads(bounded(contract), object_pairs_hook=unique), (
+        None if log is None else bounded(log))
+
+
+def observe_workflow(repo: Path, revision: str, expected: dict, raw: bytes | None) -> dict:
+    """Replay a bounded flat TAP observation against a separate caller contract.
+
+    Source identity is checked against Git; run identity and log origin are
+    declared, not independently authenticated. Never changes the native vote.
+    """
+    keys = {"schema", "commit", "tree", "workflow", "workflow_blob", "run_id",
+            "run_attempt", "job_id", "recipe_sha256", "exit_code", "registry"}
+    if (type(expected) is not dict or set(expected) != keys
+            or expected["schema"] != "cora-workflow-observation-input/1"
+            or any(type(expected[k]) is not str or not SHA.fullmatch(expected[k])
+                   for k in ("commit", "tree", "workflow_blob"))
+            or any(type(expected[k]) is not int or expected[k] < 1
+                   for k in ("run_id", "run_attempt", "job_id"))
+            or type(expected["recipe_sha256"]) is not str
+            or not re.fullmatch(r"[a-f0-9]{64}", expected["recipe_sha256"])
+            or (expected["exit_code"] is not None and type(expected["exit_code"]) is not int)
+            or type(expected["workflow"]) is not str
+            or not expected["workflow"].startswith(PREFIX)
+            or not expected["workflow"].endswith(SUFFIX)
+            or not PATH.fullmatch(expected["workflow"])):
+        raise ValueError("invalid observation context")
+    registry = expected["registry"]
+    if (type(registry) is not dict or not 1 <= len(registry) <= 4096
+            or any(type(k) is not str or not 1 <= len(k) <= 512 or "\n" in k or "\r" in k
+                   or type(v) is not str or not OBSERVATION_ID.fullmatch(v)
+                   for k, v in registry.items())
+            or len(set(registry.values())) != len(registry)):
+        raise ValueError("invalid observation registry")
+    if raw is not None and (type(raw) is not bytes or len(raw) > OBSERVATION_LIMIT):
+        raise ValueError("invalid or oversized observation log")
+    commit, entries = _source(repo.resolve(strict=True), revision)
+    tree = git(repo, "rev-parse", commit + "^{tree}", max_output=128).decode("ascii").strip()
+    if (commit != expected["commit"] or tree != expected["tree"]
+            or entries.get(expected["workflow"]) != ("100644", expected["workflow_blob"])):
+        raise ValueError("observation Git scope mismatch")
+    rows, numbers, counts, plans, failures = {}, set(), {}, [], set()
+    warnings = set()
+    try:
+        lines = [] if raw is None else raw.decode("utf-8").splitlines()
+    except UnicodeDecodeError:
+        lines = []
+        warnings.add("NON_UTF8")
+    for line in lines:
+        if re.match(r"^\s+(?:not )?ok\s+\d+\b", line) or line.startswith("Bail out!"):
+            warnings.add("UNSUPPORTED_TAP")
+        match = re.fullmatch(r"(ok|not ok) ([0-9]{1,6}) - (.+)", line)
+        if match:
+            kind, number, name = match.groups()
+            state = "FAIL" if kind == "not ok" else "REPORTED_OK"
+            if " # " in name:
+                name, directive = name.rsplit(" # ", 1)
+                if kind == "ok" and re.fullmatch(r"SKIP(?: .*)?", directive, re.I):
+                    state = "SKIPPED"
+                else:
+                    warnings.add("UNSUPPORTED_DIRECTIVE")
+            if state == "FAIL":
+                failures.add(name)
+            if name in rows or int(number) in numbers:
+                warnings.add("DUPLICATE_RESULT")
+            numbers.add(int(number))
+            rows[name] = "FAIL" if name in failures else state
+        elif line.startswith(("ok ", "not ok ")):
+            warnings.add("UNSUPPORTED_TAP")
+        match = re.fullmatch(r"# (tests|pass|fail|skipped|cancelled|todo) ([0-9]{1,6})", line)
+        if match:
+            key, number = match.groups()
+            if key in counts:
+                warnings.add("DUPLICATE_SUMMARY")
+            counts[key] = int(number)
+        match = re.fullmatch(r"1\.\.([0-9]{1,6})", line)
+        if match:
+            plans.append(int(match.group(1)))
+    missing = sorted(registry[n] for n in registry.keys() - rows.keys())
+    unknown = len(rows.keys() - registry.keys())
+    calculated = {"tests": len(rows), "pass": list(rows.values()).count("REPORTED_OK"),
+                  "fail": len(failures), "skipped": list(rows.values()).count("SKIPPED"),
+                  "cancelled": 0, "todo": 0}
+    rc = expected["exit_code"]
+    if (plans != [len(rows)] or numbers != set(range(1, len(rows) + 1))
+            or counts != calculated or missing or unknown):
+        warnings.add("DENOMINATOR_NOT_RECONCILED")
+    if rc is None or (rc == 0) != (not failures):
+        warnings.add("EXIT_NOT_RECONCILED")
+    complete = raw is not None and not warnings
+    result = {"schema": OBSERVATION_SCHEMA, "context": {k: expected[k] for k in sorted(keys - {"registry", "schema"})},
+              "registry_sha256": _sha_report(registry),
+              "log_sha256": None if raw is None else hashlib.sha256(raw).hexdigest(),
+              "log_bytes": None if raw is None else len(raw),
+              "observed_count": len(rows), "observed_failure_count": len(failures),
+              "approved_results": {registry[n]: rows[n] for n in sorted(rows.keys() & registry.keys())},
+              "missing_ids": missing, "unregistered_count": unknown, "warnings": sorted(warnings),
+              "complete_flat_observation": complete,
+              "status": "OBSERVED_FAILURES" if failures else "NO_FAILURE_REPORTED" if complete else
+                        "NOT_RUN" if raw is None and rc is None else "INCOMPLETE",
+              "native_vote": "UNCHANGED", "observer": "NOT_ATTESTED",
+              "authorization": "NONE", "governed_status": "BLOCKED_EXTERNAL"}
+    result["receipt_sha256"] = _sha_report(result)
+    return result
+
+
+def verify_workflow_observation(repo: Path, report: dict, expected: dict, raw: bytes | None) -> None:
+    if type(report) is not dict or report.get("schema") != OBSERVATION_SCHEMA:
+        raise ValueError("invalid workflow observation")
+    if observe_workflow(repo, expected["commit"], expected, raw) != report:
+        raise ValueError("workflow observation replay mismatch")

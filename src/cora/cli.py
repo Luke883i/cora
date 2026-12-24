@@ -53,7 +53,8 @@ from .agent_saturation import saturate_agent_dod
 from .gold_assurance import load_gold_contract, retrograde_gold, pilot_sources, contextual_gold
 from .gold_mutations import physical_mutants
 from .gold_effects import audit_workflow, reconcile_effect_claim
-from .workflow_rationalization import audit_workflows, verify_workflows
+from .workflow_rationalization import (audit_workflows, verify_workflows, OBSERVATION_SCHEMA,
+                                       read_observation_inputs, observe_workflow, verify_workflow_observation)
 from .method_synthesis import synthesize, verify_synthesis, analyst_request
 from .integrated_service import integrated_case, verify_integrated, ai_request as integrated_ai_request, stress_integrated
 from .synergy import unified_assurance, verify_unified_assurance, stress_five_synergies
@@ -467,10 +468,14 @@ def main(argv: list[str] | None = None) -> int:
     wa.add_argument('repo', type=Path)
     wa.add_argument('--revision', default='HEAD')
     wa.add_argument('--base', help='Optional original revision for added/removed/modified comparison')
+    wa.add_argument('--observation-contract', type=Path, help='Separate declared native observation context and expected public IDs')
+    wa.add_argument('--observation-log', type=Path, help='Retained bounded flat TAP bytes, never executed')
     wa.add_argument('--output', type=Path)
     wv = sub.add_parser('verify-workflows', help='Replay CI workflow report from exact Git objects')
     wv.add_argument('report', type=Path)
     wv.add_argument('--repo', required=True, type=Path)
+    wv.add_argument('--observation-contract', type=Path, help='Separate declared native observation context and expected public IDs')
+    wv.add_argument('--observation-log', type=Path, help='Retained bounded flat TAP bytes, never executed')
     wv.add_argument('--output', type=Path)
     ms = sub.add_parser('method-synthesize', help='Join same-commit evidence and prepare non-authoritative AI case')
     ms.add_argument('repo', type=Path)
@@ -1071,16 +1076,40 @@ def main(argv: list[str] | None = None) -> int:
             result=stress_continuous(seed=args.seed,cases=args.cases)
             code=2 if result['mismatches'] else 0
         elif args.cmd == 'workflow-audit':
-            result = audit_workflows(args.repo, args.revision, base=args.base)
-            code = 0 if result['source_status'] == 'PASS_SCOPED_SOURCE' else 2
+            if args.observation_contract:
+                if args.base is not None:
+                    raise ValueError('observation mode does not accept a source comparison base')
+                expected, raw = read_observation_inputs(args.observation_contract, args.observation_log)
+                result = observe_workflow(args.repo, args.revision, expected, raw)
+                # Collection success is not a native test vote.
+                code = 0
+            else:
+                if args.observation_log:
+                    raise ValueError('observation log requires a separate context contract')
+                result = audit_workflows(args.repo, args.revision, base=args.base)
+                code = 0 if result['source_status'] == 'PASS_SCOPED_SOURCE' else 2
         elif args.cmd == 'verify-workflows':
             candidate = json.loads(args.report.read_text('utf-8'))
-            verify_workflows(args.repo, candidate)
-            result = {'schema': 'cora-workflow-rationalization-verification/1',
-                      'commit': candidate['commit'],
-                      'receipt_sha256': candidate['receipt_sha256'],
-                      'status': 'REPLAYED_SOURCE_NOT_GOVERNED',
-                      'authorization': 'NONE'}
+            if not isinstance(candidate, dict):
+                raise ValueError('workflow report must be an object')
+            if candidate.get('schema') == OBSERVATION_SCHEMA:
+                if not args.observation_contract:
+                    raise ValueError('observation replay requires original separate context')
+                expected, raw = read_observation_inputs(args.observation_contract, args.observation_log)
+                verify_workflow_observation(args.repo, candidate, expected, raw)
+                result = {'schema': 'cora-workflow-observation-verification/1',
+                          'commit': expected['commit'], 'receipt_sha256': candidate['receipt_sha256'],
+                          'status': 'REPLAYED_DECLARED_OBSERVATION_NOT_AUTHENTICATED',
+                          'authorization': 'NONE'}
+            else:
+                if args.observation_contract or args.observation_log:
+                    raise ValueError('source-only replay cannot consume observation inputs')
+                verify_workflows(args.repo, candidate)
+                result = {'schema': 'cora-workflow-rationalization-verification/1',
+                          'commit': candidate['commit'],
+                          'receipt_sha256': candidate['receipt_sha256'],
+                          'status': 'REPLAYED_SOURCE_NOT_GOVERNED',
+                          'authorization': 'NONE'}
             code = 0
         elif args.cmd == 'method-synthesize':
             loaded = {}
