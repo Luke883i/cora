@@ -288,14 +288,16 @@ def verify_workflows(repo: Path, report: dict) -> None:
 # AoA: declared native observations, never a voting or authentication authority.
 OBSERVATION_SCHEMA = "cora-workflow-observation/1"
 OBSERVATION_LIMIT = 256_000
+NODE_OBSERVATION_LIMIT = 4 * 1024 * 1024
+NODE_INPUT_SCHEMA = 'cora-workflow-observation-input/2'
 OBSERVATION_ID = re.compile(r"[A-Z][A-Z0-9_]{0,31}\Z")
 
 
 def read_observation_inputs(contract: Path, log: Path | None) -> tuple[dict, bytes | None]:
-    def bounded(path: Path) -> bytes:
+    def bounded(path: Path, limit=OBSERVATION_LIMIT) -> bytes:
         with path.open("rb") as stream:
-            data = stream.read(OBSERVATION_LIMIT + 1)
-        if len(data) > OBSERVATION_LIMIT:
+            data = stream.read(limit + 1)
+        if len(data) > limit:
             raise ValueError("observation input exceeds bound")
         return data
 
@@ -307,8 +309,83 @@ def read_observation_inputs(contract: Path, log: Path | None) -> tuple[dict, byt
             result[key] = value
         return result
 
-    return json.loads(bounded(contract), object_pairs_hook=unique), (
-        None if log is None else bounded(log))
+    expected = json.loads(bounded(contract), object_pairs_hook=unique)
+    limit = (NODE_OBSERVATION_LIMIT if isinstance(expected, dict)
+             and expected.get("schema") == NODE_INPUT_SCHEMA else OBSERVATION_LIMIT)
+    return expected, None if log is None else bounded(log, limit)
+
+
+
+def _node_event_observation(raw, entries):
+    """Bounded Node 22 terminal-event projection; unsupported cases remain partial."""
+    rows, failures, warnings, summaries = {}, set(), set(), []
+    levels = {}
+    def unique(pairs):
+        value = {}
+        for k, v in pairs:
+            if k in value:
+                raise ValueError('duplicate event key')
+            value[k] = v
+        return value
+    try:
+        lines = [] if raw is None else raw.decode('utf-8').splitlines()
+    except UnicodeDecodeError:
+        lines = []
+        warnings.add('NON_UTF8')
+    if len(lines) > 16384:
+        raise ValueError('too many Node observation events')
+    for index, line in enumerate(lines):
+        try:
+            event = json.loads(line, object_pairs_hook=unique)
+            if type(event) is not dict:
+                raise ValueError('invalid event')
+        except (ValueError, RecursionError):
+            warnings.add('MALFORMED_NODE_EVENT')
+            continue
+        if event.get('type') == 'summary':
+            summaries.append(event)
+            if index != len(lines) - 1:
+                warnings.add('NONTERMINAL_SUMMARY')
+            continue
+        if (set(event) != {'type', 'file', 'line', 'column', 'nesting', 'number', 'name', 'kind', 'skip', 'todo'}
+                or event.get('type') not in ('pass', 'fail')
+                or event.get('kind') not in ('test', 'suite')
+                or type(event['file']) is not str or event['file'] not in entries
+                or entries[event['file']][0] not in ('100644', '100755')
+                or type(event['name']) is not str or not 1 <= len(event['name']) <= 256
+                or any(type(event[k]) is not int or not 1 <= event[k] <= 1000000
+                       for k in ('line', 'column', 'number'))
+                or type(event['nesting']) is not int or not 0 <= event['nesting'] <= 128
+                or type(event['skip']) is not bool or type(event['todo']) is not bool):
+            warnings.add('UNSUPPORTED_NODE_EVENT')
+            continue
+        key = json.dumps([event[k] for k in ('file','line','column','nesting','number','name','kind')],
+                         ensure_ascii=True, separators=(',', ':'))
+        if len(key) > 512:
+            warnings.add('UNSUPPORTED_NODE_IDENTITY')
+            continue
+        if event['kind'] != 'test' or event['todo']:
+            warnings.add('UNQUALIFIED_NODE_CASE_KIND')
+        state = ('FAIL' if event['type'] == 'fail' else
+                 'SKIPPED' if event['skip'] else 'REPORTED_OK')
+        if state == 'FAIL':
+            failures.add(key)
+        if key in rows:
+            warnings.add('DUPLICATE_RESULT')
+        rows[key] = 'FAIL' if key in failures else state
+        levels[key] = event['nesting']
+    calculated = {'tests': len(rows), 'failed': len(failures),
+                  'passed': list(rows.values()).count('REPORTED_OK'),
+                  'skipped': list(rows.values()).count('SKIPPED'),
+                  'cancelled': 0, 'todo': 0, 'suites': 0,
+                  'topLevel': sum(v == 0 for v in levels.values())}
+    if (len(summaries) != 1 or set(summaries[0]) != {'type','counts','success'}
+            or type(summaries[0].get('counts')) is not dict
+            or any(type(v) is not int or v < 0 for v in summaries[0]['counts'].values())
+            or summaries[0]['counts'] != calculated
+            or summaries[0].get('success') is not (not failures)):
+        warnings.add('DENOMINATOR_NOT_RECONCILED')
+    return rows, failures, warnings
 
 
 def observe_workflow(repo: Path, revision: str, expected: dict, raw: bytes | None) -> dict:
@@ -320,7 +397,7 @@ def observe_workflow(repo: Path, revision: str, expected: dict, raw: bytes | Non
     keys = {"schema", "commit", "tree", "workflow", "workflow_blob", "run_id",
             "run_attempt", "job_id", "recipe_sha256", "exit_code", "registry"}
     if (type(expected) is not dict or set(expected) != keys
-            or expected["schema"] != "cora-workflow-observation-input/1"
+            or expected["schema"] not in ("cora-workflow-observation-input/1", NODE_INPUT_SCHEMA)
             or any(type(expected[k]) is not str or not SHA.fullmatch(expected[k])
                    for k in ("commit", "tree", "workflow_blob"))
             or any(type(expected[k]) is not int or expected[k] < 1
@@ -333,65 +410,70 @@ def observe_workflow(repo: Path, revision: str, expected: dict, raw: bytes | Non
             or not expected["workflow"].endswith(SUFFIX)
             or not PATH.fullmatch(expected["workflow"])):
         raise ValueError("invalid observation context")
+    node_format = expected["schema"] == NODE_INPUT_SCHEMA
     registry = expected["registry"]
-    if (type(registry) is not dict or not 1 <= len(registry) <= 4096
+    if (type(registry) is not dict or not (0 if node_format else 1) <= len(registry) <= 4096
             or any(type(k) is not str or not 1 <= len(k) <= 512 or "\n" in k or "\r" in k
                    or type(v) is not str or not OBSERVATION_ID.fullmatch(v)
                    for k, v in registry.items())
             or len(set(registry.values())) != len(registry)):
         raise ValueError("invalid observation registry")
-    if raw is not None and (type(raw) is not bytes or len(raw) > OBSERVATION_LIMIT):
+    if raw is not None and (type(raw) is not bytes or len(raw) > (NODE_OBSERVATION_LIMIT if node_format else OBSERVATION_LIMIT)):
         raise ValueError("invalid or oversized observation log")
     commit, entries = _source(repo.resolve(strict=True), revision)
     tree = git(repo, "rev-parse", commit + "^{tree}", max_output=128).decode("ascii").strip()
     if (commit != expected["commit"] or tree != expected["tree"]
             or entries.get(expected["workflow"]) != ("100644", expected["workflow_blob"])):
         raise ValueError("observation Git scope mismatch")
-    rows, numbers, counts, plans, failures = {}, set(), {}, [], set()
-    warnings = set()
-    try:
-        lines = [] if raw is None else raw.decode("utf-8").splitlines()
-    except UnicodeDecodeError:
-        lines = []
-        warnings.add("NON_UTF8")
-    for line in lines:
-        if re.match(r"^\s+(?:not )?ok\s+\d+\b", line) or line.startswith("Bail out!"):
-            warnings.add("UNSUPPORTED_TAP")
-        match = re.fullmatch(r"(ok|not ok) ([0-9]{1,6}) - (.+)", line)
-        if match:
-            kind, number, name = match.groups()
-            state = "FAIL" if kind == "not ok" else "REPORTED_OK"
-            if " # " in name:
-                name, directive = name.rsplit(" # ", 1)
-                if kind == "ok" and re.fullmatch(r"SKIP(?: .*)?", directive, re.I):
-                    state = "SKIPPED"
-                else:
-                    warnings.add("UNSUPPORTED_DIRECTIVE")
-            if state == "FAIL":
-                failures.add(name)
-            if name in rows or int(number) in numbers:
-                warnings.add("DUPLICATE_RESULT")
-            numbers.add(int(number))
-            rows[name] = "FAIL" if name in failures else state
-        elif line.startswith(("ok ", "not ok ")):
-            warnings.add("UNSUPPORTED_TAP")
-        match = re.fullmatch(r"# (tests|pass|fail|skipped|cancelled|todo) ([0-9]{1,6})", line)
-        if match:
-            key, number = match.groups()
-            if key in counts:
-                warnings.add("DUPLICATE_SUMMARY")
-            counts[key] = int(number)
-        match = re.fullmatch(r"1\.\.([0-9]{1,6})", line)
-        if match:
-            plans.append(int(match.group(1)))
+    if node_format:
+        rows, failures, warnings = _node_event_observation(raw, entries)
+    else:
+        rows, numbers, counts, plans, failures = {}, set(), {}, [], set()
+        warnings = set()
+        try:
+            lines = [] if raw is None else raw.decode("utf-8").splitlines()
+        except UnicodeDecodeError:
+            lines = []
+            warnings.add("NON_UTF8")
+        for line in lines:
+            if re.match(r"^\s+(?:not )?ok\s+\d+\b", line) or line.startswith("Bail out!"):
+                warnings.add("UNSUPPORTED_TAP")
+            match = re.fullmatch(r"(ok|not ok) ([0-9]{1,6}) - (.+)", line)
+            if match:
+                kind, number, name = match.groups()
+                state = "FAIL" if kind == "not ok" else "REPORTED_OK"
+                if " # " in name:
+                    name, directive = name.rsplit(" # ", 1)
+                    if kind == "ok" and re.fullmatch(r"SKIP(?: .*)?", directive, re.I):
+                        state = "SKIPPED"
+                    else:
+                        warnings.add("UNSUPPORTED_DIRECTIVE")
+                if state == "FAIL":
+                    failures.add(name)
+                if name in rows or int(number) in numbers:
+                    warnings.add("DUPLICATE_RESULT")
+                numbers.add(int(number))
+                rows[name] = "FAIL" if name in failures else state
+            elif line.startswith(("ok ", "not ok ")):
+                warnings.add("UNSUPPORTED_TAP")
+            match = re.fullmatch(r"# (tests|pass|fail|skipped|cancelled|todo) ([0-9]{1,6})", line)
+            if match:
+                key, number = match.groups()
+                if key in counts:
+                    warnings.add("DUPLICATE_SUMMARY")
+                counts[key] = int(number)
+            match = re.fullmatch(r"1\.\.([0-9]{1,6})", line)
+            if match:
+                plans.append(int(match.group(1)))
     missing = sorted(registry[n] for n in registry.keys() - rows.keys())
     unknown = len(rows.keys() - registry.keys())
     calculated = {"tests": len(rows), "pass": list(rows.values()).count("REPORTED_OK"),
                   "fail": len(failures), "skipped": list(rows.values()).count("SKIPPED"),
                   "cancelled": 0, "todo": 0}
     rc = expected["exit_code"]
-    if (plans != [len(rows)] or numbers != set(range(1, len(rows) + 1))
-            or counts != calculated or missing or unknown):
+    if (missing or unknown or (not node_format and
+            (plans != [len(rows)] or numbers != set(range(1, len(rows) + 1))
+             or counts != calculated)) or (node_format and not registry)):
         warnings.add("DENOMINATOR_NOT_RECONCILED")
     if rc is None or (rc == 0) != (not failures):
         warnings.add("EXIT_NOT_RECONCILED")
@@ -408,6 +490,11 @@ def observe_workflow(repo: Path, revision: str, expected: dict, raw: bytes | Non
                         "NOT_RUN" if raw is None and rc is None else "INCOMPLETE",
               "native_vote": "UNCHANGED", "observer": "NOT_ATTESTED",
               "authorization": "NONE", "governed_status": "BLOCKED_EXTERNAL"}
+    if node_format:
+        result.pop("complete_flat_observation")
+        result["input_schema"] = NODE_INPUT_SCHEMA
+        result["complete_node_observation"] = complete
+        result["unregistered_failure_count"] = len(failures - registry.keys())
     result["receipt_sha256"] = _sha_report(result)
     return result
 

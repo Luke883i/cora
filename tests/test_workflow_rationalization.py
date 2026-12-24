@@ -393,5 +393,53 @@ class WorkflowObservationTests(unittest.TestCase):
             # Original committed scope remains replayable; no current HEAD promotion.
             verify_workflow_observation(repo, report, expected, raw)
 
+
+    def test_structured_node_observation_keeps_nested_identities(self):
+        from cora.workflow_rationalization import observe_workflow, verify_workflow_observation
+        with tempfile.TemporaryDirectory() as td:
+            path = ".github/workflows/a.yml"
+            source = "test/example.test.mjs"
+            repo = create(Path(td), {path: SIMPLE, source: "// declared fixture\n"})
+            def event(name, line, nesting, number, outcome="fail", skip=False):
+                return dict(type=outcome, file=source, line=line, column=1, nesting=nesting,
+                            number=number, name=name, kind="test", skip=skip, todo=False)
+            events = [event("same", 2, 1, 1), event("same", 3, 1, 2),
+                      event("parent", 1, 0, 1), event("skip", 4, 0, 2, "pass", True)]
+            summary = dict(type="summary", success=False, counts=dict(
+                tests=4, failed=3, passed=0, cancelled=0, skipped=1, todo=0, suites=0, topLevel=2))
+            registry = {json.dumps([source, line, 1, nesting, number, name, "test"],
+                                   ensure_ascii=True, separators=(",", ":")): ident
+                        for line, nesting, number, name, ident in
+                        [(2, 1, 1, "same", "A"), (3, 1, 2, "same", "B"),
+                         (1, 0, 1, "parent", "P"), (4, 0, 2, "skip", "S")]}
+            expected = dict(schema="cora-workflow-observation-input/2",
+                            commit=cmd(repo, "rev-parse", "HEAD"),
+                            tree=cmd(repo, "rev-parse", "HEAD^{tree}"), workflow=path,
+                            workflow_blob=cmd(repo, "rev-parse", "HEAD:" + path),
+                            run_id=1, run_attempt=1, job_id=2, recipe_sha256="b"*64,
+                            exit_code=1, registry=registry)
+            def encode(items):
+                return ("\n".join(json.dumps(x) for x in items) + "\n").encode()
+            raw = encode(events + [summary])
+            report = observe_workflow(repo, "HEAD", expected, raw)
+            self.assertTrue(report["complete_node_observation"])
+            self.assertNotIn("complete_flat_observation", report)
+            self.assertEqual(report["approved_results"], dict(A="FAIL", B="FAIL", P="FAIL", S="SKIPPED"))
+            self.assertEqual(report["observed_failure_count"], 3)
+            verify_workflow_observation(repo, report, expected, raw)
+            for items in (events, events + [events[0], summary], events + [dict(summary, success=True)],
+                          [dict(events[0], file="../escape")] + events[1:] + [summary],
+                          [dict(events[0], todo=True)] + events[1:] + [summary],
+                          [dict(events[0], kind="suite")] + events[1:] + [summary]):
+                with self.subTest(items=items):
+                    self.assertFalse(observe_workflow(repo, "HEAD", expected, encode(items))["complete_node_observation"])
+            partial = observe_workflow(repo, "HEAD", dict(expected, registry={}), raw)
+            self.assertFalse(partial["complete_node_observation"])
+            self.assertEqual(partial["unregistered_failure_count"], 3)
+            self.assertEqual(partial["native_vote"], "UNCHANGED")
+            self.assertNotIn("same", json.dumps(partial))
+            with self.assertRaises(ValueError):
+                verify_workflow_observation(repo, dict(report, observer="AUTHENTICATED"), expected, raw)
+
 if __name__ == "__main__":
     unittest.main()
