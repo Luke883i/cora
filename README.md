@@ -4,19 +4,11 @@
 
 **Engineering evidence for AI-assisted software changes.**
 
-**For beginners — start here.** CORA helps you tell an AI what to build, ask how to test it, and see what remains unknown.
-
-![Create Project, paste prompt and ZIP, connect GitHub, start chat](assets/cora-project-quickstart.svg)
-
 **CORA supports justified engineering decisions under incomplete information.** It helps operators and reviewers derive testable changes and **produce reproducible pre/post-merge review reports** linking the proposed change, the source evidence, tests or counterexamples, and the work still needed.
 
+Engineering assurance binds intent, AND obligations, counterexamples and Git evidence to reversible decisions.
+
 **CORA is not a coding agent** or runner. CORA-METHOD guides authorized agents; CORA-ENGINE checks Git-bound claims. The scope of any PASS is limited to the executed checks.
-
-**Why it matters:** AI can write code faster than beginners can verify it. CI can pass while an issue fails after restart; unresolved risks remain.
-
-**Current status:** experimental `cora-audit 1.0.0a5`; [public pre-release v1.0.0a5](https://github.com/Luke883i/cora/releases/tag/v1.0.0a5), **not a stable API or independently approved distribution**. **Document status:** CURRENT. **Current scope:** Git source. **Operational use:** inspect commits. **Evidence:** Git tests. **Limits:** `BLOCKED_EXTERNAL`. Verify the exact checked-out Git revision.
-
-**Recommended use:** guide AI development on Git. **Audience and conditions:** reviewers and agents; Python 3.11+, Git, authorization. **Open source license:** [MIT](LICENSE) (software; separate [asset rights](docs/project/ONESHELL_PRESENTATION.md)). [Contribution and use conditions](CONTRIBUTING.md).
 
 ### Product, software and repository
 
@@ -27,6 +19,14 @@
 | **Repository** | Version-controlled code, tests, documents and history, not a deployment. |
 
 **Relationship:** requirements shape software; Git versions implementations and tests. **For CORA:** **Product** = engineering assurance; **software** = the `cora` CLI and verifiers; **repository** = Git source, contracts and CI. None proves target-product readiness. [Component ownership](docs/ARCHITECTURE.md#three-non-equivalent-boundaries).
+
+**Repository anatomy:** `src/cora/` runtime; `tools/` verifiers; `tests/` and `.github/` assurance; `.cora/` contracts/evidence; `docs/` guides; `research/` experiments; Git history.
+
+**Why it matters:** AI can write code faster than beginners can verify it. CI can pass while an issue fails after restart; unresolved risks remain.
+
+**Current status:** experimental `cora-audit 1.0.0a5`; [public pre-release v1.0.0a5](https://github.com/Luke883i/cora/releases/tag/v1.0.0a5), **not a stable API or independently approved distribution**. **Document status:** CURRENT. **Current scope:** Git source. **Operational use:** inspect commits. **Evidence:** Git tests. **Limits:** `BLOCKED_EXTERNAL`. Verify the exact checked-out Git revision.
+
+**Recommended use:** guide AI development on Git. **Audience and conditions:** reviewers and agents; Python 3.11+, Git, authorization. **Open source license:** [MIT](LICENSE) (software; separate [asset rights](docs/project/ONESHELL_PRESENTATION.md)). [Contribution and use conditions](CONTRIBUTING.md).
 
 ```text
 TARGET Git repository = application source of truth
@@ -41,6 +41,16 @@ ChatGPT Project = canonical prompt + authorized attachments, not a runner
 
 ## First five minutes — choose your path
 
+**For beginners — start here.** CORA helps you tell an AI what to build, ask how to test it, and see what remains unknown.
+
+Choose your target repository, open ChatGPT, add the method, then connect read access.
+
+[![1. Create Project](assets/cora-project-quickstart.svg)](https://chatgpt.com/) [![2. Copy prompt](assets/cora-copy-prompt.svg)](docs/AGENT_ADOPTION.md#chatgpt-project-beta-adapter) [![3. Connect GitHub](assets/cora-connect-github.svg)](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt)
+
+[Open ChatGPT](https://chatgpt.com/) · [Copy canonical prompt](docs/AGENT_ADOPTION.md#chatgpt-project-beta-adapter) · [Add same-revision source ZIP](docs/GETTING_STARTED.md#github-and-chatgpt-project-from-zero) · [Connect GitHub](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt).
+
+**First message:** “Use CORA. Read my repository. Propose one small, testable change. Do not write yet.” If access or a runner is missing, start with planning only.
+
 - **A — CORA-METHOD in ChatGPT Project (recommended for beginners):** describe a product outcome; get a plan and falsifiable acceptance conditions. [Project setup](#use-cora-in-a-chatgpt-project--beginner-walkthrough).
 - **B — CORA-ENGINE on a computer or with an authorized coding agent:** inspect committed source using Python and Git. From an authorized CORA checkout:
 
@@ -52,21 +62,6 @@ cora verify-ledger /tmp/cora-ledger.json --repo .
 ```
 
 Check both exit codes and the ledger revision. This verifies a source claim, not target tests. [Setup](docs/GETTING_STARTED.md) · [One-Run](#one-run--one-command-one-evidence-dossier).
-
-## Engineering effectiveness: expert discipline, available to newcomers
-
-**Why assurance is larger than feature code.** A beginner directing AI must bridge intent, proposed code, committed source, running behavior and human approval. A short change can affect several boundaries. Tests, falsifiers, replay and retained history expose that gap; they are not all installed runtime. More checks alone do not prove greater quality; choose the minimum relevant AND obligations.
-
-**The goal is effectiveness, not speed.** A well-executed expert checklist can impose the *same acceptance obligations*. A beginner can drive the *same obligations* with guidance, not replace specialists.
-
-- Define A0 and backward AND-DoD: SOURCE, TARGET_RUNTIME and EXTERNAL obligations; an unresolved necessary leaf blocks acceptance.
-- Inspect consumers; use reversible slices and original Git blobs → tree → commit at pinned BASE/HEAD.
-- Preregister positive/negative oracles; separate finite models from physical Git/source mutations. Bounded saturation counts distinct findings and survivors; replan on no progress.
-- One-Run and replay connect the exact Git SHA to evidence. An authorized write-capable GitHub tool or coding agent and a separate approved runner are required for changes and tests; otherwise `METHOD_ONLY` / `NOT_RUN`.
-
-For identical obligations and observations, CORA and a complete AND-checklist should reach the same bounded decision: **decision-rule parity**, not measured parity between novices and experts. The [author-reported iKant case](docs/CONVERGENT_ASSURANCE.md) and [engineering trajectory](docs/DOCUMENTATION_DOD.md#engineering-effectiveness-trajectory-and-obligations) do not independently demonstrate better shipped-product quality.
-
-**Research question:** which necessary observation should be acquired next, given its cost, relevance, dependencies and authorization? Evidence-acquisition efficiency and human decision benefits remain unmeasured; priority never removes a necessary obligation.
 
 <a id="use-cora-in-a-chatgpt-project--beginner-walkthrough"></a>
 ## Path A — Use CORA in a ChatGPT Project — beginner walkthrough
@@ -160,6 +155,23 @@ The default does not execute arbitrary target tests; native receipts remain sepa
 | `BLOCKED_EXTERNAL` | Human/host witness outstanding | Merge authority |
 
 **A source digest does not authenticate a human reviewer** or runtime. See [evidence boundaries](docs/CONVERGENT_ASSURANCE.md).
+
+## Engineering effectiveness: expert discipline, available to newcomers
+
+**Why assurance is larger than feature code.** A beginner directing AI must bridge intent, proposed code, committed source, running behavior and human approval. A short change can affect several boundaries. Tests, falsifiers, replay and retained history expose that gap; they are not all installed runtime. More checks alone do not prove greater quality; choose the minimum relevant AND obligations.
+
+**CTO value:** evaluate the proposed outcome, evidence, remaining risk, rollback and ownership from the same dossier.
+
+**The goal is effectiveness, not speed.** A well-executed expert checklist can impose the *same acceptance obligations*. A beginner can drive the *same obligations* with guidance, not replace specialists.
+
+- Define A0 and backward AND-DoD: SOURCE, TARGET_RUNTIME and EXTERNAL obligations; an unresolved necessary leaf blocks acceptance.
+- Inspect consumers; use reversible slices and original Git blobs → tree → commit at pinned BASE/HEAD.
+- Preregister positive/negative oracles; separate finite models from physical Git/source mutations. Bounded saturation counts distinct findings and survivors; replan on no progress.
+- One-Run and replay connect the exact Git SHA to evidence. An authorized write-capable GitHub tool or coding agent and a separate approved runner are required for changes and tests; otherwise `METHOD_ONLY` / `NOT_RUN`.
+
+For identical obligations and observations, CORA and a complete AND-checklist should reach the same bounded decision: **decision-rule parity**, not measured parity between novices and experts. The [author-reported iKant case](docs/CONVERGENT_ASSURANCE.md) and [engineering trajectory](docs/DOCUMENTATION_DOD.md#engineering-effectiveness-trajectory-and-obligations) do not independently demonstrate better shipped-product quality.
+
+**Research question:** which necessary observation should be acquired next, given its cost, relevance, dependencies and authorization? Evidence-acquisition efficiency and human decision benefits remain unmeasured; priority never removes a necessary obligation.
 
 ## Final Experimental Baseline — bounded evidence
 
