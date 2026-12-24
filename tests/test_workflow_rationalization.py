@@ -502,7 +502,10 @@ class Sample(unittest.TestCase):
         self.assertEqual(source.count(boundary), 1)
         original, tail = source.split(boundary)
         sidecar, voting = tail.split("  source_stress:\n", 1)
-        self.assertEqual(original.count("python -m unittest discover -s tests -v 2>&1"), 1)
+        command = "python -m unittest discover -s tests -v"
+        self.assertEqual(source.count(command), 1)
+        self.assertIn("recipe_sha256='" + hashlib.sha256(command.encode("ascii")).hexdigest() + "'", sidecar)
+        self.assertEqual(original.count(command + " 2>&1"), 1)
         self.assertIn('test "${{ steps.full_native_suite.outputs.status }}" -eq 0', original)
         self.assertIn("Falsify self-assurance guards with six disposable source mutants", original)
         self.assertNotIn("python -m unittest discover -s tests -v 2>&1", sidecar)

@@ -79,13 +79,13 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/cora-aoa"
           python - <<'PY'
-          import hashlib,json,os
+          import json,os
           from pathlib import Path
           from cora.workflow_rationalization import self_unittest_context
           context=self_unittest_context(Path('.'), 'HEAD', '.github/workflows/ci-verify-pull-request.yml',
               run_id=int(os.environ['GITHUB_RUN_ID']), run_attempt=int(os.environ['GITHUB_RUN_ATTEMPT']),
               job_key=os.environ['GITHUB_JOB'], exit_code=int(os.environ['NATIVE_EXIT']),
-              recipe_sha256=hashlib.sha256(b'python -m unittest discover -s tests -v').hexdigest())
+              recipe_sha256='ff9589960e74f51a5cc9c4734f3d88062b11f378e66f0311d66ca513f800d2c3')
           (Path(os.environ['RUNNER_TEMP'])/'cora-aoa'/'expected.json').write_text(
               json.dumps(context,sort_keys=True,indent=2)+'\n',encoding='utf-8')
           PY
