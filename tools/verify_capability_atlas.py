@@ -238,9 +238,76 @@ def replay(repo, report):
 
 
 OBJECT_SCHEMA = "cora-object-census/1"
+RETIRED = "docs/verification/retired/"
+EPOCH_EDITS = {"README.md", "cora.artifact-roles.json", "docs/ENGINEERING_DEBT.md",
+               "docs/INDEX.md", "tests/test_cli_capability_atlas.py",
+               "tools/verify_capability_atlas.py"}
 
 
-def object_census(repo, revision="HEAD"):
+def contraction_map(before, after):
+    """One reversible epoch slice, not permission to remove another object."""
+    moves = {p: RETIRED + Path(p).name for p in before
+             if re.fullmatch(r"docs/verification/PR[0-9]+_LOCAL_RESULT\.json", p)}
+    if len(moves) != 11 or set(moves.values()) & set(before):
+        raise ValueError("unexpected epoch retirement denominator")
+    if set(after) != (set(before) - set(moves)) | set(moves.values()):
+        raise ValueError("epoch path conservation failed")
+    if any(before[p] != after[q] for p, q in moves.items()):
+        raise ValueError("retired byte identity changed")
+    project = {"docs/AGENT_ADOPTION.md", "docs/project/ONESHELL_PRESENTATION.md",
+               "docs/GETTING_STARTED.md", "assets/branding/cora-oneshell.png",
+               "assets/cora-project-quickstart.svg", "assets/cora-copy-prompt.svg",
+               "assets/cora-connect-github.svg"}
+    if not project <= before.keys() or "src/cora/cli.py" not in before:
+        raise ValueError("missing protected A/B source")
+    if any(before[p] != after[p] for p in before.keys() - moves.keys() - EPOCH_EDITS):
+        raise ValueError("unapproved epoch object change")
+    return moves
+
+
+def epoch_contraction(repo, base, head):
+    base, before = source_at(repo, base)
+    head, after = source_at(repo, head)
+    if base == head:
+        raise ValueError("epoch requires distinct revisions")
+    git(repo, "merge-base", "--is-ancestor", base, head)
+    moves = contraction_map(before, after)
+    ids = sorted({oid for mode, oid in before.values()})
+    sizes = _sizes(repo, ids)
+    if len(before) > 4096 or sum(sizes.values()) > 64 * 1024 * 1024 or max(sizes.values()) > 4 * 1024 * 1024:
+        raise ValueError("epoch baseline exceeds census bound")
+    raw = _read_objects(repo, ids, sizes)
+    witnesses = {p: [] for p in moves}
+    for path, (_, oid) in sorted(before.items()):
+        try:
+            text = raw[oid].decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        for p in moves:
+            if path != p and Path(p).name in text:
+                if not path.startswith(".cora/assurance/history/"):
+                    raise ValueError("retirement has nonhistorical literal consumer: " + path)
+                witnesses[p].append(path)
+    rows = [{"before": p, "after": moves.get(p, p), "before_oid": before[p][1],
+             "after_oid": after[moves.get(p, p)][1],
+             "before_mode": before[p][0], "after_mode": after[moves.get(p, p)][0],
+             "decision": "RETIRE_BYTES_RETAINED" if p in moves else
+                         "RECONCILE_EXISTING_OWNER" if before[p] != after[p] else "PRESERVE",
+             "historical_literal_consumers": witnesses.get(p, [])} for p in sorted(before)]
+    active = lambda t: [p for p in t if re.fullmatch(r"docs/verification/[^/]+\.json", p)]
+    retired_bytes = sum(sizes[before[p][1]] for p in moves)
+    return {"base": base, "head": head, "objects": rows, "retired": len(moves),
+            "retired_bytes": retired_bytes, "active_before": len(active(before)),
+            "active_after": len(active(after)),
+            "active_before_bytes": sum(sizes[before[p][1]] for p in active(before)),
+            "active_after_bytes": sum(sizes[after[p][1]] for p in active(after)),
+            "authority": "NONE",
+            "source": "PASS_SCOPED", "runtime": "NOT_OBSERVED", "external": "BLOCKED_EXTERNAL",
+            "frozen_history_and_engine": "IDENTICAL_GIT_OBJECTS",
+            "method_sources_and_cta": "IDENTICAL_GIT_OBJECTS"}
+
+
+def object_census(repo, revision="HEAD", contraction_base=None):
     """Finite source census, not a dynamic call graph or a deletion oracle."""
     from collections import Counter, defaultdict
     from cora.artifact_roles import artifact_audit
@@ -271,9 +338,9 @@ def object_census(repo, revision="HEAD"):
     declarations = {r["path"]: r["roles"] for r in roles["artifacts"]}
     if roles["summary"]["unclassified"] or roles["summary"]["stale_rules"]:
         raise ValueError("incomplete object role declarations")
-    nodes, arcs, rows, documents, units = [], [], [], [], {}
+    nodes, arcs, rows, documents, units = [], set(), [], [], {}
     def arc(src, dst, kind, witness):
-        arcs.append({"source": src, "target": dst, "kind": kind, "witness": witness})
+        arcs.add((src, dst, kind, witness))
     imported = defaultdict(set)
     for e in graph["edges"]:
         arc(e["source"], e["target"], e["kind"], e["evidence"])
@@ -291,7 +358,7 @@ def object_census(repo, revision="HEAD"):
             row["plane"] = "ENGINE_PACKAGE_SOURCE"
         elif path.startswith("tools/"):
             row["plane"] = "RELEASE_VERIFICATION_SOFTWARE"
-        elif path.startswith("docs/archive/") or registry.get(path, {}).get("status") == "HISTORICAL":
+        elif path.startswith(("docs/archive/", RETIRED, ".cora/assurance/history/")) or registry.get(path, {}).get("status") == "HISTORICAL":
             row["plane"] = "HISTORICAL_RETAINED"
         elif path.startswith("research/"):
             row["plane"] = "RESEARCH_RETAINED"
@@ -380,11 +447,21 @@ def object_census(repo, revision="HEAD"):
         arc(n, "file:" + c["test_source"], "DECLARED_TEST_WITNESS", c["family"])
     # Edges are intentionally candidates except for Git, declared ownership,
     # AST declarations and document links. No-hit never proves non-use.
-    arcs = sorted({(x["source"], x["target"], x["kind"], x["witness"]) for x in arcs})
-    incoming = Counter(dst for src, dst, kind, witness in arcs
-                       if kind not in ("contains_file", "declared_product_membership", "declared_software_membership"))
+    arcs = sorted(arcs)
+    incoming = defaultdict(Counter)
+    for src, dst, kind, witness in arcs:
+        if kind not in ("contains_file", "declared_product_membership", "declared_software_membership"):
+            incoming[dst][kind] += 1
     for row in rows:
-        row["incoming_candidates"] = incoming["file:" + row["path"]]
+        kinds = incoming["file:" + row["path"]]
+        row["incoming_candidates"] = sum(kinds.values())
+        row["consumer_kinds"] = dict(sorted(kinds.items()))
+        row["next_obligation"] = (
+            "EXTERNAL_RETENTION_REVIEW" if row["path"].startswith(RETIRED) else
+            "PRESERVE_ORIGINAL_HISTORY" if row["plane"] == "HISTORICAL_RETAINED" else
+            "NATIVE_ABLATION_BEFORE_CONTRACTION" if row["plane"] in
+            ("ENGINE_PACKAGE_SOURCE", "RELEASE_VERIFICATION_SOFTWARE") else
+            "OWNER_AND_CONSUMER_REVIEW")
     result = {"schema": OBJECT_SCHEMA, "commit": commit,
               "tree": git(repo, "rev-parse", commit + "^{tree}").decode().strip(),
               "authority": "NONE", "runtime": "NOT_OBSERVED", "external": "BLOCKED_EXTERNAL",
@@ -402,6 +479,8 @@ def object_census(repo, revision="HEAD"):
                   "EMBEDDED_ARCHIVE_MEMBERS_AND_NON_PYTHON_SYMBOLS_NOT_ENUMERATED",
                   "LEXICAL_REFERENCES_MAY_BE_HISTORICAL_OR_AMBIGUOUS",
                   "NO_HIT_IS_UNKNOWN_NOT_PERMISSION"]}
+    if contraction_base is not None:
+        result["contraction"] = epoch_contraction(repo, contraction_base, commit)
     result["receipt_digest"] = domain_hash("CORA:object-census:1", result)
     return result
 
@@ -409,7 +488,7 @@ def object_census(repo, revision="HEAD"):
 def replay_object_census(repo, report):
     if not isinstance(report, dict) or report.get("schema") != OBJECT_SCHEMA:
         raise ValueError("invalid object census")
-    if object_census(repo, report["commit"]) != report:
+    if object_census(repo, report["commit"], report.get("contraction", {}).get("base")) != report:
         raise ValueError("object census differs from original Git source")
     return True
 
@@ -421,8 +500,11 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--verify-report", type=Path)
     parser.add_argument("--object-census", action="store_true", help="Replayable finite file, AST, document and consumer census")
+    parser.add_argument("--contraction-base", help="Compare the epoch retirement with a distinct ancestral commit")
     args = parser.parse_args()
     try:
+        if args.contraction_base is not None and (not args.object_census or args.verify_report):
+            raise ValueError("--contraction-base requires a fresh object census")
         if args.verify_report:
             report = json.loads(args.verify_report.read_text("utf-8"))
             if report.get("schema") == OBJECT_SCHEMA:
@@ -435,7 +517,7 @@ def main():
                       "status":"REPLAYED_SOURCE_NOT_BEHAVIORAL_ATTESTATION",
                       "authorization":"NONE"}
         else:
-            result = (object_census(args.repo, args.revision) if args.object_census
+            result = (object_census(args.repo, args.revision, args.contraction_base) if args.object_census
                       else check(args.repo, args.revision))
         rendered = json.dumps(result, sort_keys=True, indent=2) + "\n"
         if args.output:

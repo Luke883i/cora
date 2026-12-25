@@ -103,6 +103,8 @@ Current main includes newer capabilities than the frozen published alpha. The un
 
 **71 declared CLI commands** in [capability atlas](.cora/assurance/capability-atlas.json) are inventory, not 71 independently proven features. [parser-checked CLI reference](docs/CLI_REFERENCE.md) · [complete documentation index](docs/INDEX.md).
 
+**Epoch 1 — RETICULUM.** The source baseline accounts for 363 tracked objects, 64 Markdown-family files and 71 declared commands. Eleven historical local receipts leave the active verification directory (13 → 2); all bytes, frozen history, Project sources and engine files are retained. The [replayable contraction census](docs/ENGINEERING_DEBT.md#object-census--finite-source-boundary) maps objects to owners, consumer candidates and next obligations. It enables targeted ablation; it does not resolve dynamic consumers, measure universal behavior or authorize deletion. Native qualification and independent acceptance remain separate.
+
 **AoA (Assurance of Assurance):** retained native logs and mutation reports can be checked against separate pins, replayed and linked to existing Gold through comprehensive or portable One-Run. Observer authenticity is unproved; partial evidence stays partial. [Inputs and limitations](docs/CLI_REFERENCE.md#aoa-bound-capture--portable-gold-continuation-experimental).
 
 **81-owner frontier (71 CLI + 10 external candidates):** selection is not execution. `--portable-link` links `cora:process-run` to native tests; executes zero additional owners. [Portable-link details](docs/CLI_REFERENCE.md).
@@ -158,7 +160,7 @@ The default does not execute arbitrary target tests; native receipts remain sepa
 
 ## Engineering effectiveness: expert discipline, available to newcomers
 
-**Why assurance is larger than feature code.** A beginner directing AI must bridge intent, proposed code, committed source, running behavior and human approval. A short change can affect several boundaries. Tests, falsifiers, replay and retained history expose that gap; they are not all installed runtime. More checks alone do not prove greater quality; choose the minimum relevant AND obligations.
+**Why assurance is larger than feature code.** Tests, falsifiers, replay and history bridge intent, AI proposals, committed source, behavior and approval; they are not all installed runtime. More checks alone do not prove greater quality; choose the minimum relevant AND obligations.
 
 **CTO value:** one dossier for outcome, evidence, risk, rollback and ownership.
 

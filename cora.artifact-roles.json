@@ -112,7 +112,7 @@
       "rationale": "Historical local result records, not independently signed evidence."
     },
     {
-      "pattern": "docs/archive/evidence/PR*_LOCAL_RESULT.json",
+      "pattern": "docs/verification/retired/PR*_LOCAL_RESULT.json",
       "roles": [
         "ARTIFACT_INDEX"
       ],

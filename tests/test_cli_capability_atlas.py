@@ -163,13 +163,29 @@ class CapabilityAtlasTests(unittest.TestCase):
         self.assertEqual(len(old), 11)
         current = set(g(ROOT, "ls-tree", "-r", "--name-only", "HEAD").splitlines())
         for path in old:
-            dest = "docs/archive/evidence/" + Path(path).name
+            dest = "docs/verification/retired/" + Path(path).name
             self.assertNotIn(path, current)
             self.assertIn(dest, current)
             self.assertEqual(g(ROOT, "rev-parse", base + ":" + path),
                              g(ROOT, "rev-parse", "HEAD:" + dest))
         self.assertIn("docs/verification/V1_EXPERIMENTAL_SATURATION.json", current)
         self.assertIn("docs/verification/SELECTION_1M.json", current)
+        proof = CAP.epoch_contraction(ROOT, base, "HEAD")
+        self.assertEqual((proof["retired"], proof["retired_bytes"], proof["active_before"],
+                          proof["active_after"]), (11, 14675, 13, 2))
+        self.assertEqual(len(proof["objects"]), len(current))
+        self.assertEqual(proof["authority"], "NONE")
+        _, before = CAP.source_at(ROOT, base)
+        _, after = CAP.source_at(ROOT, "HEAD")
+        moves = CAP.contraction_map(before, after)
+        old, new = next(iter(moves.items()))
+        for forged in ({k:v for k,v in after.items() if k != new},
+                       dict(after, **{new: before["README.md"]}),
+                       dict(after, **{old: before[old]}),
+                       dict(after, **{"src/cora/cli.py": before["README.md"]}),
+                       dict(after, **{"docs/AGENT_ADOPTION.md": before["README.md"]})):
+            with self.assertRaises(ValueError):
+                CAP.contraction_map(before, forged)
 
     def test_02_forged_receipt_fails_and_dirty_tree_not_authoritative(self):
         original = CAP.check(ROOT)
