@@ -48,9 +48,12 @@ jobs:
           for i,header in enumerate(headers[:8]):
               name=header.group(1)
               end=headers[i+1].start() if i+1<len(headers) else len(source)
-              frames=re.findall(r'(?m)^  File "[^"\n]*(?:/|\\)(test_[A-Za-z0-9_]+\.py)", line ([0-9]{1,6}), in (test_[A-Za-z0-9_]+)[ \t]*$',source[header.end():end])
+              frames=re.findall(r'(?m)^  File "[^"\n]*(?:/|\\)(test_[A-Za-z0-9_]+\.py)", line ([0-9]{1,6}), in ([A-Za-z_][A-Za-z0-9_]*)[ \t]*$',source[header.end():end])
               own=[(file,line) for file,line,method in frames if method==name]
-              locations.append(name+('@'+own[-1][0]+':'+own[-1][1] if own else ''))
+              location=('@'+own[-1][0]+':'+own[-1][1] if own else '')
+              if frames and (not own or frames[-1][:2]!=own[-1]):
+                  location+='~'+frames[-1][0]+':'+frames[-1][1]
+              locations.append(name+location)
           failures=','.join(locations) if found else 'NO_NAMED_FAIL'
           match=re.findall(r'(?m)^Ran ([0-9]+) tests? in ',source)
           ran=match[-1] if match else 'UNKNOWN'
@@ -137,6 +140,19 @@ jobs:
         run: |
           cora snapshot . --revision HEAD --output /tmp/cora-ledger.json
           cora verify-ledger /tmp/cora-ledger.json --repo .
+      - name: Verify complete current and ancestral Project ZIPs in original Git
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          python - <<'PY'
+          import sys,unittest
+          sys.path.insert(0, 'tests')
+          from test_project_instructions import ProjectAdapterV2Tests
+          suite=unittest.TestSuite([ProjectAdapterV2Tests('verify_full_tree_project_zip')])
+          result=unittest.TextTestRunner(verbosity=2).run(suite)
+          sys.exit(0 if result.wasSuccessful() and result.testsRun==1 and not result.skipped and not result.expectedFailures else 1)
+          PY
       - name: Verify legacy mutation corpus
         run: |
           cora stress --cases 1000000 --seed 883 --output /tmp/mutation.json

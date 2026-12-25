@@ -254,7 +254,22 @@ class ProjectAdapterV2Tests(unittest.TestCase):
             self.assertEqual(issues(path.read_text('utf-8')), [])
 
     def test_project_bootstrap_from_one_zip_without_separate_uploads(self):
-        """Physical ZIP source witnesses, not installed Host or execution proof."""
+        """Physical activation witnesses, independent of full-tree packaging."""
+        from unittest.mock import patch
+        with patch('cora.workflow_rationalization._source',
+                   side_effect=AssertionError('unit activation must not acquire the full tree')), \
+             patch('cora.git_snapshot._sizes',
+                   side_effect=AssertionError('unit activation must not batch the full tree')), \
+             patch('cora.git_snapshot._read_objects',
+                   side_effect=AssertionError('unit activation must not batch the full tree')):
+            self._check_project_bootstrap(whole_tree=False)
+
+    def verify_full_tree_project_zip(self):
+        """Explicit native source-stress witness, not a second discovery test."""
+        self._check_project_bootstrap(whole_tree=True)
+
+    def _check_project_bootstrap(self, *, whole_tree):
+        """Same activation and adverse oracles at two different source scales."""
         import stat
         import tempfile
         import warnings
@@ -275,19 +290,38 @@ class ProjectAdapterV2Tests(unittest.TestCase):
 
         def write_git_zip(destination, commit):
             # This tests ZIP intake from original committed bytes, not Git's
-            # archive compressor or its subprocess transport. Reuse the bounded
-            # original-object reader; never substitute worktree bytes or a
-            # partial source subset. Both the current and stale trees are real.
-            resolved, tree = _source(ROOT, commit)
-            self.assertEqual(resolved, commit)
+            # archive compressor. The independent integration witness consumes
+            # every tracked regular blob; the unit consumes only the four
+            # activation sources. Neither can substitute worktree bytes.
+            if whole_tree:
+                resolved, tree = _source(ROOT, commit)
+                self.assertEqual(resolved, commit)
+            else:
+                # The activation contract reads only these original logical
+                # sources. Packaging every unrelated blob is a separate
+                # obligation, exercised in the independent source-stress job.
+                tree = {}
+                for path in (*paths, image_path):
+                    row = git('ls-tree', '-z', commit, '--', path)
+                    header, name = row.rstrip(b'\0').split(b'\t', 1)
+                    mode, kind, oid = header.decode('ascii').split()
+                    self.assertEqual(name.decode('utf-8'), path)
+                    self.assertEqual(kind, 'blob')
+                    tree[path] = (mode, oid)
+                self.assertEqual(set(tree), set((*paths, image_path)))
             self.assertTrue(0 < len(tree) <= 4096)
             self.assertTrue(all(mode in ('100644', '100755') and oid
                                 for mode, oid in tree.values()))
             ids = sorted({oid for mode, oid in tree.values()})
-            sizes = _sizes(ROOT, ids)
-            self.assertLessEqual(max(sizes.values()), 4 * 1024 * 1024)
-            self.assertLessEqual(sum(sizes[oid] for mode, oid in tree.values()), 64 * 1024 * 1024)
-            raw = _read_objects(ROOT, ids, sizes)
+            if whole_tree:
+                sizes = _sizes(ROOT, ids)
+                self.assertLessEqual(max(sizes.values()), 4 * 1024 * 1024)
+                self.assertLessEqual(sum(sizes[oid] for mode, oid in tree.values()), 64 * 1024 * 1024)
+                raw = _read_objects(ROOT, ids, sizes)
+            else:
+                raw = {oid: original_git(ROOT, 'cat-file', 'blob', oid,
+                                         max_output=4 * 1024 * 1024) for oid in ids}
+            self.assertEqual(set(raw), set(ids))
             members = {}
             with zipfile.ZipFile(destination, 'w', compression=zipfile.ZIP_STORED) as z:
                 for path, (mode, oid) in sorted(tree.items()):
@@ -419,6 +453,14 @@ class ProjectAdapterV2Tests(unittest.TestCase):
             archive = Path(folder) / 'CORA-main.zip'
             write_git_zip(archive, revision)
             self.assertEqual(observe(archive, self.prompt, pins), (True, True))
+            # Safe unrelated members must not change activation; malformed
+            # unrelated members are still rejected by the original negatives.
+            extra = Path(folder) / 'unrelated-safe.zip'
+            with zipfile.ZipFile(extra, 'w') as z:
+                for p in (*paths, image_path):
+                    z.writestr('CORA-main/' + p, git('show', revision + ':' + p))
+                z.writestr('CORA-main/unrelated.bin', b'\x00' * 65536)
+            self.assertEqual(observe(extra, self.prompt, pins), (True, True))
             self.assertEqual(observe(archive, self.prompt, None), (False, False))
             self.assertEqual(observe(archive, self.prompt + '\nold', pins), (False, False))
             originals = [('CORA-main/' + p, git('show', revision + ':' + p)) for p in (*paths, image_path)]

@@ -207,6 +207,17 @@ class WorkflowRationalizationTests(unittest.TestCase):
             for name, marker in core_required.items():
                 if marker not in core_source:
                     errors.append('core-' + name)
+            # Full packaging and activation must both vote. Keep the
+            # expensive complete-tree witness outside discovery, on its
+            # independent original-Git runner, not an optional sidecar.
+            stress = core_source.split('  source_stress:\n', 1)[-1].split('  verify:\n', 1)[0]
+            witness = stress.split('      - name: Verify complete current and ancestral Project ZIPs in original Git\n', 1)
+            block = witness[1].split('      - name:', 1)[0] if len(witness)==2 else ''
+            if ("ProjectAdapterV2Tests('verify_full_tree_project_zip')" not in block
+                    or 'test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"' not in block
+                    or 'sys.exit(0 if result.wasSuccessful() and result.testsRun==1 and not result.skipped and not result.expectedFailures else 1)' not in block
+                    or 'continue-on-error:' in block or '\n        if:' in block):
+                errors.append('core-project-zip-vote')
             return errors
         self.assertEqual(issues(doc, core), [])
         doc_mutants = (
@@ -223,6 +234,9 @@ class WorkflowRationalizationTests(unittest.TestCase):
             ('if: always()', 'if: success()', 'core-always-execute-gate'),
             ('test "$NATIVE_RESULT" = success', 'echo skip-native', 'core-native-required'),
             ('test "$STRESS_RESULT" = success', 'echo skip-stress', 'core-stress-required'),
+            ("ProjectAdapterV2Tests('verify_full_tree_project_zip')", "ProjectAdapterV2Tests('test_source_contract_and_external_consumers')", 'core-project-zip-vote'),
+            ('sys.exit(0 if result.wasSuccessful() and result.testsRun==1 and not result.skipped and not result.expectedFailures else 1)', 'sys.exit(0)', 'core-project-zip-vote'),
+            ('- name: Verify complete current and ancestral Project ZIPs in original Git\n', '- name: Verify complete current and ancestral Project ZIPs in original Git\n        continue-on-error: true\n', 'core-project-zip-vote'),
         )
         for old, new, expected in doc_mutants:
             with self.subTest(falsifier=expected):
