@@ -1605,6 +1605,27 @@
         "DOCUMENTATION"
       ],
       "rationale": "Local AOSP programme badge; presentation only, no product, execution or approval authority."
+    },
+    {
+      "pattern": "assets/cora-project-quickstart.svg",
+      "roles": [
+        "DOCUMENTATION"
+      ],
+      "rationale": "Original static onboarding action card for creating a ChatGPT Project; no screenshot, host observation, executable code or approval."
+    },
+    {
+      "pattern": "assets/cora-copy-prompt.svg",
+      "roles": [
+        "DOCUMENTATION"
+      ],
+      "rationale": "Original static onboarding action card: Copy the prompt; no screenshot, execution or approval."
+    },
+    {
+      "pattern": "assets/cora-connect-github.svg",
+      "roles": [
+        "DOCUMENTATION"
+      ],
+      "rationale": "Original static onboarding action card: Connect GitHub; no screenshot, execution or approval."
     }
   ]
 }

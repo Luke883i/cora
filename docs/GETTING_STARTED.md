@@ -30,6 +30,10 @@ directory outside the repository (`/tmp` below is a Unix example).
 
 ## GitHub and ChatGPT Project from zero
 
+[![Create Project](../assets/cora-project-quickstart.svg)](https://chatgpt.com/) [![Copy prompt](../assets/cora-copy-prompt.svg)](AGENT_ADOPTION.md#chatgpt-project-beta-adapter) [![Connect GitHub](../assets/cora-connect-github.svg)](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt)
+
+These action cards are original instructional artwork, not a current UI screenshot. Each opens the next relevant destination; the same actions are available as text links. On the web use Projects → New project, then (…) → Project settings → Instructions. Copy only the canonical prompt text fence, upload the source ZIP from that same CORA revision, and use Settings → Plugins (or Apps) → GitHub to authorize the selected repositories. The [official Projects guide](https://help.openai.com/en/articles/10169521-projects-in-chatgpt) and [GitHub guide](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt) describe supported routes; labels and availability vary. Pro is a suggested starting environment, not evidence of access. Ask for the target README and exact commit in the Project; if not readable, stop at a scoped source proposal. The standard GitHub connection is read-only. Use an independently authorized coding tool and approved runner for writes and tests. No password or blanket permission is needed by CORA.
+
 **1. Create the target repository.** Open [GitHub](https://github.com), sign in, choose
 **New repository**, provide an application name (for example `my-issues-webapp`),
 choose private or public as appropriate, and initialize with a README. Keep

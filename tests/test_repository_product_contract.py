@@ -56,6 +56,85 @@ class RepositoryContract(unittest.TestCase):
         self.assertIn('first-read-duplicated-product-name',
                       audit_contract(ROOT, readme_override=duplicated))
 
+
+    def test_epoch_beginner_diagram_and_authority_boundary(self):
+        import re
+        import xml.etree.ElementTree as ET
+        readme = (ROOT / 'README.md').read_text('utf-8')
+        guide = (ROOT / 'docs/GETTING_STARTED.md').read_text('utf-8')
+        routes = (
+            ('assets/cora-project-quickstart.svg','1. Create Project','https://chatgpt.com/','Create a Project','Open ChatGPT'),
+            ('assets/cora-copy-prompt.svg','2. Copy prompt','docs/AGENT_ADOPTION.md#chatgpt-project-beta-adapter','Copy the prompt',"Add CORA's source ZIP"),
+            ('assets/cora-connect-github.svg','3. Connect GitHub','https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt','Connect GitHub','Choose read access'),
+        )
+        images = {p:(ROOT / p).read_text('utf-8') for p,*_ in routes}
+        def check(front, walkthrough, artwork):
+            intro,begin = front.split('## First five minutes',1)
+            begin = begin.split('## Path A',1)[0]
+            for term in ('CORA is not a coding agent','### Product, software and repository','**Repository anatomy:**','src/cora/','tools/','tests/','research/'):
+                if term not in intro:
+                    raise ValueError('engineering-first')
+            if '**For beginners — start here.**' not in begin or '**For beginners — start here.**' in intro:
+                raise ValueError('beginner-order')
+            if '**First message:**' not in begin or 'Do not write yet.' not in begin:
+                raise ValueError('first-action')
+            for term in ('Pro is a suggested starting environment',
+                         'Settings → Plugins (or Apps) → GitHub',
+                         'grant **read access** only',
+                         'read-only is not permission to push or merge',
+                         'they are not all installed runtime',
+                         'Observer authenticity is unproved; partial evidence stays partial.'):
+                if term not in front:
+                    raise ValueError('beginner-boundary')
+            for term in ('not a current UI screenshot',
+                         'Copy only the canonical prompt text fence',
+                         'same CORA revision',
+                         'The standard GitHub connection is read-only.',
+                         'approved runner for writes and tests'):
+                if term not in walkthrough:
+                    raise ValueError('guide-boundary')
+            if re.search(r'(?i)Pro guarantees (?:write access|a runner)|GitHub read access authorizes writes|a green CI approves release', front+walkthrough):
+                raise ValueError('false-authority')
+            if set(artwork) != {row[0] for row in routes}:
+                raise ValueError('missing-artwork')
+            for p,alt,destination,title,description in routes:
+                link = f'[![{alt}]({p})]({destination})'
+                if begin.count(link) != 1 or f']({destination})' not in begin.replace(link,''):
+                    raise ValueError('cta-destination-or-text-fallback')
+                root = ET.fromstring(artwork[p])
+                tags = {node.tag.rsplit('}',1)[-1] for node in root.iter()}
+                if not tags <= {'svg','title','desc','rect','g','text','path','circle'}:
+                    raise ValueError('nonstatic-svg')
+                if any(key.rsplit('}',1)[-1].lower().startswith('on') or
+                       key.rsplit('}',1)[-1].lower() in {'href','src','style'}
+                       for node in root.iter() for key in node.attrib):
+                    raise ValueError('svg-external-or-script')
+                labels = ' '.join(root.itertext())
+                if title not in labels or description not in labels or 'not a live screenshot' not in labels:
+                    raise ValueError('visual-boundary')
+        check(readme, guide, images)
+        first,second,third = (row[0] for row in routes)
+        cases = [
+            (readme.replace('**For beginners — start here.**','For experts only'), guide, images),
+            (readme.replace(first,'missing.svg'),guide,images),
+            (readme.replace('grant **read access** only','grant full permissions'),guide,images),
+            (readme.replace('Do not write yet.','Commit now.'),guide,images),
+            (readme.replace('they are not all installed runtime','all checks are runtime'),guide,images),
+            (readme.replace('Observer authenticity is unproved; partial evidence stays partial.','Observer certified.'),guide,images),
+            (readme+'\nPro guarantees a runner.\n',guide,images),
+            (readme,guide+'\nGitHub read access authorizes writes.\n',images),
+            (readme,guide.replace('same CORA revision','any revision'),images),
+            (readme,guide,dict(images,**{third:images[third].replace('Choose read access','Grant writes')})),
+            (readme,guide,dict(images,**{first:images[first].replace('</svg>','<script>bad</script></svg>')})),
+            (readme,guide,dict(images,**{second:images[second].replace('<rect x="1"','<rect onclick="bad" x="1"')})),
+            (readme.replace(f']({second}](docs/','](missing.svg](docs/'),guide,{first:images[first]}),
+            (readme.replace('](https://chatgpt.com/)',' ](https://example.invalid/)',1),guide,images),
+        ]
+        for n,args in enumerate(cases):
+            with self.subTest(case=n), self.assertRaises(ValueError):
+                check(*args)
+        check(readme, guide+'\n', {k:v+'\n' for k,v in images.items()})
+
     def test_readme_missing_limit_is_detected(self):
         doc = (ROOT / 'README.md').read_text('utf-8')
         changed = doc.replace('## Operating boundaries', '## Undocumented')

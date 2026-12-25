@@ -630,6 +630,35 @@ class Sample(unittest.TestCase):
             pins = root/"pins.json"
             pins.write_bytes(encode(base["pins"]))
             self.assertEqual(read_observation_inputs(pins,capture),(base,None))
+            # Read the contract exactly once, including schema selection.
+            import os
+            from unittest.mock import patch
+            from types import SimpleNamespace
+            import cora.workflow_rationalization as owner
+            with patch.object(owner, "_capture_bytes", wraps=owner._capture_bytes) as opened:
+                self.assertEqual(read_observation_inputs(pins,capture),(base,None))
+                self.assertEqual(sum(call.args[0] == pins for call in opened.call_args_list),1)
+            original_open = Path.open
+            def reject_second_route(path, *args, **kwargs):
+                if path == pins:
+                    raise AssertionError("contract was read through the old path route")
+                return original_open(path, *args, **kwargs)
+            with patch.object(Path, "open", reject_second_route):
+                self.assertEqual(read_observation_inputs(pins,capture),(base,None))
+            alias = root/"alias.json"
+            alias.symlink_to(pins)
+            with self.assertRaises((ValueError,OSError)):
+                read_observation_inputs(alias,capture)
+            fifo = root/"fifo"
+            os.mkfifo(fifo)
+            with self.assertRaises((ValueError,OSError)):
+                read_observation_inputs(fifo,capture)
+            stat = pins.stat()
+            changed = SimpleNamespace(st_dev=stat.st_dev,st_ino=stat.st_ino,
+                                      st_size=stat.st_size,st_mode=stat.st_mode,
+                                      st_mtime_ns=stat.st_mtime_ns+1,st_ctime_ns=stat.st_ctime_ns)
+            with patch("os.fstat",side_effect=[stat,changed]), self.assertRaisesRegex(ValueError,"changed"):
+                owner._capture_bytes(pins,owner.OBSERVATION_LIMIT)
             (capture/"extra").write_bytes(b"x")
             with self.assertRaises(ValueError):
                 read_observation_inputs(pins,capture)

@@ -146,3 +146,4 @@ The existing `cora-engine` owns `src/cora/chat_bundle.py`, integrated only throu
 
 An explicit invocation is required per chat iteration. The chat itself cannot guarantee this invocation or provide a signed human approval. All unresolved independent-target, usability, isolation, host enforcement and release gates remain `BLOCKED_EXTERNAL`.
 
+[AoA](CLI_REFERENCE.md#aoa-bound-capture--portable-gold-continuation-experimental) · [Epoch](DOCUMENTATION_DOD.md#post-126-epoch-boundary--source-inventory-retention-and-novice-access)

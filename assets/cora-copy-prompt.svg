@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="264" height="88" viewBox="0 0 264 88" role="img" aria-labelledby="title description">
+<title id="title">02 Copy the prompt</title><desc id="description">Add CORA's source ZIP. Instructional action, not a live screenshot.</desc>
+<rect x="1" y="1" width="262" height="86" rx="13" fill="#f3f8f6" stroke="#abc9c0"/>
+<rect x="13" y="19" width="50" height="50" rx="11" fill="#e1f3ee"/>
+<g transform="translate(18 24)" fill="none" stroke="#086a57" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="9" width="24" height="27" rx="3"/><rect x="14" y="5" width="12" height="8" rx="2" fill="#e1f3ee"/><path d="M14 20h12m-12 6h12"/></g>
+<g font-family="system-ui,Arial,sans-serif"><text x="74" y="23" font-size="10" font-weight="700" fill="#086a57">STEP 02</text><text x="74" y="43" font-size="16" font-weight="700" fill="#102c34">Copy the prompt</text><text x="74" y="64" font-size="12" fill="#36525a">Add CORA's source ZIP</text></g>
+<path d="M238 39h12m-5-5 5 5-5 5" stroke="#086a57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
