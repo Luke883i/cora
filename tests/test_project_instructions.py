@@ -385,10 +385,10 @@ class ProjectAdapterV2Tests(unittest.TestCase):
         fixture = '## Path A\n\n1. Select the target.\n' + step + '\n3. Connect GitHub.\n\n## Path B\n'
         self.assertTrue(bootstrap_source_contract(fixture))
         from itertools import product
-        for verb, quantity, revision, optional in product(
+        for verb, quantity, revision_phrase, optional in product(
                 ('attach', 'upload'), ('one', 'a single', 'only the'),
                 ('same pinned revision', 'matching revision'), ('optional', 'not required')):
-            benign = fixture.replace(source_clause, f'{verb} {quantity} CORA source ZIP from the {revision}', 1)
+            benign = fixture.replace(source_clause, f'{verb} {quantity} CORA source ZIP from the {revision_phrase}', 1)
             benign = benign.replace(optional_clause, f'Separate CORA source uploads are {optional}, not prerequisites.', 1)
             self.assertTrue(bootstrap_source_contract(benign))
         for adverse in (
@@ -405,6 +405,8 @@ class ProjectAdapterV2Tests(unittest.TestCase):
             mutant = fixture.replace(step, adverse, 1)
             self.assertNotEqual(mutant, fixture)
             self.assertFalse(bootstrap_source_contract(mutant))
+        self.assertEqual(revision, git('rev-parse', 'HEAD').decode().strip(),
+                         'editorial fixtures must preserve the original Git revision')
         self.assertIn('Attach one CORA source ZIP', (ROOT / 'docs/GETTING_STARTED.md').read_text('utf-8'))
         self.assertIn('separate upload optional', (ROOT / story_path).read_text('utf-8'))
 
