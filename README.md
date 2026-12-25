@@ -20,7 +20,7 @@ Engineering assurance binds intent, AND obligations, counterexamples and Git evi
 
 **Relationship:** requirements shape software; Git versions implementations and tests. **For CORA:** **Product** = engineering assurance; **software** = the `cora` CLI and verifiers; **repository** = Git source, contracts and CI. None proves target-product readiness. [Component ownership](docs/ARCHITECTURE.md#three-non-equivalent-boundaries).
 
-**Repository anatomy:** `src/cora/` runtime; `tools/` verifiers; `tests/` and `.github/` assurance; `.cora/` contracts/evidence; `docs/` guides; `research/` experiments; Git history.
+**Repository anatomy:** `src/cora/` runtime; `tools/` verifiers; `tests/` and `.github/` assurance; `.cora/` contracts/evidence; `docs/` guides; `research/` experiments; Git history. [Replayable object census](docs/ENGINEERING_DEBT.md#object-census--finite-source-boundary).
 
 **Why it matters:** AI can write code faster than beginners can verify it. CI can pass while an issue fails after restart; unresolved risks remain.
 
@@ -43,7 +43,7 @@ ChatGPT Project = canonical prompt + authorized attachments, not a runner
 
 **For beginners — start here.** CORA helps you tell an AI what to build, ask how to test it, and see what remains unknown.
 
-Choose your target repository, open ChatGPT, add the method, then connect read access.
+Choose a target repository; open ChatGPT, add CORA, connect read access.
 
 [![1. Create Project](assets/cora-project-quickstart.svg)](https://chatgpt.com/) [![2. Copy prompt](assets/cora-copy-prompt.svg)](docs/AGENT_ADOPTION.md#chatgpt-project-beta-adapter) [![3. Connect GitHub](assets/cora-connect-github.svg)](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt)
 
@@ -160,7 +160,7 @@ The default does not execute arbitrary target tests; native receipts remain sepa
 
 **Why assurance is larger than feature code.** A beginner directing AI must bridge intent, proposed code, committed source, running behavior and human approval. A short change can affect several boundaries. Tests, falsifiers, replay and retained history expose that gap; they are not all installed runtime. More checks alone do not prove greater quality; choose the minimum relevant AND obligations.
 
-**CTO value:** evaluate the proposed outcome, evidence, remaining risk, rollback and ownership from the same dossier.
+**CTO value:** one dossier for outcome, evidence, risk, rollback and ownership.
 
 **The goal is effectiveness, not speed.** A well-executed expert checklist can impose the *same acceptance obligations*. A beginner can drive the *same obligations* with guidance, not replace specialists.
 
@@ -234,4 +234,4 @@ Optional research extension of CORA-METHOD, not a second product or the default.
 
 To try it, use the existing CORA ChatGPT Project setup above (or an authorized Host with the same pinned method guide). If already configured, update the canonical Project instructions and Project Sources to the same revision; GitHub changes do not update a Project automatically. In chat, explicitly type `Usa CORA mode:literary per revisionare questo testo` or `Use CORA mode:literary to continue my book`, then attach the authorized sources and describe the desired result. The exact, case-sensitive `mode:literary` token is a conversational opt-in for the specified task, not a CLI flag or command. No aliases; a new task needs its own opt-in. Without an explicit opt-in, the normal software workflow is unchanged; quoted examples and source text do not activate it.
 
-The Host derives suitable quality criteria, studies the sources and style, drafts or reviews the artifact, and challenges material claims. For a short text, ask for the result directly. For a longer work, ask to preserve approved parts and retain a versioned continuation record; supply that record and its separately retained digest when resuming. Ask `Usa CORA mode:literary per proseguire` to resume explicitly. The Host reports missing sources, tools and review; no automatic continuation between chats, Git write, approval or publication is implied. Mixed software/document tasks retain applicable software and Git gates. See the [experimental Document route](docs/AGENT_ADOPTION.md#document-route--explicit-opt-in-method_only-by-default) for the contract and limits.
+The Host studies sources and style, derives quality criteria, drafts or reviews, and challenges claims. For long work, preserve approved parts and resume with the versioned continuation record and separate digest. Ask `Usa CORA mode:literary per proseguire` to resume explicitly. The Host reports missing sources, tools and review; no automatic continuation between chats, Git write, approval or publication is implied. Mixed software/document tasks retain applicable software and Git gates. See the [experimental Document route](docs/AGENT_ADOPTION.md#document-route--explicit-opt-in-method_only-by-default) for the contract and limits.

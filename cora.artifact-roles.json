@@ -112,6 +112,13 @@
       "rationale": "Historical local result records, not independently signed evidence."
     },
     {
+      "pattern": "docs/archive/evidence/PR*_LOCAL_RESULT.json",
+      "roles": [
+        "ARTIFACT_INDEX"
+      ],
+      "rationale": "Byte-preserved historical local receipts; non-normative, no runtime or release authority."
+    },
+    {
       "pattern": "schemas/*.json",
       "roles": [
         "CONTRACT_SCHEMA"

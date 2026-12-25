@@ -180,3 +180,20 @@ acceptance stays `BLOCKED_EXTERNAL`; shortening prose cannot close them.
 
 **Execution (opt-in).** `python tools/verify_operational_equivalence.py --repo . --base BASE_SHA --head HEAD_SHA --execute-pinned-native --output /tmp/cora-operational.json`; independently re-execute `--verify-report /tmp/cora-operational.json --execute-pinned-native`. Run only on trusted CORA commits in an isolated CI runner; the process deliberately executes CORA CLI code from both commits. Exact final-HEAD CI, retained receipt, negative mutants and a non-author reviewer are separate gates. This command is an assurance probe, not an autonomous agent, a runtime emulator, or a new CORA product. 
 
+
+## Object census — finite source boundary
+
+Reuse the capability verifier, original Git object reader, artifact-role declarations, ontology graph, engineering-closure AST units, debt metrics and Markdown parser. The optional report covers every tracked regular blob, each Python class/function declaration, supported lexical call/import candidates, document headings and links, declared contract obligations and CLI bindings. It records unresolved calls and opaque binary objects separately. Consumers from reflection, dynamic configuration, external systems and embedded archives remain UNKNOWN; a zero-hit file is never safe to delete.
+
+```sh
+python tools/verify_capability_atlas.py --repo . --revision HEAD --object-census --output /tmp/cora-objects.json
+python tools/verify_capability_atlas.py --repo . --verify-report /tmp/cora-objects.json
+```
+
+This release-verification surface is an opt-in source extension, not a new CLI command or alternate engine. Replay recomputes from committed Git rather than accepting a self-digest. The source denominator is finite (4,096 paths, 64 MiB unique bytes, 4 MiB per blob); exceeding bounds fails rather than silently truncating. Preserve SOURCE, TARGET_RUNTIME and EXTERNAL as independent obligations. The method atlas crosswalk (ISO 25010/42010/5055, NIST SSDF/800-86/CA7, SLSA, SAMM, DORA, Scorecard) supplies reference lenses, not certification or measured conformance.
+
+**Local receipt archive:** source baseline `d3b8810e15e34c448061f4d9839f749f33ccb9ff`, tree `f650a27e05c5c5aba213ae99e7e8e232dc8c0d44`. Move the eleven `docs/verification/PR*_LOCAL_RESULT.json` files to `docs/archive/evidence/` with the same basename and blob. The only observed literal consumers are historical genealogy records; those records retain their original paths as historical evidence. Keep `SELECTION_1M.json` and the release-consumed `V1_EXPERIMENTAL_SATURATION.json` in place. No runtime source, public contract, historical Markdown, test or CI gate is removed. Original Git and reverse path mapping permit rollback; external URL consumers and retention approval are open.
+
+**Interpretation:** count source complexity indicators as investigation signals, not measured debt cost. Review all registered current documents and research Markdown via their lifecycle, headings, links and repeated-paragraph candidates. Historical bytes are preserved; no lexical redundancy alone justifies deletion. Use the existing per-file lab and independent before/after native oracles for any subsequent code ablation.
+
+**AND acceptance:** exact Git denominator and replay; retained declarations and negative boundaries; every archived byte identical and old path absent; no active source consumer detached; original document and runtime tests; exact-head native CI and independent review. The first four are source obligations, not an external acceptance or release decision.

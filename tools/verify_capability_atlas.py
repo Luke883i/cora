@@ -237,23 +237,206 @@ def replay(repo, report):
     return True
 
 
+OBJECT_SCHEMA = "cora-object-census/1"
+
+
+def object_census(repo, revision="HEAD"):
+    """Finite source census, not a dynamic call graph or a deletion oracle."""
+    from collections import Counter, defaultdict
+    from cora.artifact_roles import artifact_audit
+    from cora.graph import graph_from_commit
+    from cora.debt import _py_metrics
+    try:
+        from tools.verify_engineering_closure import structural_units
+        from tools.verify_documentation import markdown_links, resolve
+    except ModuleNotFoundError:
+        from verify_engineering_closure import structural_units
+        from verify_documentation import markdown_links, resolve
+    repo = Path(repo).resolve(strict=True)
+    proof = check(repo, revision)
+    commit, tree = source_at(repo, proof["commit"])
+    if len(tree) > 4096 or any(mode not in ("100644", "100755") or not oid
+                               for mode, oid in tree.values()):
+        raise ValueError("unsupported or oversized object census tree")
+    ids = sorted({oid for mode, oid in tree.values()})
+    sizes = _sizes(repo, ids)
+    if sum(sizes.values()) > 64 * 1024 * 1024 or max(sizes.values(), default=0) > 4 * 1024 * 1024:
+        raise ValueError("object census byte bound")
+    data = _read_objects(repo, ids, sizes)
+    roles = artifact_audit(repo, commit)
+    graph = graph_from_commit(repo, commit, version=2)
+    reg = json.loads(data[tree["docs/documentation-registry.json"][1]])
+    registry = {row["path"]: row for row in reg["documents"]}
+    atlas = json.loads(data[tree[".cora/assurance/capability-atlas.json"][1]])
+    declarations = {r["path"]: r["roles"] for r in roles["artifacts"]}
+    if roles["summary"]["unclassified"] or roles["summary"]["stale_rules"]:
+        raise ValueError("incomplete object role declarations")
+    nodes, arcs, rows, documents, units = [], [], [], [], {}
+    def arc(src, dst, kind, witness):
+        arcs.append({"source": src, "target": dst, "kind": kind, "witness": witness})
+    imported = defaultdict(set)
+    for e in graph["edges"]:
+        arc(e["source"], e["target"], e["kind"], e["evidence"])
+        if e["kind"] == "static_import_candidate":
+            imported[e["source"].removeprefix("file:")].add(e["target"].removeprefix("file:"))
+    basenames = Counter(Path(p).name for p in tree)
+    paragraphs = defaultdict(set)
+    for path, (mode, oid) in sorted(tree.items()):
+        raw = data[oid]
+        f = "file:" + path
+        row = {"path": path, "mode": mode, "oid": oid, "bytes": len(raw),
+               "roles": declarations[path], "runtime": "NOT_OBSERVED",
+               "external_consumers": "UNKNOWN", "safe_to_delete": False}
+        if path.startswith("src/cora/"):
+            row["plane"] = "ENGINE_PACKAGE_SOURCE"
+        elif path.startswith("tools/"):
+            row["plane"] = "RELEASE_VERIFICATION_SOFTWARE"
+        elif path.startswith("docs/archive/") or registry.get(path, {}).get("status") == "HISTORICAL":
+            row["plane"] = "HISTORICAL_RETAINED"
+        elif path.startswith("research/"):
+            row["plane"] = "RESEARCH_RETAINED"
+        else:
+            row["plane"] = "REPOSITORY_SUPPORT"
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            text = None
+        row["scan"] = "UTF8_SOURCE" if text is not None else "OPAQUE_BYTES_VERIFIED"
+        if path.endswith(".py"):
+            if text is None:
+                raise ValueError("Python source unavailable: " + path)
+            row["complexity"] = _py_metrics(raw)
+            units[path] = structural_units(text, path)
+            for u in units[path]:
+                u["id"] = f + ":" + str(u["line"]) + ":" + u["symbol"]
+                nodes.append({"id": u["id"], "kind": u["kind"], "path": path,
+                              "line": u["line"], "symbol": u["symbol"]})
+                arc(f, u["id"], "AST_DECLARES", oid + ":" + str(u["line"]))
+        if path.endswith((".md", ".markdown")):
+            if text is None:
+                raise ValueError("document source unavailable: " + path)
+            status = registry.get(path, {}).get("status", "RESEARCH")
+            headings = re.findall(r"^#{1,6}\s+(.+)$", text, re.M)
+            documents.append({"path": path, "oid": oid, "status": status,
+                              "words": len(text.split()), "headings": headings,
+                              "decision": "PRESERVE_HISTORY" if status == "HISTORICAL" else
+                              "REVIEW_OWNER_AND_DUPLICATION" if status != "RESEARCH" else "RETAIN_RESEARCH"})
+            for i, heading in enumerate(headings):
+                n = f + ":heading:" + str(i + 1)
+                nodes.append({"id": n, "kind": "DOCUMENT_HEADING", "title": heading})
+                arc(f, n, "DOCUMENT_DECLARES_HEADING", oid)
+            for href in markdown_links(text):
+                target = resolve(path, href)
+                if target and target[0] in tree:
+                    arc(f, "file:" + target[0], "MARKDOWN_LINK", href)
+            for para in re.split(r"\n\s*\n", text):
+                normalized = " ".join(para.split())
+                if len(normalized.split()) >= 20:
+                    paragraphs[domain_hash("CORA:paragraph:1", normalized)].add(path)
+        if path.startswith(".cora/contracts/dod/") or path == ".cora/assurance/documentation-proofs.json":
+            declared = json.loads(raw).get("nodes", [])
+            known = {x["id"] for x in declared}
+            if len(known) != len(declared):
+                raise ValueError("duplicate declared obligation: " + path)
+            for x in declared:
+                n = f + ":obligation:" + x["id"]
+                nodes.append({"id": n, "kind": "DECLARED_OBLIGATION", "scope": x.get("scope", "DECLARED")})
+                arc(f, n, "CONTRACT_DECLARES", oid)
+                for dep in x.get("depends_on", []):
+                    if dep in known:
+                        arc(n, f + ":obligation:" + dep, "DECLARED_REQUIRES", oid)
+                for witness in x.get("evidence", []):
+                    if isinstance(witness, dict) and witness.get("path") in tree:
+                        arc(n, "file:" + witness["path"], "DECLARED_EVIDENCE", str(witness.get("role", "DECLARED")))
+        if text is not None:
+            for target in sorted(tree):
+                if target == path:
+                    continue
+                short = Path(target).name
+                if target in text:
+                    arc(f, "file:" + target, "LEXICAL_PATH_CANDIDATE", target)
+                elif basenames[short] == 1 and short in text:
+                    arc(f, "file:" + target, "UNIQUE_BASENAME_CANDIDATE", short)
+        rows.append(row)
+    names = defaultdict(list)
+    for path, definitions in units.items():
+        for u in definitions:
+            names[u["symbol"].split(".")[-1]].append((path, u["id"]))
+    unresolved = []
+    for path, definitions in sorted(units.items()):
+        allowed = {path} | imported[path]
+        for u in definitions:
+            for call in u["lexical_call_candidates"]:
+                matches = sorted(n for p, n in names[call.split(".")[-1]] if p in allowed)
+                if not matches:
+                    unresolved.append({"source": u["id"], "name": call})
+                for target in matches:
+                    arc(u["id"], target, "LEXICAL_CALL_CANDIDATE", call)
+    for c in atlas["commands"]:
+        n = "cli:" + c["command"]
+        nodes.append({"id": n, "kind": "DECLARED_CLI"})
+        arc("file:src/cora/cli.py", n, "DECLARES_COMMAND", c["command"])
+        arc(n, "file:" + c["method_source"], "DECLARED_IMPLEMENTATION", c["family"])
+        arc(n, "file:" + c["test_source"], "DECLARED_TEST_WITNESS", c["family"])
+    # Edges are intentionally candidates except for Git, declared ownership,
+    # AST declarations and document links. No-hit never proves non-use.
+    arcs = sorted({(x["source"], x["target"], x["kind"], x["witness"]) for x in arcs})
+    incoming = Counter(dst for src, dst, kind, witness in arcs
+                       if kind not in ("contains_file", "declared_product_membership", "declared_software_membership"))
+    for row in rows:
+        row["incoming_candidates"] = incoming["file:" + row["path"]]
+    result = {"schema": OBJECT_SCHEMA, "commit": commit,
+              "tree": git(repo, "rev-parse", commit + "^{tree}").decode().strip(),
+              "authority": "NONE", "runtime": "NOT_OBSERVED", "external": "BLOCKED_EXTERNAL",
+              "files": rows, "documents": documents, "nodes": graph["nodes"] + nodes,
+              "arcs": [dict(zip(("source", "target", "kind", "witness"), a)) for a in arcs],
+              "unresolved_calls": unresolved, "graph_findings": graph["findings"],
+              "duplicate_paragraph_candidates": [{"digest": k, "paths": sorted(v)}
+                  for k, v in sorted(paragraphs.items()) if len(v) > 1],
+              "metrics": {"files": len(rows), "bytes": sum(r["bytes"] for r in rows),
+                  "documents": len(documents), "python_files": len(units),
+                  "ast_units": sum(map(len, units.values())), "arcs": len(arcs),
+                  "arc_kinds": dict(sorted(Counter(a[2] for a in arcs).items())),
+                  "unresolved_calls": len(unresolved), "commands": proof["command_count"]},
+              "limitations": ["FINITE_SOURCE_CENSUS_NOT_DYNAMIC_CAUSALITY",
+                  "EMBEDDED_ARCHIVE_MEMBERS_AND_NON_PYTHON_SYMBOLS_NOT_ENUMERATED",
+                  "LEXICAL_REFERENCES_MAY_BE_HISTORICAL_OR_AMBIGUOUS",
+                  "NO_HIT_IS_UNKNOWN_NOT_PERMISSION"]}
+    result["receipt_digest"] = domain_hash("CORA:object-census:1", result)
+    return result
+
+
+def replay_object_census(repo, report):
+    if not isinstance(report, dict) or report.get("schema") != OBJECT_SCHEMA:
+        raise ValueError("invalid object census")
+    if object_census(repo, report["commit"]) != report:
+        raise ValueError("object census differs from original Git source")
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path("."))
     parser.add_argument("--revision", default="HEAD")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--verify-report", type=Path)
+    parser.add_argument("--object-census", action="store_true", help="Replayable finite file, AST, document and consumer census")
     args = parser.parse_args()
     try:
         if args.verify_report:
             report = json.loads(args.verify_report.read_text("utf-8"))
-            replay(args.repo, report)
-            result = {"schema":"cora-capability-replay/1",
+            if report.get("schema") == OBJECT_SCHEMA:
+                replay_object_census(args.repo, report)
+            else:
+                replay(args.repo, report)
+            result = {"schema":("cora-object-census-replay/1" if report.get("schema") == OBJECT_SCHEMA
+                                else "cora-capability-replay/1"),
                       "commit":report["commit"],
                       "status":"REPLAYED_SOURCE_NOT_BEHAVIORAL_ATTESTATION",
                       "authorization":"NONE"}
         else:
-            result = check(args.repo, args.revision)
+            result = (object_census(args.repo, args.revision) if args.object_census
+                      else check(args.repo, args.revision))
         rendered = json.dumps(result, sort_keys=True, indent=2) + "\n"
         if args.output:
             args.output.write_text(rendered, encoding="utf-8")
