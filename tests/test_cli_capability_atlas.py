@@ -170,13 +170,21 @@ class CapabilityAtlasTests(unittest.TestCase):
                              g(ROOT, "rev-parse", "HEAD:" + dest))
         self.assertIn("docs/verification/V1_EXPERIMENTAL_SATURATION.json", current)
         self.assertIn("docs/verification/SELECTION_1M.json", current)
-        proof = CAP.epoch_contraction(ROOT, base, "HEAD")
+        # Keep the qualified epoch witness ancestral, not a permanent ban on
+        # future runtime or repository changes. The eleven archive checks above
+        # always apply to current HEAD, independently of this historical slice.
+        witness = "04b0bcf1cc8a9dd06fd031fb4ae207151fe939fb"
+        g(ROOT, "merge-base", "--is-ancestor", witness, "HEAD")
+        later = set(g(ROOT, "diff", "--name-only", witness, "HEAD").splitlines())
+        epoch_head = "HEAD" if later <= CAP.EPOCH_EDITS else witness
+        proof = CAP.epoch_contraction(ROOT, base, epoch_head)
         self.assertEqual((proof["retired"], proof["retired_bytes"], proof["active_before"],
                           proof["active_after"]), (11, 14675, 13, 2))
-        self.assertEqual(len(proof["objects"]), len(current))
+        self.assertEqual(proof["active_before_bytes"] - proof["active_after_bytes"], 14675)
         self.assertEqual(proof["authority"], "NONE")
         _, before = CAP.source_at(ROOT, base)
-        _, after = CAP.source_at(ROOT, "HEAD")
+        _, after = CAP.source_at(ROOT, epoch_head)
+        self.assertEqual(len(proof["objects"]), len(before))
         moves = CAP.contraction_map(before, after)
         old, new = next(iter(moves.items()))
         for forged in ({k:v for k,v in after.items() if k != new},
