@@ -269,6 +269,23 @@ class ProjectAdapterV2Tests(unittest.TestCase):
         def git(*args):
             return subprocess.check_output(['git', '-C', str(ROOT), *args], timeout=45)
         revision = git('rev-parse', 'HEAD').decode().strip()
+        def write_git_zip(destination, commit):
+            # Exercise the whole original Git tree, without an unnecessary
+            # compression/PIPE dependency in the full native unit suite.
+            # ZIP storage mode is immaterial to the source-byte contract.
+            try:
+                subprocess.run(
+                    ['git', '-C', str(ROOT), 'archive', '--format=zip', '-0',
+                     '--prefix=CORA-main/', '--output=' + str(destination), commit],
+                    check=True, timeout=120, stdout=subprocess.DEVNULL,
+                    stderr=subprocess.PIPE)
+            except subprocess.TimeoutExpired:
+                self.fail('Git ZIP creation exceeded its bounded archive budget')
+            except subprocess.CalledProcessError as exc:
+                self.fail('Git ZIP creation failed with exit code ' + str(exc.returncode))
+            except OSError as exc:
+                self.fail('Git ZIP creation I/O failed: ' + type(exc).__name__)
+
         pins = {p: DOC.git_blob_sha(git('show', revision + ':' + p)) for p in paths}
         emblem = hashlib.sha256(git('show', revision + ':' + image_path)).hexdigest()
         self.assertIn('Read pinned AGENT_ADOPTION.md for routes from ZIP;', self.prompt)
@@ -380,7 +397,7 @@ class ProjectAdapterV2Tests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as folder:
             archive = Path(folder) / 'CORA-main.zip'
-            archive.write_bytes(git('archive', '--format=zip', '--prefix=CORA-main/', revision))
+            write_git_zip(archive, revision)
             self.assertEqual(observe(archive, self.prompt, pins), (True, True))
             self.assertEqual(observe(archive, self.prompt, None), (False, False))
             self.assertEqual(observe(archive, self.prompt + '\nold', pins), (False, False))
@@ -421,8 +438,7 @@ class ProjectAdapterV2Tests(unittest.TestCase):
                 z.writestr(link, 'elsewhere.md')
             self.assertEqual(observe(symlink, self.prompt, pins), (False, False))
             stale = Path(folder) / 'old-main.zip'
-            stale.write_bytes(git('archive', '--format=zip', '--prefix=CORA-main/',
-                                  'cde130d8de190ff430d3551ca6ae3abf5ad8376c'))
+            write_git_zip(stale, 'cde130d8de190ff430d3551ca6ae3abf5ad8376c')
             self.assertEqual(observe(stale, self.prompt, pins), (False, False))
             self.assertEqual(observe(Path(folder) / 'absent.zip', self.prompt, pins), (False, False))
             self.assertEqual(observe(archive, self.prompt, pins), (True, True))
