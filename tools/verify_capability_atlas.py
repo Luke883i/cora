@@ -241,7 +241,8 @@ OBJECT_SCHEMA = "cora-object-census/1"
 RETIRED = "docs/verification/retired/"
 EPOCH_EDITS = {"README.md", "cora.artifact-roles.json", "docs/ENGINEERING_DEBT.md",
                "docs/INDEX.md", "tests/test_cli_capability_atlas.py",
-               "tools/verify_capability_atlas.py"}
+               "tools/verify_capability_atlas.py", "tools/verify_documentation.py",
+               "tests/test_reader_navigation.py", "docs/DOCUMENTATION_DOD.md"}
 
 
 def contraction_map(before, after):

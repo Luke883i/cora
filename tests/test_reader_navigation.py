@@ -38,11 +38,11 @@ def adversarial_case(readme: str, family: int, variant: int) -> tuple[str, str]:
         return mutation(readme, "**Audience and conditions:**",
                         f"**Unrestricted-use-{suffix}:**"), "navigation-first-screen:"
     if family == 3:
-        return mutation(readme, "<summary>Product |",
-                        f"<summary>Product-{suffix} |"), "navigation-lenses-duplicated-or-reordered"
+        return mutation(readme, "**Product:** [Evidence limits]",
+                        f"**Product-{suffix}:** [Evidence limits]"), "navigation-lenses-duplicated-or-reordered"
     if family == 4:
-        return mutation(readme, "</details>",
-                        f"</incorrect-fold-{suffix}>"), "navigation-disclosure-unbalanced"
+        return mutation(readme, "**Decision rights are external:**",
+                        f"<details><summary>{suffix}</summary></details>\n\n**Decision rights are external:**"), "navigation-competing-catalog"
     if family == 5:
         return (mutation(readme,
                         "**First-time user:** [Getting started](docs/GETTING_STARTED.md)",
@@ -133,9 +133,55 @@ class ProgressiveDocumentationTests(unittest.TestCase):
         # Physical line count is not the evidence threshold for readability.
         self.assertIn("## Final Experimental Baseline", self.readme)
         self.assertEqual(DOC.verify_readme_semantics(self.readme, root=ROOT), [])
-        self.assertEqual(self.readme.count("<details>"), 5)
+        self.assertNotIn("<details>", self.readme)
         self.assertIn("[MIT](LICENSE)", self.readme)
 
+
+    def test_reader_coherence_resists_mediocre_compositions(self):
+        """Cross-section omissions, duplicate narrative and benign alternatives."""
+        source = self.readme
+        check = DOC.verify_readme_reader_coherence
+        self.assertEqual(check(source), [])
+        anatomy = source.split("**Repository anatomy:**", 1)[1].split("**Why it matters:**", 1)[0]
+        example = source.split("### Example prompts", 1)[1].split("**1.", 1)[0]
+        output = next(line for line in source.splitlines() if "Read the JSON dossier" in line)
+        duplicate = next(line for line in source.splitlines() if line.startswith("**CORA supports"))
+        bad = (
+            (source.replace(anatomy, "", 1) + anatomy, "reader-coherence-early-anatomy"),
+            (source.replace("1,005.037", "1,005.038", 1), "reader-coherence-early-anatomy"),
+            (source.replace(example, "Use CORA for everything.\n", 1), "reader-coherence-lifecycle-order"),
+            (source.replace("Persist an issue", "Agree who can create/close issues", 1), "reader-coherence-generic-lifecycle"),
+            (source.replace("invalid input and restart", "routine activity", 1), "reader-coherence-lifecycle-evidence:Development"),
+            (source.replace(output, "Inspect the result.", 1), "reader-coherence-one-run-output"),
+            (source + "\n\n" + duplicate + "\n", "reader-coherence-duplicate-prose"),
+        )
+        for candidate, issue in bad:
+            self.assertNotEqual(candidate, source)
+            self.assertIn(issue, check(candidate))
+        for candidate in (source.replace("invalid input and restart", "rejected input and reboot", 1),
+                          source.replace("Read the JSON dossier", "Inspect the JSON dossier", 1),
+                          source.replace("| 66 | 1,005.037 |", "|   66   |   1,005.037   |", 1),
+                          source.replace("[Getting started]", "[Start here]", 1)):
+            self.assertEqual(check(candidate), [])
+        nav = DOC.verify_progressive_readme
+        self.assertEqual(nav(source.replace("[Getting started]", "[Start here]", 1)), [])
+        self.assertEqual(nav(source.replace(" · [Architecture](docs/ARCHITECTURE.md). **Product:**",
+                                           " ·\n[Architecture](docs/ARCHITECTURE.md). **Product:**", 1)), [])
+        # Independent measurement from the pinned original Git tree; no
+        # self-consistent README numbers or fabricated family totals suffice.
+        import subprocess
+        from collections import Counter
+        tree = subprocess.check_output(["git", "-C", str(ROOT), "ls-tree", "-r", "-l",
+                                       "f650a27e05c5c5aba213ae99e7e8e232dc8c0d44"], text=True)
+        totals = Counter()
+        for line in tree.splitlines():
+            metadata, path = line.split("\t", 1)
+            size = int(metadata.split()[-1])
+            group = "core" if path.startswith("src/cora/") else "tools" if path.startswith("tools/") else "support"
+            totals[group + "_files"] += 1
+            totals[group + "_bytes"] += size
+        self.assertEqual([(totals[k+"_files"], totals[k+"_bytes"]) for k in ("core", "tools", "support")],
+                         [(66, 1005037), (24, 458869), (273, 4421141)])
 
     def test_public_readme_claims_and_routes_cannot_hide_in_comments(self):
         """A visible claim must not be discharged by hidden source text."""
@@ -585,7 +631,7 @@ class ProgressiveDocumentationTests(unittest.TestCase):
         survivors = []
         for family in range(10):
             name = ("license", "recommended_use", "conditions", "lens_identity",
-                    "unclosed_disclosure", "newcomer_target", "agent_target",
+                    "competing_catalog", "newcomer_target", "agent_target",
                     "software_target", "review_authority", "false_automatic_approval")[family]
             family_totals[name] = {"vectors": 0, "rejected": 0}
             for i in range(100):
