@@ -278,7 +278,62 @@ class ProjectAdapterV2Tests(unittest.TestCase):
                        'Filename, archive comment and self-declared',
                        'Never combine revisions', 'prompt-only METHOD_ONLY/text fallback'):
             self.assertIn(anchor, self.guide)
-        self.assertIn('attach only the CORA source ZIP', (ROOT / 'README.md').read_text('utf-8'))
+        # The README must expose the same one-ZIP contract as the pinned
+        # guide, but wording and harmless formatting are not the contract.
+        # This finite predicate does not replace the physical ZIP witnesses.
+        def bootstrap_source_contract(readme):
+            sections = DOC.public_markdown(readme).split('## Path A', 1)
+            if len(sections) != 2 or '## Path B' not in sections[1]:
+                return False
+            section = sections[1].split('## Path B', 1)[0].lower()
+            steps = re.findall(r'(?ms)^\d+\.\s+.*?(?=\n\d+\.\s|\n\s*\n|\Z)', section)
+            setup = [' '.join(step.split()) for step in steps
+                     if '#chatgpt-project-beta-adapter' in step
+                     and '#project-activation-and-runtime-routing' in step]
+            if len(setup) != 1:
+                return False
+            one = r'\b(?:attach|upload) (?:one|a single|only the) cora source zip\b'
+            revision = r'\b(?:same|matching) (?:pinned )?revision\b'
+            optional = r'\bseparate (?:cora source )?uploads (?:are|remain) (?:optional|not required)\b'
+            contradiction = (r'\bseparate (?:cora source )?uploads (?:are|remain) '
+                             r'(?:mandatory|required|prerequisites|not optional)\b|'
+                             r'\b(?:never|do not) (?:attach|upload) (?:one|a single|only the) cora source zip\b|'
+                             r'\b(?:attach|upload) (?:two|multiple|several) cora source zips?\b')
+            return (all(re.search(pattern, setup[0]) for pattern in (one, revision, optional))
+                    and not re.search(contradiction, ' '.join(section.split())))
+
+        readme = (ROOT / 'README.md').read_text('utf-8')
+        self.assertTrue(bootstrap_source_contract(readme))
+        source_clause = 'attach one CORA source ZIP from the same pinned revision'
+        optional_clause = 'Separate CORA source uploads are optional, not prerequisites.'
+        # Independent controls, not literals required in the live README.
+        # This avoids making a future benign rephrase fail the mutation setup.
+        step = ('2. Paste the [canonical prompt](docs/AGENT_ADOPTION.md#chatgpt-project-beta-adapter) and '
+                + source_clause + ' ([activation](docs/AGENT_ADOPTION.md#project-activation-and-runtime-routing)). '
+                + optional_clause)
+        fixture = '## Path A\n\n1. Select the target.\n' + step + '\n3. Connect GitHub.\n\n## Path B\n'
+        self.assertTrue(bootstrap_source_contract(fixture))
+        from itertools import product
+        for verb, quantity, revision, optional in product(
+                ('attach', 'upload'), ('one', 'a single', 'only the'),
+                ('same pinned revision', 'matching revision'), ('optional', 'not required')):
+            benign = fixture.replace(source_clause, f'{verb} {quantity} CORA source ZIP from the {revision}', 1)
+            benign = benign.replace(optional_clause, f'Separate CORA source uploads are {optional}, not prerequisites.', 1)
+            self.assertTrue(bootstrap_source_contract(benign))
+        for adverse in (
+                step.replace(source_clause, 'attach the matching source ZIP').replace(optional_clause, ''),
+                step.replace(source_clause, 'attach multiple CORA source ZIPs'),
+                step.replace('same pinned revision', 'any revision'),
+                step.replace('uploads are optional', 'uploads are mandatory'),
+                step.replace('attach one CORA', 'never attach one CORA'),
+                step + ' Separate uploads are required.',
+                '<!--' + step + '-->',
+                step.replace('#chatgpt-project-beta-adapter', '#unrelated'),
+                step.replace('#project-activation-and-runtime-routing', '#unrelated'),
+                step + '\n4. ' + step.split('. ', 1)[1]):
+            mutant = fixture.replace(step, adverse, 1)
+            self.assertNotEqual(mutant, fixture)
+            self.assertFalse(bootstrap_source_contract(mutant))
         self.assertIn('Attach one CORA source ZIP', (ROOT / 'docs/GETTING_STARTED.md').read_text('utf-8'))
         self.assertIn('separate upload optional', (ROOT / story_path).read_text('utf-8'))
 
