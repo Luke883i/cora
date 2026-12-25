@@ -197,7 +197,7 @@ class WorkflowRationalizationTests(unittest.TestCase):
                 'record-exit': 'echo "status=$status" >> "$GITHUB_OUTPUT"',
                 'enforce-exit': 'test "${{ steps.full_native_suite.outputs.status }}" -eq 0',
                 'two-cut-gate': 'needs: [native_suite, source_stress]',
-                'always-execute-gate': 'if: always()',
+                'always-execute-gate': '  verify:\n    needs: [native_suite, source_stress]\n    if: always()',
                 'native-required': 'test "$NATIVE_RESULT" = success',
                 'stress-required': 'test "$STRESS_RESULT" = success',
             }
@@ -215,8 +215,13 @@ class WorkflowRationalizationTests(unittest.TestCase):
             block = witness[1].split('      - name:', 1)[0] if len(witness)==2 else ''
             if ("ProjectAdapterV2Tests('verify_full_tree_project_zip')" not in block
                     or 'test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"' not in block
-                    or 'sys.exit(0 if result.wasSuccessful() and result.testsRun==1 and not result.skipped and not result.expectedFailures else 1)' not in block
-                    or 'continue-on-error:' in block or '\n        if:' in block):
+                    or 'ok=result.wasSuccessful() and result.testsRun==1 and not result.skipped and not result.expectedFailures' not in block
+                    or 'sys.exit(0 if ok else 1)' not in block
+                    or 'id: project_zip_witness' not in block
+                    or "python - <<'PY' || zip_status=$?" not in block
+                    or 'echo "zip_status=$zip_status" >> "$GITHUB_OUTPUT"' not in block
+                    or 'continue-on-error:' in block or '\n        if:' in block
+                    or '      - name: "Enforce complete Project ZIP witness - ${{ steps.project_zip_witness.outputs.diagnostic }}"\n        if: always()\n        run: test "${{ steps.project_zip_witness.outputs.zip_status }}" = 0' not in stress):
                 errors.append('core-project-zip-vote')
             return errors
         self.assertEqual(issues(doc, core), [])
@@ -231,11 +236,14 @@ class WorkflowRationalizationTests(unittest.TestCase):
             ('echo "status=$status" >> "$GITHUB_OUTPUT"', 'echo "status=0" >> "$GITHUB_OUTPUT"', 'core-record-exit'),
             ('test "${{ steps.full_native_suite.outputs.status }}" -eq 0', 'echo okay', 'core-enforce-exit'),
             ('needs: [native_suite, source_stress]', 'needs: [source_stress]', 'core-two-cut-gate'),
-            ('if: always()', 'if: success()', 'core-always-execute-gate'),
+            ('  verify:\n    needs: [native_suite, source_stress]\n    if: always()', '  verify:\n    needs: [native_suite, source_stress]\n    if: success()', 'core-always-execute-gate'),
             ('test "$NATIVE_RESULT" = success', 'echo skip-native', 'core-native-required'),
             ('test "$STRESS_RESULT" = success', 'echo skip-stress', 'core-stress-required'),
             ("ProjectAdapterV2Tests('verify_full_tree_project_zip')", "ProjectAdapterV2Tests('test_source_contract_and_external_consumers')", 'core-project-zip-vote'),
-            ('sys.exit(0 if result.wasSuccessful() and result.testsRun==1 and not result.skipped and not result.expectedFailures else 1)', 'sys.exit(0)', 'core-project-zip-vote'),
+            ('sys.exit(0 if ok else 1)', 'sys.exit(0)', 'core-project-zip-vote'),
+            ('echo "zip_status=$zip_status" >> "$GITHUB_OUTPUT"', 'echo "zip_status=0" >> "$GITHUB_OUTPUT"', 'core-project-zip-vote'),
+            ('run: test "${{ steps.project_zip_witness.outputs.zip_status }}" = 0', 'run: echo bypass', 'core-project-zip-vote'),
+            ('        if: always()\n        run: test "${{ steps.project_zip_witness.outputs.zip_status }}" = 0', '        if: success()\n        run: test "${{ steps.project_zip_witness.outputs.zip_status }}" = 0', 'core-project-zip-vote'),
             ('- name: Verify complete current and ancestral Project ZIPs in original Git\n', '- name: Verify complete current and ancestral Project ZIPs in original Git\n        continue-on-error: true\n', 'core-project-zip-vote'),
         )
         for old, new, expected in doc_mutants:

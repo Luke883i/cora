@@ -141,18 +141,54 @@ jobs:
           cora snapshot . --revision HEAD --output /tmp/cora-ledger.json
           cora verify-ledger /tmp/cora-ledger.json --repo .
       - name: Verify complete current and ancestral Project ZIPs in original Git
+        id: project_zip_witness
         env:
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-          python - <<'PY'
-          import sys,unittest
-          sys.path.insert(0, 'tests')
-          from test_project_instructions import ProjectAdapterV2Tests
-          suite=unittest.TestSuite([ProjectAdapterV2Tests('verify_full_tree_project_zip')])
-          result=unittest.TextTestRunner(verbosity=2).run(suite)
-          sys.exit(0 if result.wasSuccessful() and result.testsRun==1 and not result.skipped and not result.expectedFailures else 1)
+          zip_status=0
+          python - <<'PY' || zip_status=$?
+          import os,re,sys,traceback,unittest
+          from pathlib import Path
+          labels=[]
+          allowed={'test_project_instructions.py','git_snapshot.py','workflow_rationalization.py','verify_documentation.py','zipfile.py','subprocess.py'}
+          def record(err):
+              kind=err[0].__name__
+              if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,63}',kind):
+                  kind='ERROR'
+              frames=[f'{Path(f.filename).name}:{f.lineno}' for f in traceback.extract_tb(err[2])
+                      if Path(f.filename).name in allowed]
+              label=kind+('~'+'~'.join(frames[-3:]) if frames else '')
+              if len(labels)<4:
+                  labels.append(label)
+          class Receipt(unittest.TextTestResult):
+              def addError(self,test,err):
+                  record(err)
+                  super().addError(test,err)
+              def addFailure(self,test,err):
+                  record(err)
+                  super().addFailure(test,err)
+              def addSubTest(self,test,subtest,err):
+                  if err is not None:
+                      record(err)
+                  super().addSubTest(test,subtest,err)
+          try:
+              sys.path.insert(0,'tests')
+              from test_project_instructions import ProjectAdapterV2Tests
+              suite=unittest.TestSuite([ProjectAdapterV2Tests('verify_full_tree_project_zip')])
+              result=unittest.TextTestRunner(verbosity=2,resultclass=Receipt).run(suite)
+              ok=result.wasSuccessful() and result.testsRun==1 and not result.skipped and not result.expectedFailures
+              if not ok and not labels:
+                  labels.append('INCOMPLETE_OR_NONPASS')
+          except Exception:
+              record(sys.exc_info())
+              traceback.print_exc()
+              ok=False
+          with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as out:
+              out.write('diagnostic='+(','.join(labels) if labels else 'PASS' if ok else 'UNKNOWN')+'\n')
+          sys.exit(0 if ok else 1)
           PY
+          echo "zip_status=$zip_status" >> "$GITHUB_OUTPUT"
       - name: Verify legacy mutation corpus
         run: |
           cora stress --cases 1000000 --seed 883 --output /tmp/mutation.json
@@ -198,6 +234,9 @@ jobs:
           cora verify-file-lab /tmp/cora-role-lab.json --repo .
           cora stress-artifact-semantics --seed 883 --minimum-cases 1000000 --no-novelty 10000000 --output /tmp/cora-saturation.json
           python -c 'import json; a=json.load(open("/tmp/cora-saturation.json")); assert a["total_cases"]==11000000 and a["semantic_classes_observed"]==12288 and a["new_classes_after_M"]==0 and a["mismatches"]==0 and a["stream_sha256"]=="523cdad1ebd659071a645aedc567de1ceeb65ee5fd0d356c8f17c0c4f5e9844f"'
+      - name: "Enforce complete Project ZIP witness - ${{ steps.project_zip_witness.outputs.diagnostic }}"
+        if: always()
+        run: test "${{ steps.project_zip_witness.outputs.zip_status }}" = 0
   verify:
     needs: [native_suite, source_stress]
     if: always()
