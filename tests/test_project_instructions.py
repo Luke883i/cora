@@ -266,25 +266,45 @@ class ProjectAdapterV2Tests(unittest.TestCase):
         image_path = 'assets/branding/cora-oneshell.png'
         paths = (guide_path, story_path, contract_path)
         # Read the expected bytes from committed Git, independently of the ZIP.
+        from cora.git_snapshot import git as original_git, _sizes, _read_objects
+        from cora.workflow_rationalization import _source
+
         def git(*args):
-            return subprocess.check_output(['git', '-C', str(ROOT), *args], timeout=45)
+            return original_git(ROOT, *args)
         revision = git('rev-parse', 'HEAD').decode().strip()
+
         def write_git_zip(destination, commit):
-            # Exercise the whole original Git tree, without an unnecessary
-            # compression/PIPE dependency in the full native unit suite.
-            # ZIP storage mode is immaterial to the source-byte contract.
-            try:
-                subprocess.run(
-                    ['git', '-C', str(ROOT), 'archive', '--format=zip', '-0',
-                     '--prefix=CORA-main/', '--output=' + str(destination), commit],
-                    check=True, timeout=120, stdout=subprocess.DEVNULL,
-                    stderr=subprocess.PIPE)
-            except subprocess.TimeoutExpired:
-                self.fail('Git ZIP creation exceeded its bounded archive budget')
-            except subprocess.CalledProcessError as exc:
-                self.fail('Git ZIP creation failed with exit code ' + str(exc.returncode))
-            except OSError as exc:
-                self.fail('Git ZIP creation I/O failed: ' + type(exc).__name__)
+            # This tests ZIP intake from original committed bytes, not Git's
+            # archive compressor or its subprocess transport. Reuse the bounded
+            # original-object reader; never substitute worktree bytes or a
+            # partial source subset. Both the current and stale trees are real.
+            resolved, tree = _source(ROOT, commit)
+            self.assertEqual(resolved, commit)
+            self.assertTrue(0 < len(tree) <= 4096)
+            self.assertTrue(all(mode in ('100644', '100755') and oid
+                                for mode, oid in tree.values()))
+            ids = sorted({oid for mode, oid in tree.values()})
+            sizes = _sizes(ROOT, ids)
+            self.assertLessEqual(max(sizes.values()), 4 * 1024 * 1024)
+            self.assertLessEqual(sum(sizes[oid] for mode, oid in tree.values()), 64 * 1024 * 1024)
+            raw = _read_objects(ROOT, ids, sizes)
+            members = {}
+            with zipfile.ZipFile(destination, 'w', compression=zipfile.ZIP_STORED) as z:
+                for path, (mode, oid) in sorted(tree.items()):
+                    self.assertFalse('\\' in path or ':' in path or any(
+                        part in ('', '.', '..') for part in path.split('/')))
+                    member = zipfile.ZipInfo('CORA-main/' + path)
+                    member.create_system = 3
+                    member.external_attr = int(mode, 8) << 16
+                    z.writestr(member, raw[oid])
+                    members[member.filename] = (mode, oid)
+            # Independently re-open the physical ZIP. Reject any omission,
+            # substitution, extra member or mode drift before intake is tested.
+            with zipfile.ZipFile(destination) as z:
+                self.assertEqual(z.namelist(), list(members))
+                for name, (mode, oid) in members.items():
+                    self.assertEqual(z.getinfo(name).external_attr >> 16, int(mode, 8))
+                    self.assertEqual(DOC.git_blob_sha(z.read(name)), oid)
 
         pins = {p: DOC.git_blob_sha(git('show', revision + ':' + p)) for p in paths}
         emblem = hashlib.sha256(git('show', revision + ':' + image_path)).hexdigest()
