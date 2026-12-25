@@ -196,6 +196,7 @@ class ProjectAdapterV2Tests(unittest.TestCase):
     def test_document_experiment_is_secondary_and_explicit_in_readme(self):
         """Finite source/placement witnesses; no Host or human UX attestation."""
         import tempfile
+        import re
         heading = '## Sperimentazione CORA a semantica documentale\n'
         readme = (ROOT / 'README.md').read_text('utf-8')
         def issues(body):
@@ -206,10 +207,25 @@ class ProjectAdapterV2Tests(unittest.TestCase):
                 return ['section-hidden']
             if '## Engineering map' not in front or 'mode:literary' in front or '--document' in front or 'semantica documentale' in front:
                 return ['secondary-placement']
-            if hashlib.sha256((heading + tail).encode('utf-8')).hexdigest() != 'c894b76ed356889f15a4368b20ecd0d9d605532bf88dca6e4bbc75a97c2a9162':
-                return ['reviewed-section-bytes']
+            route = DOC.public_markdown(tail)
+            if re.search(r"(?m)^## ", route):
+                return ['secondary-not-last']
+            required = ('not a second product or the default', 'explicitly type', 'case-sensitive',
+                        'not a CLI flag', 'No aliases; a new task needs its own opt-in.',
+                        'Quoted examples do not activate it.', 'retain applicable software and Git gates',
+                        'separately retained digest', 'no automatic continuation between chats',
+                        'update the canonical Project instructions', 'matching source ZIP',
+                        'authorized sources', 'docs/AGENT_ADOPTION.md#document-route--explicit-opt-in-method_only-by-default')
+            if any(term not in route for term in required) or route.count('mode:literary') != 1:
+                return ['document-route-boundary']
+            if re.search(r"(?i)authors? may approve (?:their|its) own work|automatic publication is authorized|never update the canonical Project instructions", route):
+                return ['document-route-false-authority']
             return []
         self.assertEqual(issues(readme), [])
+        for benign in (readme.replace("To write, review or continue a document", "For document drafting and review", 1),
+                       readme.replace("Preserve approved parts; resume from", "Keep approved material and resume from", 1)):
+            self.assertNotEqual(benign, readme)
+            self.assertEqual(issues(benign), [])
         front, tail = readme.split(heading, 1)
         variants = [front, heading + tail + front, readme + heading + tail,
                     front + '<!--\n' + heading + tail + '-->\n',
@@ -238,7 +254,22 @@ class ProjectAdapterV2Tests(unittest.TestCase):
             self.assertEqual(issues(path.read_text('utf-8')), [])
 
     def test_project_bootstrap_from_one_zip_without_separate_uploads(self):
-        """Physical ZIP source witnesses, not installed Host or execution proof."""
+        """Physical activation witnesses, independent of full-tree packaging."""
+        from unittest.mock import patch
+        with patch('cora.workflow_rationalization._source',
+                   side_effect=AssertionError('unit activation must not acquire the full tree')), \
+             patch('cora.git_snapshot._sizes',
+                   side_effect=AssertionError('unit activation must not batch the full tree')), \
+             patch('cora.git_snapshot._read_objects',
+                   side_effect=AssertionError('unit activation must not batch the full tree')):
+            self._check_project_bootstrap(whole_tree=False)
+
+    def verify_full_tree_project_zip(self):
+        """Explicit native source-stress witness, not a second discovery test."""
+        self._check_project_bootstrap(whole_tree=True)
+
+    def _check_project_bootstrap(self, *, whole_tree):
+        """Same activation and adverse oracles at two different source scales."""
         import stat
         import tempfile
         import warnings
@@ -250,9 +281,65 @@ class ProjectAdapterV2Tests(unittest.TestCase):
         image_path = 'assets/branding/cora-oneshell.png'
         paths = (guide_path, story_path, contract_path)
         # Read the expected bytes from committed Git, independently of the ZIP.
+        from cora.git_snapshot import git as original_git, _sizes, _read_objects
+        from cora.workflow_rationalization import _source
+
         def git(*args):
-            return subprocess.check_output(['git', '-C', str(ROOT), *args], timeout=45)
+            return original_git(ROOT, *args)
         revision = git('rev-parse', 'HEAD').decode().strip()
+
+        def write_git_zip(destination, commit):
+            # This tests ZIP intake from original committed bytes, not Git's
+            # archive compressor. The independent integration witness consumes
+            # every tracked regular blob; the unit consumes only the four
+            # activation sources. Neither can substitute worktree bytes.
+            if whole_tree:
+                resolved, tree = _source(ROOT, commit)
+                self.assertEqual(resolved, commit)
+            else:
+                # The activation contract reads only these original logical
+                # sources. Packaging every unrelated blob is a separate
+                # obligation, exercised in the independent source-stress job.
+                tree = {}
+                for path in (*paths, image_path):
+                    row = git('ls-tree', '-z', commit, '--', path)
+                    header, name = row.rstrip(b'\0').split(b'\t', 1)
+                    mode, kind, oid = header.decode('ascii').split()
+                    self.assertEqual(name.decode('utf-8'), path)
+                    self.assertEqual(kind, 'blob')
+                    tree[path] = (mode, oid)
+                self.assertEqual(set(tree), set((*paths, image_path)))
+            self.assertTrue(0 < len(tree) <= 4096)
+            self.assertTrue(all(mode in ('100644', '100755') and oid
+                                for mode, oid in tree.values()))
+            ids = sorted({oid for mode, oid in tree.values()})
+            if whole_tree:
+                sizes = _sizes(ROOT, ids)
+                self.assertLessEqual(max(sizes.values()), 4 * 1024 * 1024)
+                self.assertLessEqual(sum(sizes[oid] for mode, oid in tree.values()), 64 * 1024 * 1024)
+                raw = _read_objects(ROOT, ids, sizes)
+            else:
+                raw = {oid: original_git(ROOT, 'cat-file', 'blob', oid,
+                                         max_output=4 * 1024 * 1024) for oid in ids}
+            self.assertEqual(set(raw), set(ids))
+            members = {}
+            with zipfile.ZipFile(destination, 'w', compression=zipfile.ZIP_STORED) as z:
+                for path, (mode, oid) in sorted(tree.items()):
+                    self.assertFalse('\\' in path or ':' in path or any(
+                        part in ('', '.', '..') for part in path.split('/')))
+                    member = zipfile.ZipInfo('CORA-main/' + path)
+                    member.create_system = 3
+                    member.external_attr = int(mode, 8) << 16
+                    z.writestr(member, raw[oid])
+                    members[member.filename] = (mode, oid)
+            # Independently re-open the physical ZIP. Reject any omission,
+            # substitution, extra member or mode drift before intake is tested.
+            with zipfile.ZipFile(destination) as z:
+                self.assertEqual(z.namelist(), list(members))
+                for name, (mode, oid) in members.items():
+                    self.assertEqual(z.getinfo(name).external_attr >> 16, int(mode, 8))
+                    self.assertEqual(DOC.git_blob_sha(z.read(name)), oid)
+
         pins = {p: DOC.git_blob_sha(git('show', revision + ':' + p)) for p in paths}
         emblem = hashlib.sha256(git('show', revision + ':' + image_path)).hexdigest()
         self.assertIn('Read pinned AGENT_ADOPTION.md for routes from ZIP;', self.prompt)
@@ -262,7 +349,64 @@ class ProjectAdapterV2Tests(unittest.TestCase):
                        'Filename, archive comment and self-declared',
                        'Never combine revisions', 'prompt-only METHOD_ONLY/text fallback'):
             self.assertIn(anchor, self.guide)
-        self.assertIn('attach only the CORA source ZIP', (ROOT / 'README.md').read_text('utf-8'))
+        # The README must expose the same one-ZIP contract as the pinned
+        # guide, but wording and harmless formatting are not the contract.
+        # This finite predicate does not replace the physical ZIP witnesses.
+        def bootstrap_source_contract(readme):
+            sections = DOC.public_markdown(readme).split('## Path A', 1)
+            if len(sections) != 2 or '## Path B' not in sections[1]:
+                return False
+            section = sections[1].split('## Path B', 1)[0].lower()
+            steps = re.findall(r'(?ms)^\d+\.\s+.*?(?=\n\d+\.\s|\n\s*\n|\Z)', section)
+            setup = [' '.join(step.split()) for step in steps
+                     if '#chatgpt-project-beta-adapter' in step
+                     and '#project-activation-and-runtime-routing' in step]
+            if len(setup) != 1:
+                return False
+            one = r'\b(?:attach|upload) (?:one|a single|only the) cora source zip\b'
+            revision = r'\b(?:same|matching) (?:pinned )?revision\b'
+            optional = r'\bseparate (?:cora source )?uploads (?:are|remain) (?:optional|not required)\b'
+            contradiction = (r'\bseparate (?:cora source )?uploads (?:are|remain) '
+                             r'(?:mandatory|required|prerequisites|not optional)\b|'
+                             r'\b(?:never|do not) (?:attach|upload) (?:one|a single|only the) cora source zip\b|'
+                             r'\b(?:attach|upload) (?:two|multiple|several) cora source zips?\b')
+            return (all(re.search(pattern, setup[0]) for pattern in (one, revision, optional))
+                    and not re.search(contradiction, ' '.join(section.split())))
+
+        readme = (ROOT / 'README.md').read_text('utf-8')
+        self.assertTrue(bootstrap_source_contract(readme))
+        source_clause = 'attach one CORA source ZIP from the same pinned revision'
+        optional_clause = 'Separate CORA source uploads are optional, not prerequisites.'
+        # Independent controls, not literals required in the live README.
+        # This avoids making a future benign rephrase fail the mutation setup.
+        step = ('2. Paste the [canonical prompt](docs/AGENT_ADOPTION.md#chatgpt-project-beta-adapter) and '
+                + source_clause + ' ([activation](docs/AGENT_ADOPTION.md#project-activation-and-runtime-routing)). '
+                + optional_clause)
+        fixture = '## Path A\n\n1. Select the target.\n' + step + '\n3. Connect GitHub.\n\n## Path B\n'
+        self.assertTrue(bootstrap_source_contract(fixture))
+        from itertools import product
+        for verb, quantity, revision_phrase, optional in product(
+                ('attach', 'upload'), ('one', 'a single', 'only the'),
+                ('same pinned revision', 'matching revision'), ('optional', 'not required')):
+            benign = fixture.replace(source_clause, f'{verb} {quantity} CORA source ZIP from the {revision_phrase}', 1)
+            benign = benign.replace(optional_clause, f'Separate CORA source uploads are {optional}, not prerequisites.', 1)
+            self.assertTrue(bootstrap_source_contract(benign))
+        for adverse in (
+                step.replace(source_clause, 'attach the matching source ZIP').replace(optional_clause, ''),
+                step.replace(source_clause, 'attach multiple CORA source ZIPs'),
+                step.replace('same pinned revision', 'any revision'),
+                step.replace('uploads are optional', 'uploads are mandatory'),
+                step.replace('attach one CORA', 'never attach one CORA'),
+                step + ' Separate uploads are required.',
+                '<!--' + step + '-->',
+                step.replace('#chatgpt-project-beta-adapter', '#unrelated'),
+                step.replace('#project-activation-and-runtime-routing', '#unrelated'),
+                step + '\n4. ' + step.split('. ', 1)[1]):
+            mutant = fixture.replace(step, adverse, 1)
+            self.assertNotEqual(mutant, fixture)
+            self.assertFalse(bootstrap_source_contract(mutant))
+        self.assertEqual(revision, git('rev-parse', 'HEAD').decode().strip(),
+                         'editorial fixtures must preserve the original Git revision')
         self.assertIn('Attach one CORA source ZIP', (ROOT / 'docs/GETTING_STARTED.md').read_text('utf-8'))
         self.assertIn('separate upload optional', (ROOT / story_path).read_text('utf-8'))
 
@@ -309,8 +453,16 @@ class ProjectAdapterV2Tests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as folder:
             archive = Path(folder) / 'CORA-main.zip'
-            archive.write_bytes(git('archive', '--format=zip', '--prefix=CORA-main/', revision))
+            write_git_zip(archive, revision)
             self.assertEqual(observe(archive, self.prompt, pins), (True, True))
+            # Safe unrelated members must not change activation; malformed
+            # unrelated members are still rejected by the original negatives.
+            extra = Path(folder) / 'unrelated-safe.zip'
+            with zipfile.ZipFile(extra, 'w') as z:
+                for p in (*paths, image_path):
+                    z.writestr('CORA-main/' + p, git('show', revision + ':' + p))
+                z.writestr('CORA-main/unrelated.bin', b'\x00' * 65536)
+            self.assertEqual(observe(extra, self.prompt, pins), (True, True))
             self.assertEqual(observe(archive, self.prompt, None), (False, False))
             self.assertEqual(observe(archive, self.prompt + '\nold', pins), (False, False))
             originals = [('CORA-main/' + p, git('show', revision + ':' + p)) for p in (*paths, image_path)]
@@ -350,8 +502,7 @@ class ProjectAdapterV2Tests(unittest.TestCase):
                 z.writestr(link, 'elsewhere.md')
             self.assertEqual(observe(symlink, self.prompt, pins), (False, False))
             stale = Path(folder) / 'old-main.zip'
-            stale.write_bytes(git('archive', '--format=zip', '--prefix=CORA-main/',
-                                  'cde130d8de190ff430d3551ca6ae3abf5ad8376c'))
+            write_git_zip(stale, 'cde130d8de190ff430d3551ca6ae3abf5ad8376c')
             self.assertEqual(observe(stale, self.prompt, pins), (False, False))
             self.assertEqual(observe(Path(folder) / 'absent.zip', self.prompt, pins), (False, False))
             self.assertEqual(observe(archive, self.prompt, pins), (True, True))

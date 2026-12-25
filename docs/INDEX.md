@@ -41,7 +41,7 @@ The [README](../README.md) is the **compressed public front door**: outcome, met
 
 **Assurance counting boundary:** The contract-path index contains **2 contract bindings** with scope `INTERNAL_ASSURANCE`; the separate [capability atlas](../.cora/assurance/capability-atlas.json) inventories **6 assurance files** under `repository_surfaces.assurance_records`. These are different source inventories, not conflicting counts or proof of external acceptance.
 
-**Archive invariant:** `docs/archive/` contains immutable historical Git blobs; [the relocation map](../.cora/layout-migration.json) records original-to-current paths and protected exceptions. Historical text is not rewritten, not product authority and not a safe-deletion signal. Read current procedures above before relying on old decisions.
+**Archive invariant:** `docs/archive/` contains immutable historical Git blobs; [the relocation map](../.cora/layout-migration.json) records the historical Markdown/fixture moves and protected exceptions. [Object census and local receipt archive](ENGINEERING_DEBT.md#object-census--finite-source-boundary) govern the later byte-identical receipt migration. Historical text is not rewritten, not product authority and not a safe-deletion signal. Read current procedures above before relying on old decisions.
 
 ## Current documentation ownership and retention
 

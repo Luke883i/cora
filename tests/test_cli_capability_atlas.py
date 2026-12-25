@@ -123,6 +123,78 @@ class CapabilityAtlasTests(unittest.TestCase):
         self.assertTrue(all(x["test_execution"]=="NOT_ATTESTED_BY_SOURCE" for x in r["commands"]))
         self.assertTrue(CAP.replay(ROOT, r))
 
+    def test_object_census_denominator_arcs_and_replay(self):
+        from cora.evidence import domain_hash
+        receipt = CAP.object_census(ROOT)
+        tracked = set(g(ROOT, "ls-tree", "-r", "--name-only", "HEAD").splitlines())
+        self.assertEqual({row["path"] for row in receipt["files"]}, tracked)
+        self.assertEqual(len(receipt["files"]), len(tracked))
+        self.assertEqual({row["path"] for row in receipt["documents"]},
+                         {p for p in tracked if p.endswith((".md", ".markdown"))})
+        ids = {n["id"] for n in receipt["nodes"]}
+        self.assertEqual(len(ids), len(receipt["nodes"]))
+        self.assertTrue(all(a["source"] in ids and a["target"] in ids for a in receipt["arcs"]))
+        self.assertEqual(receipt["authority"], "NONE")
+        self.assertTrue(all(not r["safe_to_delete"] for r in receipt["files"]))
+        self.assertTrue(CAP.replay_object_census(ROOT, receipt))
+        # Recomputed self-digests cannot turn an omitted object/arc or an
+        # invented runtime/deletion decision into original Git evidence.
+        from unittest.mock import patch
+        for field, altered in (("files", receipt["files"][1:]),
+                               ("arcs", receipt["arcs"][1:]),
+                               ("documents", receipt["documents"][1:]),
+                               ("runtime", "PASS"), ("authority", "APPROVED")):
+            forged = dict(receipt, **{field: altered})
+            forged["receipt_digest"] = domain_hash("CORA:object-census:1",
+                {k:v for k,v in forged.items() if k != "receipt_digest"})
+            # One full native negative replay; the other fault classes test
+            # the same comparison against the already independently rebuilt receipt.
+            if field == "files":
+                with self.assertRaises(ValueError):
+                    CAP.replay_object_census(ROOT, forged)
+            else:
+                with patch.object(CAP, "object_census", return_value=receipt), self.assertRaises(ValueError):
+                    CAP.replay_object_census(ROOT, forged)
+
+    def test_archived_local_receipts_are_original_bytes(self):
+        base = "d3b8810e15e34c448061f4d9839f749f33ccb9ff"
+        old = [p for p in g(ROOT, "ls-tree", "-r", "--name-only", base, "docs/verification").splitlines()
+               if Path(p).name.startswith("PR") and p.endswith("_LOCAL_RESULT.json")]
+        self.assertEqual(len(old), 11)
+        current = set(g(ROOT, "ls-tree", "-r", "--name-only", "HEAD").splitlines())
+        for path in old:
+            dest = "docs/verification/retired/" + Path(path).name
+            self.assertNotIn(path, current)
+            self.assertIn(dest, current)
+            self.assertEqual(g(ROOT, "rev-parse", base + ":" + path),
+                             g(ROOT, "rev-parse", "HEAD:" + dest))
+        self.assertIn("docs/verification/V1_EXPERIMENTAL_SATURATION.json", current)
+        self.assertIn("docs/verification/SELECTION_1M.json", current)
+        # Keep the qualified epoch witness ancestral, not a permanent ban on
+        # future runtime or repository changes. The eleven archive checks above
+        # always apply to current HEAD, independently of this historical slice.
+        witness = "04b0bcf1cc8a9dd06fd031fb4ae207151fe939fb"
+        g(ROOT, "merge-base", "--is-ancestor", witness, "HEAD")
+        later = set(g(ROOT, "diff", "--name-only", witness, "HEAD").splitlines())
+        epoch_head = "HEAD" if later <= CAP.EPOCH_EDITS else witness
+        proof = CAP.epoch_contraction(ROOT, base, epoch_head)
+        self.assertEqual((proof["retired"], proof["retired_bytes"], proof["active_before"],
+                          proof["active_after"]), (11, 14675, 13, 2))
+        self.assertEqual(proof["active_before_bytes"] - proof["active_after_bytes"], 14675)
+        self.assertEqual(proof["authority"], "NONE")
+        _, before = CAP.source_at(ROOT, base)
+        _, after = CAP.source_at(ROOT, epoch_head)
+        self.assertEqual(len(proof["objects"]), len(before))
+        moves = CAP.contraction_map(before, after)
+        old, new = next(iter(moves.items()))
+        for forged in ({k:v for k,v in after.items() if k != new},
+                       dict(after, **{new: before["README.md"]}),
+                       dict(after, **{old: before[old]}),
+                       dict(after, **{"src/cora/cli.py": before["README.md"]}),
+                       dict(after, **{"docs/AGENT_ADOPTION.md": before["README.md"]})):
+            with self.assertRaises(ValueError):
+                CAP.contraction_map(before, forged)
+
     def test_02_forged_receipt_fails_and_dirty_tree_not_authoritative(self):
         original = CAP.check(ROOT)
         forged = copy.deepcopy(original)

@@ -200,6 +200,7 @@ README_SECTION_ORDER = (
     r"^## First five minutes\b",
     "^" + re.escape(PROJECT_PATH_A) + "$",
     r"^## Path B — authorized coding agent and local CORA-ENGINE$",
+    r"^## Engineering map\b",
     r"^## What works today\b",
     r"^## One-Run\b",
     r"^## How CORA works\b",
@@ -207,7 +208,6 @@ README_SECTION_ORDER = (
     r"^## Final Experimental Baseline\b",
     r"^## Documentation by goal\b",
     r"^## Operating boundaries\b",
-    r"^## Engineering map\b",
 )
 
 README_SPECIFIC_TRUTHS = (
@@ -247,9 +247,9 @@ README_FRONTIER_REQUIRED = (
     "`--portable-link`",
     "`cora:process-run`",
     "executes zero additional owners",
-    "| **Product** | Target owner defines observable outcome",
-    "| **Software** | Agent implements",
-    "| **Repository** | Two Git identities",
+    "the target owner defines outcomes",
+    "the agent implements",
+    "compare BASE/HEAD and replay",
     "[Portable-link details](docs/CLI_REFERENCE.md)",
 )
 README_FRONTIER_FORGERIES = (
@@ -531,7 +531,7 @@ def verify_multichannel_intro(readme: str) -> list[str]:
                      "**Engineering evidence for AI-assisted software changes.**",
                      "**CORA supports justified engineering decisions under incomplete information.**"),
         "chain": ("the proposed change", "the source evidence", "tests or counterexamples",
-                  "the work still needed", "exact Git SHA + evidence dossier"),
+                  "the work still needed"),
         "boundaries": ("**Product**", "**software**", "**repository**", "not a coding agent"),
         "audience": ("**Recommended use:**", "**Audience and conditions:**",
                      "**Open source license:**", "[MIT](LICENSE)", "Python 3.11+"),
@@ -547,7 +547,8 @@ def verify_multichannel_intro(readme: str) -> list[str]:
         if marker not in intro:
             errors.append("cto-intro-general-definition-missing:" + name)
     fence = chr(96) * 3
-    if intro.count(fence + "text\n") != 1 or intro.count(fence + "\n") != 1:
+    path = readme.split(PROJECT_PATH_A, 1)[-1].split("## Path B", 1)[0]
+    if path.count(fence + "text\n") != 1 or path.count(fence + "\n") != 1:
         errors.append("cto-diagram-structure")
     # Bounded editorial check: the nonclaims belong to the research question,
     # not merely to an unrelated disclaimer elsewhere in the README.
@@ -869,7 +870,7 @@ def verify_project_zip_lifecycle(readme: str, adoption: str,
     ]
     if not path or any(x < 0 for x in offsets) or offsets != sorted(offsets):
         errors.append("project-readme-beginner-journey-drift")
-    figure = readme.split("## First five minutes", 1)[0]
+    figure = path
     for term in ("TARGET Git repository = application source of truth",
                  "CORA source ZIP = optional read-only reference (no Git history)",
                  "ChatGPT Project = canonical prompt + authorized attachments, not a runner",
@@ -972,6 +973,101 @@ def verify_method_crosswalk(readme: str, crosswalk: str, index: str) -> list[str
     return sorted(set(errors))
 
 
+def verify_readme_reader_coherence(readme: str) -> list[str]:
+    """Finite cross-section quality cuts; not a human comprehension score."""
+    visible = public_markdown(readme)
+    intro = visible.split("## First five minutes", 1)[0]
+    errors = []
+    # These are data bindings to the named, immutable Epoch 1 source tree,
+    # not a preference for a particular sentence or exact Markdown spacing.
+    rows = re.findall(r"(?m)^\|\s*([^|\n]+?)\s*\|\s*([0-9]+)\s*\|\s*([0-9,.]+)\s*\|\s*$", intro)
+    measured = [(name, int(count), int(kb.replace(",", "").replace(".", "")))
+                for name, count, kb in rows if re.fullmatch(r"[0-9,]+\.[0-9]{3}", kb)]
+    if (len(measured) != 3 or [(n, b) for _, n, b in measured] !=
+            [(66, 1005037), (24, 458869), (273, 4421141)] or
+            not all(token in name for (name, _, _), token in zip(measured, ("src/cora/", "tools/", "tests/")))):
+        errors.append("reader-coherence-early-anatomy")
+    # Reader task, not a prescribed sentence. Scope these properties to the
+    # actual first request; an unrelated disclaimer cannot repair a false task.
+    start = visible.split("## First five minutes", 1)[-1].split(PROJECT_PATH_A, 1)[0]
+    requests = re.findall(r"(?m)^\*\*First message:\*\* (.+)$", start)
+    if len(requests) != 1:
+        errors.append("reader-coherence-first-task")
+    else:
+        task = requests[0].lower()
+        groups = (r"study|analyse|analyze|inspect", r"product", r"software", r"repository",
+                  r"history", r"evidence|proof", r"unknown|gap|missing", r"next.*check",
+                  r"recommend.*git history|git history.*recommend",
+                  r"one-run", r"only.*authoriz.*runner|authoriz.*runner.*required",
+                  r"do not write|no writes|read.only")
+        if not all(re.search(group, task) for group in groups):
+            errors.append("reader-coherence-first-task")
+        if re.search(r"\b(?:write now|commit immediately|merge now|without (?:an )?authorized runner|skip history checks)\b", task):
+            errors.append("reader-coherence-first-task-promotion")
+    # One worked case, distinct ordered stages and a discriminating observable
+    # at each stage. Accept alternative vocabulary and wrapped sentences.
+    lifecycle = visible.split("### Example prompts", 1)
+    body = lifecycle[1].split("\n**1.", 1)[0] if len(lifecycle) == 2 else ""
+    stages = re.findall(r"(?m)^\|\s*(Foundation|Development|Evolution|Maintenance)\s*\|([^|\n]+)\|([^|\n]+)\|\s*$", body)
+    if [row[0] for row in stages] != ["Foundation", "Development", "Evolution", "Maintenance"]:
+        errors.append("reader-coherence-lifecycle-order")
+    else:
+        goals = [" ".join(row[1].lower().split()) for row in stages]
+        prompts = [" ".join(row[2].lower().split()) for row in stages]
+        requirements = ((r"permission|role|who can", r"acceptance|test", r"owner|review"),
+                        (r"restart|reboot", r"invalid|fail|reject", r"base/head|before.*after"),
+                        (r"persist|data", r"consumer|dependen", r"replay|requalif"),
+                        (r"duplicat|reduc|simplif", r"compar|equivalen", r"rollback|revert"))
+        if len(set(goals)) != 4 or len(set(prompts)) != 4:
+            errors.append("reader-coherence-generic-lifecycle")
+        for (stage, goal, prompt), patterns in zip(stages, requirements):
+            if not all(re.search(pattern, goal + " " + prompt, re.I) for pattern in patterns):
+                errors.append("reader-coherence-lifecycle-evidence:" + stage)
+    # A command without an explanation of what to inspect is not onboarding.
+    run = visible.split("## One-Run", 1)
+    body = run[1].split("\n## ", 1)[0] if len(run) == 2 else ""
+    prose = re.sub(r"```.*?```", "", body, flags=re.S).lower()
+    if not all(re.search(pattern, prose) for pattern in
+               (r"json", r"html", r"obligation", r"gap|unknown", r"inspect|read|open")):
+        errors.append("reader-coherence-one-run-output")
+    if not all(re.search(pattern, prose) for pattern in
+               (r"runtime obligation|native behavior", r"missing|open", r"external acceptance")):
+        errors.append("reader-coherence-result-decision")
+    for pattern in (r"json (?:dossier|report) (?:authorizes|approves) (?:merge|release)",
+                    r"html atlas (?:proves|certifies) (?:target runtime|product acceptance)",
+                    r"source pass (?:settles|proves) external acceptance"):
+        if re.search(pattern, prose):
+            errors.append("reader-coherence-result-promotion")
+    # Reject full-table invention. Native tests independently derive these
+    # labels and counts from the committed atlas; spelling variants remain prose.
+    families = visible.split("## Engineering map", 1)[-1].split("\n## ", 1)[0]
+    counts = [int(n) for n in re.findall(r"(?m)^\|[^|\n]+?\(([0-9]+)\)\s*\|", families)]
+    if sorted(counts) != [2, 2, 4, 7, 12, 13, 15, 16]:
+        errors.append("reader-coherence-core-inventory")
+    # Reject duplicate substantial prose across the document; do not score
+    # repeated technical terms, commands, headers or navigation links.
+    plain = re.sub(r"```.*?```", "", visible, flags=re.S)
+    seen = set()
+    fingerprints = []
+    for para in re.split(r"\n\s*\n", plain):
+        if para.lstrip().startswith(("#", "|", "[", "<", "![")):
+            continue
+        words = re.findall(r"[\w]+", para.lower())
+        key = tuple(words)
+        if len(words) >= 24 and key in seen:
+            errors.append("reader-coherence-duplicate-prose")
+        seen.add(key)
+        if len(words) >= 24:
+            shingles = {tuple(words[i:i+4]) for i in range(len(words)-3)}
+            for previous in fingerprints:
+                if min(len(previous), len(shingles)) * 10 >= max(len(previous), len(shingles)) * 9:
+                    if len(previous & shingles) * 10 >= len(previous | shingles) * 9:
+                        errors.append("reader-coherence-near-duplicate-prose")
+                        break
+            fingerprints.append(shingles)
+    return sorted(set(errors))
+
+
 def verify_progressive_readme(readme: str) -> list[str]:
     """Verify finite source navigation; not human usability or semantic completeness."""
     readme = public_markdown(readme)
@@ -989,28 +1085,30 @@ def verify_progressive_readme(readme: str) -> list[str]:
             "\n## Operating boundaries", 1)[0]
     except IndexError:
         return sorted(set(errors + ["navigation-section-missing"]))
-    prefix = section.split("<details>", 1)[0]
-    for reader, destinations in NAVIGATION_READERS.items():
-        label = "**" + reader + ":**"
-        candidate = next((line for line in prefix.splitlines() if label in line), "")
-        if not candidate or any(dest not in candidate for dest in destinations):
+    # A single reader/lens route, not two copies of the navigation catalog.
+    # Match destinations, not link captions or physical line wrapping.
+    lenses = ("Product", "Software", "Evidence and DoD", "Governance", "Repository")
+    routes = re.findall(r"(?ms)^\*\*([^*\n]+):\*\* (.*?)(?=\n\s*\n|\Z)", section)
+    selected = [(name, body) for name, body in routes if name in NAVIGATION_READERS]
+    if [name for name, _ in selected] != list(NAVIGATION_READERS):
+        errors.append("navigation-reader-cardinality-or-order")
+    if re.search(r"</?(?:details|summary)\b", section, re.I):
+        errors.append("navigation-competing-catalog")
+    for reader, lens in zip(NAVIGATION_READERS, lenses):
+        bodies = [body for name, body in selected if name == reader]
+        if len(bodies) != 1:
             errors.append("navigation-reader-route:" + reader)
-    blocks = re.findall(r"<details>\s*<summary>([^<\n]+)</summary>(.*?)</details>",
-                        section, flags=re.DOTALL)
-    if (section.count("<details>") != len(NAVIGATION_LENSES) or
-        section.count("</details>") != len(NAVIGATION_LENSES) or
-        section.count("<summary>") != len(NAVIGATION_LENSES) or
-        len(blocks) != len(NAVIGATION_LENSES) or "<details open" in section):
-        errors.append("navigation-disclosure-unbalanced")
-    names = [m[0].split(" | ", 1)[0] for m in blocks]
-    if names != list(NAVIGATION_LENSES):
-        errors.append("navigation-lenses-duplicated-or-reordered")
-    for (name, body), expected in zip(blocks, NAVIGATION_LENSES):
-        if name.split(" | ", 1)[0] != expected:
             continue
-        for target in NAVIGATION_LENSES[expected]:
-            if target not in body:
-                errors.append("navigation-lens-target:" + expected + ":" + target)
+        body = bodies[0]
+        destinations = set(markdown_links(body))
+        if not set(NAVIGATION_READERS[reader]) <= destinations:
+            errors.append("navigation-reader-route:" + reader)
+        markers = re.findall(r"\*\*([^*]+):\*\*", body)
+        if markers != [lens]:
+            errors.append("navigation-lenses-duplicated-or-reordered")
+        for target in NAVIGATION_LENSES[lens]:
+            if target not in destinations:
+                errors.append("navigation-lens-target:" + lens + ":" + target)
     for term in ("**Decision rights are external:**", "**Source of record:**",
                  "**Why:**", "**Runtime:**", "**Read in order:**"):
         if term not in section:
@@ -1020,6 +1118,7 @@ def verify_progressive_readme(readme: str) -> list[str]:
         errors.append("navigation-authority-promotion")
     if re.search(r"<(?:script|iframe|object|embed)\b", section, re.I):
         errors.append("navigation-unsupported-interaction")
+    errors.extend(verify_readme_reader_coherence(readme))
     errors.extend(verify_readme_semantics(readme))
     errors.extend(verify_multichannel_intro(readme))
     errors.extend(verify_project_first_readme(readme))

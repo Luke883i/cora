@@ -197,7 +197,7 @@ class WorkflowRationalizationTests(unittest.TestCase):
                 'record-exit': 'echo "status=$status" >> "$GITHUB_OUTPUT"',
                 'enforce-exit': 'test "${{ steps.full_native_suite.outputs.status }}" -eq 0',
                 'two-cut-gate': 'needs: [native_suite, source_stress]',
-                'always-execute-gate': 'if: always()',
+                'always-execute-gate': '  verify:\n    needs: [native_suite, source_stress]\n    if: always()',
                 'native-required': 'test "$NATIVE_RESULT" = success',
                 'stress-required': 'test "$STRESS_RESULT" = success',
             }
@@ -207,6 +207,22 @@ class WorkflowRationalizationTests(unittest.TestCase):
             for name, marker in core_required.items():
                 if marker not in core_source:
                     errors.append('core-' + name)
+            # Full packaging and activation must both vote. Keep the
+            # expensive complete-tree witness outside discovery, on its
+            # independent original-Git runner, not an optional sidecar.
+            stress = core_source.split('  source_stress:\n', 1)[-1].split('  verify:\n', 1)[0]
+            witness = stress.split('      - name: Verify complete current and ancestral Project ZIPs in original Git\n', 1)
+            block = witness[1].split('      - name:', 1)[0] if len(witness)==2 else ''
+            if ("ProjectAdapterV2Tests('verify_full_tree_project_zip')" not in block
+                    or 'test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"' not in block
+                    or 'ok=result.wasSuccessful() and result.testsRun==1 and not result.skipped and not result.expectedFailures' not in block
+                    or 'sys.exit(0 if ok else 1)' not in block
+                    or 'id: project_zip_witness' not in block
+                    or "python - <<'PY' || zip_status=$?" not in block
+                    or 'echo "zip_status=$zip_status" >> "$GITHUB_OUTPUT"' not in block
+                    or 'continue-on-error:' in block or '\n        if:' in block
+                    or '      - name: "Enforce complete Project ZIP witness - ${{ steps.project_zip_witness.outputs.diagnostic }}"\n        if: always()\n        run: test "${{ steps.project_zip_witness.outputs.zip_status }}" = 0' not in stress):
+                errors.append('core-project-zip-vote')
             return errors
         self.assertEqual(issues(doc, core), [])
         doc_mutants = (
@@ -220,9 +236,15 @@ class WorkflowRationalizationTests(unittest.TestCase):
             ('echo "status=$status" >> "$GITHUB_OUTPUT"', 'echo "status=0" >> "$GITHUB_OUTPUT"', 'core-record-exit'),
             ('test "${{ steps.full_native_suite.outputs.status }}" -eq 0', 'echo okay', 'core-enforce-exit'),
             ('needs: [native_suite, source_stress]', 'needs: [source_stress]', 'core-two-cut-gate'),
-            ('if: always()', 'if: success()', 'core-always-execute-gate'),
+            ('  verify:\n    needs: [native_suite, source_stress]\n    if: always()', '  verify:\n    needs: [native_suite, source_stress]\n    if: success()', 'core-always-execute-gate'),
             ('test "$NATIVE_RESULT" = success', 'echo skip-native', 'core-native-required'),
             ('test "$STRESS_RESULT" = success', 'echo skip-stress', 'core-stress-required'),
+            ("ProjectAdapterV2Tests('verify_full_tree_project_zip')", "ProjectAdapterV2Tests('test_source_contract_and_external_consumers')", 'core-project-zip-vote'),
+            ('sys.exit(0 if ok else 1)', 'sys.exit(0)', 'core-project-zip-vote'),
+            ('echo "zip_status=$zip_status" >> "$GITHUB_OUTPUT"', 'echo "zip_status=0" >> "$GITHUB_OUTPUT"', 'core-project-zip-vote'),
+            ('run: test "${{ steps.project_zip_witness.outputs.zip_status }}" = 0', 'run: echo bypass', 'core-project-zip-vote'),
+            ('        if: always()\n        run: test "${{ steps.project_zip_witness.outputs.zip_status }}" = 0', '        if: success()\n        run: test "${{ steps.project_zip_witness.outputs.zip_status }}" = 0', 'core-project-zip-vote'),
+            ('- name: Verify complete current and ancestral Project ZIPs in original Git\n', '- name: Verify complete current and ancestral Project ZIPs in original Git\n        continue-on-error: true\n', 'core-project-zip-vote'),
         )
         for old, new, expected in doc_mutants:
             with self.subTest(falsifier=expected):
@@ -270,6 +292,7 @@ class WorkflowRationalizationTests(unittest.TestCase):
                     fixture = root / 'emitter.py'
                     fixture.write_text('import sys\nstatus=int(sys.argv[1])\n'
                                        'print("FAIL: test_frozen_oracle (fixture)") if status == 1 else None\n'
+                                       'print(\'ERROR: test_frozen_oracle (fixture)\\nTraceback (most recent call last):\\n  File \"/private/runner/tests/test_frozen_oracle.py\", line 37, in test_frozen_oracle\\n    secret_fixture_text\\nAssertionError: private_message\') if status == 2 else None\n'
                                        'print("Ran 2 tests in 0.1s") if status != 124 else print("partial trace")\n'
                                        'raise SystemExit(status)\n', encoding='utf-8')
                     local_log = root / 'first-run.log'
@@ -277,7 +300,7 @@ class WorkflowRationalizationTests(unittest.TestCase):
                     block = (block.replace(invocation, '"$ORACLE_PYTHON" "$ORACLE_FIXTURE" "$ORACLE_EXIT"')
                              .replace(log, str(local_log))
                              .replace('${{ github.event.pull_request.head.sha || github.sha }}', sha))
-                    for status in (0, 1, 124):
+                    for status in (0, 1, 2, 124):
                         with self.subTest(status=status):
                             local_output.write_text('', encoding='utf-8')
                             env = {**os.environ, 'GITHUB_OUTPUT': str(local_output),
@@ -287,8 +310,13 @@ class WorkflowRationalizationTests(unittest.TestCase):
                                                     capture_output=True, text=True, timeout=15)
                             self.assertEqual(result.returncode, 0, result.stderr)
                             observed = dict(line.split('=', 1) for line in local_output.read_text().splitlines())
+                            expected_failure = 'test_frozen_oracle' if status in (1, 2) else 'NO_NAMED_FAIL'
+                            if status == 2 and capture == 'full_native_suite':
+                                expected_failure += '@test_frozen_oracle.py:37'
                             self.assertEqual(observed, {'status':str(status), 'ran':'UNKNOWN' if status == 124 else '2',
-                                'failures':'test_frozen_oracle' if status == 1 else 'NO_NAMED_FAIL'})
+                                'failures':expected_failure})
+                            self.assertNotIn('private', local_output.read_text())
+                            self.assertNotIn('secret_fixture_text', local_output.read_text())
                             self.assertEqual(local_log.read_text(), result.stdout)
                             enforced = subprocess.run(['bash','-e','-c',gate.replace(
                                 '${{ steps.'+capture+'.outputs.status }}', observed['status'])],
