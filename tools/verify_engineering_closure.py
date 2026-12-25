@@ -635,20 +635,23 @@ def readme_source_boundaries(readme: str) -> bool:
 
     Use the first-read surface only; external runtime evidence is a separate gate.
     """
-    first_read = "\n".join(readme.splitlines()[:55])
-    roles = {
-        label.lower(): description.lower()
-        for label, description in re.findall(
-            r"\*\*(Product|software|repository)\*\*\s*=\s*([^;\n]+)",
-            first_read, flags=re.IGNORECASE)
-    }
-    required = {
-        "product": ("assurance",),
-        "software": ("`cora`", "cli", "verifier"),
-        "repository": ("git", "source", "ci"),
-    }
-    return all(all(token in roles.get(role, "") for token in tokens)
-               for role, tokens in required.items())
+    visible = re.sub(r"<!--.*?(?:-->|$)", "", readme, flags=re.S)
+    parts = visible.split("## First five minutes", 1)
+    if len(parts) != 2:
+        return False
+    matches = re.findall(r"\*\*(Product|software|repository)\*\*\s*=\s*([^;\n]+)",
+                         parts[0], flags=re.IGNORECASE)
+    if len(matches) != 3 or len({name.lower() for name, _ in matches}) != 3:
+        return False
+    roles = {name.lower(): description.lower() for name, description in matches}
+    required = {"product": ("assurance",), "software": ("`cora`", "cli", "verifier"),
+                "repository": ("git", "source", "ci")}
+    contradictions = {"product": r"\bnot (?:an? )?(?:engineering )?assurance\b",
+                      "software": r"\b(?:autonomous coding agent|not (?:the |a )?`?cora`? cli)\b",
+                      "repository": r"\b(?:source is (?:the )?deployed runtime|not (?:git )?source)\b"}
+    return all(all(token in roles[role] for token in terms)
+               and not re.search(contradictions[role], roles[role])
+               for role, terms in required.items())
 
 
 def analyze(repo: Path, revision: str = "HEAD", *, equivalence_base: str | None = None) -> dict:

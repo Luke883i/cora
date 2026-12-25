@@ -163,6 +163,21 @@ class ProgressiveDocumentationTests(unittest.TestCase):
                           source.replace("| 66 | 1,005.037 |", "|   66   |   1,005.037   |", 1),
                           source.replace("[Getting started]", "[Start here]", 1)):
             self.assertEqual(check(candidate), [])
+        first_task = next(line for line in source.splitlines() if line.startswith("**First message:**"))
+        for candidate, issue in (
+            (source.replace(first_task, "**First message:** Use CORA for everything.", 1), "reader-coherence-first-task"),
+            (source.replace(first_task, first_task + " Commit immediately.", 1), "reader-coherence-first-task-promotion"),
+            (source.replace(output, output + " The JSON dossier authorizes merge.", 1), "reader-coherence-result-promotion"),
+            (source.replace("Git evidence (12)", "Git evidence (13)", 1), "reader-coherence-core-inventory"),
+            (source + "\n\n" + duplicate.replace("Operators", "Expert operators", 1) + "\n", "reader-coherence-near-duplicate-prose"),
+        ):
+            self.assertNotEqual(candidate, source)
+            self.assertIn(issue, check(candidate))
+        alternate = ("**First message:** Analyze the product, software and repository before changes. "
+                     "Map consumers and history, collect evidence, identify gaps and next checks. "
+                     "Recommend complete Git history. Comprehensive One-Run only with an authorized runner. No writes.")
+        self.assertNotEqual(first_task, alternate)
+        self.assertEqual(check(source.replace(first_task, alternate, 1)), [])
         nav = DOC.verify_progressive_readme
         self.assertEqual(nav(source.replace("[Getting started]", "[Start here]", 1)), [])
         self.assertEqual(nav(source.replace(" · [Architecture](docs/ARCHITECTURE.md). **Product:**",
@@ -182,6 +197,21 @@ class ProgressiveDocumentationTests(unittest.TestCase):
             totals[group + "_bytes"] += size
         self.assertEqual([(totals[k+"_files"], totals[k+"_bytes"]) for k in ("core", "tools", "support")],
                          [(66, 1005037), (24, 458869), (273, 4421141)])
+
+    def test_core_family_table_matches_canonical_atlas(self):
+        import re
+        from collections import Counter
+        atlas = json.loads((ROOT / ".cora/assurance/capability-atlas.json").read_text("utf-8"))
+        names = {"Git evidence": "git-evidence", "Workflow": "workflow-governance",
+                 "Method synthesis": "method-synthesis", "Forensics/debt": "forensic-debt",
+                 "Maintenance": "controlled-maintenance", "Agent/DevOps": "agent-devops",
+                 "ZIP/runtime": "zip-runtime", "Finite models": "finite-models"}
+        expected = Counter(c["family"] for c in atlas["commands"])
+        section = self.readme.split("## Engineering map", 1)[1].split("\n## ", 1)[0]
+        rows = re.findall(r"(?m)^\|\s*([^|\n]+?)\s+\(([0-9]+)\)\s*\|", section)
+        self.assertEqual(len(rows), len(names))
+        self.assertEqual({names[n.strip()]: int(k) for n, k in rows}, dict(expected))
+        self.assertEqual(sum(expected.values()), 71)
 
     def test_public_readme_claims_and_routes_cannot_hide_in_comments(self):
         """A visible claim must not be discharged by hidden source text."""
@@ -951,7 +981,9 @@ class ProgressiveDocumentationTests(unittest.TestCase):
             'docs/AGENT_ADOPTION.md': 'CORA **governs evidence and review** for a coding assistant; it does not write product code or authorize merging.',
             'docs/AI_CODE_ASSURANCE.md': 'CORA governs the coding agent; it is not a second agent and confers no merge, release or deletion authority.',
         }
-        why = 'CI can pass while an issue fails after restart; unresolved risks remain.'
+        why = next(line.split("**Why it matters:**", 1)[1].strip()
+                   for line in source['README.md'].splitlines()
+                   if line.startswith("**Why it matters:**"))
         self.assertEqual(source['README.md'].count(why), 1)
         self.assertTrue(all(source[p].count(anchor) == 1 for p, anchor in anchors.items()))
         # These assertions are the expected counterexamples, not inferred from

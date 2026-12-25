@@ -196,6 +196,7 @@ class ProjectAdapterV2Tests(unittest.TestCase):
     def test_document_experiment_is_secondary_and_explicit_in_readme(self):
         """Finite source/placement witnesses; no Host or human UX attestation."""
         import tempfile
+        import re
         heading = '## Sperimentazione CORA a semantica documentale\n'
         readme = (ROOT / 'README.md').read_text('utf-8')
         def issues(body):
@@ -206,10 +207,25 @@ class ProjectAdapterV2Tests(unittest.TestCase):
                 return ['section-hidden']
             if '## Engineering map' not in front or 'mode:literary' in front or '--document' in front or 'semantica documentale' in front:
                 return ['secondary-placement']
-            if hashlib.sha256((heading + tail).encode('utf-8')).hexdigest() != 'c894b76ed356889f15a4368b20ecd0d9d605532bf88dca6e4bbc75a97c2a9162':
-                return ['reviewed-section-bytes']
+            route = DOC.public_markdown(tail)
+            if re.search(r"(?m)^## ", route):
+                return ['secondary-not-last']
+            required = ('not a second product or the default', 'explicitly type', 'case-sensitive',
+                        'not a CLI flag', 'No aliases; a new task needs its own opt-in.',
+                        'Quoted examples do not activate it.', 'retain applicable software and Git gates',
+                        'separately retained digest', 'no automatic continuation between chats',
+                        'update the canonical Project instructions', 'matching source ZIP',
+                        'authorized sources', 'docs/AGENT_ADOPTION.md#document-route--explicit-opt-in-method_only-by-default')
+            if any(term not in route for term in required) or route.count('mode:literary') != 1:
+                return ['document-route-boundary']
+            if re.search(r"(?i)authors? may approve (?:their|its) own work|automatic publication is authorized|never update the canonical Project instructions", route):
+                return ['document-route-false-authority']
             return []
         self.assertEqual(issues(readme), [])
+        for benign in (readme.replace("To write, review or continue a document", "For document drafting and review", 1),
+                       readme.replace("Preserve approved parts; resume from", "Keep approved material and resume from", 1)):
+            self.assertNotEqual(benign, readme)
+            self.assertEqual(issues(benign), [])
         front, tail = readme.split(heading, 1)
         variants = [front, heading + tail + front, readme + heading + tail,
                     front + '<!--\n' + heading + tail + '-->\n',

@@ -63,14 +63,29 @@ class EngineeringKnowledgeClosureTests(unittest.TestCase):
     def test_reader_roles_preserve_semantic_boundaries_without_legacy_slogan(self):
         readme = (ROOT / "README.md").read_text("utf-8")
         self.assertTrue(ekc.readme_source_boundaries(readme))
-        for old, new in (
-            ("engineering assurance", "unrelated marketing"),
-            ("the `cora` CLI and verifiers", "an autonomous coding agent"),
-            ("Git source, contracts and CI", "unattributed slides"),
-        ):
-            with self.subTest(mutant=old):
-                self.assertFalse(ekc.readme_source_boundaries(readme.replace(old, new, 1)))
-        self.assertFalse(ekc.readme_source_boundaries("\n" * 60 + readme))
+        import re
+        for label, wrong in (("Product", "unrelated marketing"),
+                             ("software", "an autonomous coding agent"),
+                             ("repository", "unattributed slides")):
+            with self.subTest(role=label):
+                pattern = r"(\*\*" + label + r"\*\*\s*=\s*)[^;\n|]+"
+                mutant, count = re.subn(pattern, lambda m: m[1] + wrong + " ", readme,
+                                        count=1, flags=re.I)
+                self.assertEqual(count, 1)
+                self.assertNotEqual(mutant, readme)
+                self.assertFalse(ekc.readme_source_boundaries(mutant))
+        front, rest = readme.split("## First five minutes", 1)
+        self.assertFalse(ekc.readme_source_boundaries("## First five minutes" + rest + front))
+        self.assertFalse(ekc.readme_source_boundaries(front + "\n**software** = fake\n## First five minutes" + rest))
+        self.assertFalse(ekc.readme_source_boundaries("<!--" + front + "-->\n## First five minutes" + rest))
+        for old, contradictory in (("engineering assurance for AI-assisted development", "not engineering assurance for AI-assisted development"),
+                                   ("the `cora` CLI", "an autonomous coding agent using the `cora` CLI"),
+                                   ("Git source, contracts and CI", "Git source is the deployed runtime, with contracts and CI")):
+            mutant = readme.replace(old, contradictory, 1)
+            self.assertNotEqual(mutant, readme)
+            self.assertFalse(ekc.readme_source_boundaries(mutant))
+        self.assertTrue(ekc.readme_source_boundaries("\n" * 60 + readme))
+        self.assertTrue(ekc.readme_source_boundaries(readme.replace("the `cora` CLI", "the local `cora` CLI", 1)))
 
     def test_report_tampering_and_source_promotions_refused(self):
         report = ekc.analyze(ROOT, self.sha)

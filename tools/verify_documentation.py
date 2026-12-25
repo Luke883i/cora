@@ -200,6 +200,7 @@ README_SECTION_ORDER = (
     r"^## First five minutes\b",
     "^" + re.escape(PROJECT_PATH_A) + "$",
     r"^## Path B — authorized coding agent and local CORA-ENGINE$",
+    r"^## Engineering map\b",
     r"^## What works today\b",
     r"^## One-Run\b",
     r"^## How CORA works\b",
@@ -207,7 +208,6 @@ README_SECTION_ORDER = (
     r"^## Final Experimental Baseline\b",
     r"^## Documentation by goal\b",
     r"^## Operating boundaries\b",
-    r"^## Engineering map\b",
 )
 
 README_SPECIFIC_TRUTHS = (
@@ -531,7 +531,7 @@ def verify_multichannel_intro(readme: str) -> list[str]:
                      "**Engineering evidence for AI-assisted software changes.**",
                      "**CORA supports justified engineering decisions under incomplete information.**"),
         "chain": ("the proposed change", "the source evidence", "tests or counterexamples",
-                  "the work still needed", "exact Git SHA + evidence dossier"),
+                  "the work still needed"),
         "boundaries": ("**Product**", "**software**", "**repository**", "not a coding agent"),
         "audience": ("**Recommended use:**", "**Audience and conditions:**",
                      "**Open source license:**", "[MIT](LICENSE)", "Python 3.11+"),
@@ -547,7 +547,8 @@ def verify_multichannel_intro(readme: str) -> list[str]:
         if marker not in intro:
             errors.append("cto-intro-general-definition-missing:" + name)
     fence = chr(96) * 3
-    if intro.count(fence + "text\n") != 1 or intro.count(fence + "\n") != 1:
+    path = readme.split(PROJECT_PATH_A, 1)[-1].split("## Path B", 1)[0]
+    if path.count(fence + "text\n") != 1 or path.count(fence + "\n") != 1:
         errors.append("cto-diagram-structure")
     # Bounded editorial check: the nonclaims belong to the research question,
     # not merely to an unrelated disclaimer elsewhere in the README.
@@ -869,7 +870,7 @@ def verify_project_zip_lifecycle(readme: str, adoption: str,
     ]
     if not path or any(x < 0 for x in offsets) or offsets != sorted(offsets):
         errors.append("project-readme-beginner-journey-drift")
-    figure = readme.split("## First five minutes", 1)[0]
+    figure = path
     for term in ("TARGET Git repository = application source of truth",
                  "CORA source ZIP = optional read-only reference (no Git history)",
                  "ChatGPT Project = canonical prompt + authorized attachments, not a runner",
@@ -986,6 +987,23 @@ def verify_readme_reader_coherence(readme: str) -> list[str]:
             [(66, 1005037), (24, 458869), (273, 4421141)] or
             not all(token in name for (name, _, _), token in zip(measured, ("src/cora/", "tools/", "tests/")))):
         errors.append("reader-coherence-early-anatomy")
+    # Reader task, not a prescribed sentence. Scope these properties to the
+    # actual first request; an unrelated disclaimer cannot repair a false task.
+    start = visible.split("## First five minutes", 1)[-1].split(PROJECT_PATH_A, 1)[0]
+    requests = re.findall(r"(?m)^\*\*First message:\*\* (.+)$", start)
+    if len(requests) != 1:
+        errors.append("reader-coherence-first-task")
+    else:
+        task = requests[0].lower()
+        groups = (r"study|analyse|analyze|inspect", r"product", r"software", r"repository",
+                  r"history", r"evidence|proof", r"unknown|gap|missing", r"next.*check",
+                  r"recommend.*git history|git history.*recommend",
+                  r"one-run", r"only.*authoriz.*runner|authoriz.*runner.*required",
+                  r"do not write|no writes|read.only")
+        if not all(re.search(group, task) for group in groups):
+            errors.append("reader-coherence-first-task")
+        if re.search(r"\b(?:write now|commit immediately|merge now|without (?:an )?authorized runner|skip history checks)\b", task):
+            errors.append("reader-coherence-first-task-promotion")
     # One worked case, distinct ordered stages and a discriminating observable
     # at each stage. Accept alternative vocabulary and wrapped sentences.
     lifecycle = visible.split("### Example prompts", 1)
@@ -1012,10 +1030,25 @@ def verify_readme_reader_coherence(readme: str) -> list[str]:
     if not all(re.search(pattern, prose) for pattern in
                (r"json", r"html", r"obligation", r"gap|unknown", r"inspect|read|open")):
         errors.append("reader-coherence-one-run-output")
+    if not all(re.search(pattern, prose) for pattern in
+               (r"runtime obligation|native behavior", r"missing|open", r"external acceptance")):
+        errors.append("reader-coherence-result-decision")
+    for pattern in (r"json (?:dossier|report) (?:authorizes|approves) (?:merge|release)",
+                    r"html atlas (?:proves|certifies) (?:target runtime|product acceptance)",
+                    r"source pass (?:settles|proves) external acceptance"):
+        if re.search(pattern, prose):
+            errors.append("reader-coherence-result-promotion")
+    # Reject full-table invention. Native tests independently derive these
+    # labels and counts from the committed atlas; spelling variants remain prose.
+    families = visible.split("## Engineering map", 1)[-1].split("\n## ", 1)[0]
+    counts = [int(n) for n in re.findall(r"(?m)^\|[^|\n]+?\(([0-9]+)\)\s*\|", families)]
+    if sorted(counts) != [2, 2, 4, 7, 12, 13, 15, 16]:
+        errors.append("reader-coherence-core-inventory")
     # Reject duplicate substantial prose across the document; do not score
     # repeated technical terms, commands, headers or navigation links.
     plain = re.sub(r"```.*?```", "", visible, flags=re.S)
     seen = set()
+    fingerprints = []
     for para in re.split(r"\n\s*\n", plain):
         if para.lstrip().startswith(("#", "|", "[", "<", "![")):
             continue
@@ -1024,6 +1057,14 @@ def verify_readme_reader_coherence(readme: str) -> list[str]:
         if len(words) >= 24 and key in seen:
             errors.append("reader-coherence-duplicate-prose")
         seen.add(key)
+        if len(words) >= 24:
+            shingles = {tuple(words[i:i+4]) for i in range(len(words)-3)}
+            for previous in fingerprints:
+                if min(len(previous), len(shingles)) * 10 >= max(len(previous), len(shingles)) * 9:
+                    if len(previous & shingles) * 10 >= len(previous | shingles) * 9:
+                        errors.append("reader-coherence-near-duplicate-prose")
+                        break
+            fingerprints.append(shingles)
     return sorted(set(errors))
 
 

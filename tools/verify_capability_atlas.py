@@ -242,7 +242,9 @@ RETIRED = "docs/verification/retired/"
 EPOCH_EDITS = {"README.md", "cora.artifact-roles.json", "docs/ENGINEERING_DEBT.md",
                "docs/INDEX.md", "tests/test_cli_capability_atlas.py",
                "tools/verify_capability_atlas.py", "tools/verify_documentation.py",
-               "tests/test_reader_navigation.py", "docs/DOCUMENTATION_DOD.md"}
+               "tests/test_reader_navigation.py", "docs/DOCUMENTATION_DOD.md",
+               "tools/verify_engineering_closure.py", "tests/test_engineering_knowledge_closure.py",
+               "tests/test_project_instructions.py"}
 
 
 def contraction_map(before, after):
