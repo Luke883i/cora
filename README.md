@@ -4,7 +4,7 @@
 
 **Engineering evidence for AI-assisted software changes.**
 
-**CORA supports justified engineering decisions under incomplete information.** An open-source, agent-agnostic engineering assurance framework: derive noncompensatory AND obligations from intent, map implementations and consumers, falsify claims, bind observations to Git and replay evidence for reversible decisions and continuation. Operators **produce reproducible pre/post-merge review reports** connecting the proposed change, the source evidence, tests or counterexamples, and the work still needed.
+**CORA supports justified engineering decisions under incomplete information.** An open-source, agent-agnostic assurance framework for software engineering: derive noncompensatory AND obligations from intent, map implementations and consumers, falsify claims, bind observations to Git and replay evidence for reversible decisions and continuation. Operators **produce reproducible pre/post-merge review reports** connecting the proposed change, the source evidence, tests or counterexamples, and the work still needed.
 
 **CORA is not a coding agent** or runner. CORA-METHOD guides authorized agents; CORA-ENGINE checks Git-bound claims. PASS is scoped.
 
@@ -16,7 +16,7 @@
 | **Software** | Executable code: `cora-engine` for source assurance; `cora-release-verification` for distribution checks. |
 | **Repository** | Version-controlled code, tests, documents and history, not deployment. |
 
-**Relationship:** requirements shape software; Git versions implementations and tests. **For CORA:** **Product** = engineering assurance; **software** = the `cora` CLI and verifiers; **repository** = Git source and assurance. None proves target-product readiness. [Component ownership](docs/ARCHITECTURE.md#three-non-equivalent-boundaries).
+**Relationship:** requirements shape software; Git versions implementations and tests. **For CORA:** **Product** = engineering assurance; **software** = the `cora` CLI and verifiers; **repository** = Git source, contracts and CI. None proves target-product readiness. [Component ownership](docs/ARCHITECTURE.md#three-non-equivalent-boundaries).
 
 **Repository anatomy:** 363 files / 5,885.047 kB (baseline); 66 Core files in `src/cora/`, 24 `tools/`, 273 support (`tests/`, `research/`, contracts, docs). [Measured anatomy and owners](#engineering-map).
 
@@ -186,7 +186,7 @@ For identical obligations and observations, CORA and a complete AND-checklist sh
 
 ## Final Experimental Baseline — bounded evidence
 
-[Final experimental DoD](.cora/contracts/dod/final-experimental-dod.json): **15 SOURCE leaves, 7 EXTERNAL leaves, and 8 aggregate AND gates**. Its **16 realistic fault families** and **2,517 preregistered zero-to-fourway masks** are finite-model cases, **not one million independent source mutations**. **two controlled physical Git repositories** supply bounded counterexamples, not independent target or user acceptance.
+[final experimental DoD](.cora/contracts/dod/final-experimental-dod.json): **15 SOURCE leaves, 7 EXTERNAL leaves, and 8 aggregate AND gates**. Its **16 realistic fault families** and **2,517 preregistered zero-to-fourway masks** are finite-model cases, **not one million independent source mutations**. **two controlled physical Git repositories** supply bounded counterexamples, not independent target or user acceptance.
 
 ## Documentation by goal
 
