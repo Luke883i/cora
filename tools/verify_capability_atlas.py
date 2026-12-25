@@ -244,7 +244,8 @@ EPOCH_EDITS = {"README.md", "cora.artifact-roles.json", "docs/ENGINEERING_DEBT.m
                "tools/verify_capability_atlas.py", "tools/verify_documentation.py",
                "tests/test_reader_navigation.py", "docs/DOCUMENTATION_DOD.md",
                "tools/verify_engineering_closure.py", "tests/test_engineering_knowledge_closure.py",
-               "tests/test_project_instructions.py"}
+               "tests/test_project_instructions.py", ".github/workflows/ci-verify-pull-request.yml",
+               "tests/test_workflow_rationalization.py"}
 
 
 def contraction_map(before, after):

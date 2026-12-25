@@ -270,6 +270,7 @@ class WorkflowRationalizationTests(unittest.TestCase):
                     fixture = root / 'emitter.py'
                     fixture.write_text('import sys\nstatus=int(sys.argv[1])\n'
                                        'print("FAIL: test_frozen_oracle (fixture)") if status == 1 else None\n'
+                                       'print(\'ERROR: test_frozen_oracle (fixture)\\nTraceback (most recent call last):\\n  File \"/private/runner/tests/test_frozen_oracle.py\", line 37, in test_frozen_oracle\\n    secret_fixture_text\\nAssertionError: private_message\') if status == 2 else None\n'
                                        'print("Ran 2 tests in 0.1s") if status != 124 else print("partial trace")\n'
                                        'raise SystemExit(status)\n', encoding='utf-8')
                     local_log = root / 'first-run.log'
@@ -277,7 +278,7 @@ class WorkflowRationalizationTests(unittest.TestCase):
                     block = (block.replace(invocation, '"$ORACLE_PYTHON" "$ORACLE_FIXTURE" "$ORACLE_EXIT"')
                              .replace(log, str(local_log))
                              .replace('${{ github.event.pull_request.head.sha || github.sha }}', sha))
-                    for status in (0, 1, 124):
+                    for status in (0, 1, 2, 124):
                         with self.subTest(status=status):
                             local_output.write_text('', encoding='utf-8')
                             env = {**os.environ, 'GITHUB_OUTPUT': str(local_output),
@@ -287,8 +288,13 @@ class WorkflowRationalizationTests(unittest.TestCase):
                                                     capture_output=True, text=True, timeout=15)
                             self.assertEqual(result.returncode, 0, result.stderr)
                             observed = dict(line.split('=', 1) for line in local_output.read_text().splitlines())
+                            expected_failure = 'test_frozen_oracle' if status in (1, 2) else 'NO_NAMED_FAIL'
+                            if status == 2 and capture == 'full_native_suite':
+                                expected_failure += '@test_frozen_oracle.py:37'
                             self.assertEqual(observed, {'status':str(status), 'ran':'UNKNOWN' if status == 124 else '2',
-                                'failures':'test_frozen_oracle' if status == 1 else 'NO_NAMED_FAIL'})
+                                'failures':expected_failure})
+                            self.assertNotIn('private', local_output.read_text())
+                            self.assertNotIn('secret_fixture_text', local_output.read_text())
                             self.assertEqual(local_log.read_text(), result.stdout)
                             enforced = subprocess.run(['bash','-e','-c',gate.replace(
                                 '${{ steps.'+capture+'.outputs.status }}', observed['status'])],
