@@ -1,6 +1,7 @@
 import copy
+import hashlib
 import unittest
-from cora.portable_assurance import verify_coordination_gate
+from cora.portable_assurance import verify_coordination_gate, verify_project_prompt
 
 class CoordinationGate(unittest.TestCase):
     def envelope(self, stage='PREPARED'):
@@ -29,3 +30,20 @@ class CoordinationGate(unittest.TestCase):
     def test_stage_confused_but_prepared_shape(self):
         r=self.envelope();r['stage']='RECONCILED'
         with self.assertRaises(ValueError):verify_coordination_gate(r,copy.deepcopy(r),stage='PREPARED')
+
+
+class ProjectPromptBinding(unittest.TestCase):
+    def test_generic_and_optional_adapter(self):
+        canonical = b'public method'
+        for full in (canonical, canonical + b'\n\nprivate adapter'):
+            digest = lambda b: hashlib.sha256(b).hexdigest()
+            r = verify_project_prompt(canonical, full, canonical_sha256=digest(canonical), composed_sha256=digest(full))
+            self.assertEqual((r['authority'], r['external']), (0, 'BLOCKED_EXTERNAL'))
+            self.assertNotIn('private adapter', str(r))
+            for bad in (b'changed', canonical+b'\n\n', canonical+b'\nwrong'):
+                with self.assertRaises(ValueError):
+                    verify_project_prompt(canonical, bad, canonical_sha256=digest(canonical), composed_sha256=digest(bad))
+            with self.assertRaises(ValueError):
+                verify_project_prompt(canonical, full+b'!', canonical_sha256=digest(canonical), composed_sha256=digest(full))
+            with self.assertRaises(ValueError):
+                verify_project_prompt(canonical, full, canonical_sha256='0'*64, composed_sha256=digest(full))
