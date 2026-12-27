@@ -749,6 +749,7 @@
       "tests/test_cli_capability_atlas.py",
       "tests/test_comprehensive_history_preflight.py",
       "tests/test_continuous_convergence_contract.py",
+      "tests/test_coordination_gate.py",
       "tests/test_cora_self_closure_ledger.py",
       "tests/test_counterfactual_blindspots.py",
       "tests/test_cross_repository_portability.py",
