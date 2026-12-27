@@ -385,7 +385,15 @@ Read the two logical Markdown Sources and `.cora/contracts/dod/documentation-dod
 from that root, and the PNG for R0 if eligible. Compare actual bytes of the Markdown
 Sources and contract with an independently pinned CORA revision (authorized Git
 readback or previously retained trusted identities); match the installed prompt
-with the canonical text fence. Verify the image against its pinned SHA-256 and
+with the canonical text fence. A separately owned optional Project adapter may be
+appended after exactly two LF bytes; preserve the canonical fence bytes unchanged.
+Independently pin the full composed prompt from its owner and compare actual installed
+bytes; bind canonical and composed SHA-256 separately via `verify_project_prompt`
+in `cora.portable_assurance`. A matching prefix alone is insufficient. The adapter
+adds no authority, cannot override CORA or target gates, and need not be public.
+Keep private adapter content outside CORA; ordinary users need no adapter.
+Source binding is not installed-prompt, semantic compliance or runtime attestation.
+Verify the image against its pinned SHA-256 and
 rights/capability rules separately. Filename, archive comment and self-declared
 manifest are not independent provenance. Never combine revisions or silently
 prefer stale separate uploads. If the ZIP is inaccessible, separately uploaded

@@ -515,7 +515,9 @@ def _validate_current_documentation_dod(historical: dict, current: dict) -> None
                 # Experimental mode:literary and ZIP bootstrap: exact logical Source rebind only.
                 "3b20d9802fb452a5f1ef824ba8a10a8a0f46e4a984dac485715c40f2228187df",
                 # Optional coordination guide: exact METHOD_AND_ROUTING source rebind.
-                "c42b7a34a7925d75758b3e17c52fb7fb06e17a56d298ec1c65a459d8aafafbb2"):
+                "c42b7a34a7925d75758b3e17c52fb7fb06e17a56d298ec1c65a459d8aafafbb2",
+                # Optional Project adapter: exact non-authorizing source rebind.
+                "f34e1eeeb5dbb9affdf28871f28af4d96d16f07ed68a165fd2a64af78771ed62"):
 
             raise ValueError("unauthorized postmigration OneShell experience DoD evolution")
 

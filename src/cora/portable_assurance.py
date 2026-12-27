@@ -480,3 +480,23 @@ def verify_coordination_gate(receipt: dict, expected: dict, *, stage: str) -> di
     if (stage == 'PREPARED' and receipt['effect'] is not None) or (stage == 'RECONCILED' and (not _sha(receipt['effect']) or len(receipt['effect']) != len(receipt['base']))):
         _reject('coordination effect')
     return {'status':'PASS_SCOPED_BINDING','stage':stage,'authority':0,'external':'BLOCKED_EXTERNAL'}
+
+
+def verify_project_prompt(canonical: bytes, installed: bytes, *, canonical_sha256: str, composed_sha256: str) -> dict:
+    """Bind exact prompt bytes to independently obtained owner digests, not authority.
+
+    The caller owns provenance and semantic review; never derive expected digests
+    from installed bytes. No adapter content is returned or required by CORA.
+    """
+    if type(canonical) is not bytes or type(installed) is not bytes or not canonical:
+        _reject('project prompt bytes')
+    if hashlib.sha256(canonical).hexdigest() != canonical_sha256:
+        _reject('canonical prompt digest')
+    if hashlib.sha256(installed).hexdigest() != composed_sha256:
+        _reject('composed prompt digest')
+    if installed != canonical:
+        prefix = canonical + b'\n\n'
+        if not installed.startswith(prefix) or not installed[len(prefix):].strip():
+            _reject('project prompt prefix')
+    return {'status': 'PASS_SCOPED_BINDING', 'canonical_sha256': canonical_sha256,
+            'composed_sha256': composed_sha256, 'authority': 0, 'external': 'BLOCKED_EXTERNAL'}
