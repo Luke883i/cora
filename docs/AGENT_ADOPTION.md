@@ -83,6 +83,23 @@ perform only the supported reasoning on inspected sources, mark tools NOT_RUN,
 and supply the same copy-only packet. No new writer, permission, or runtime
 promotion follows from an inference or selected route.
 
+### Optional programme coordination gate
+
+A multi-repository programme may explicitly adopt its own coordinator. Keep the
+programme plan distinct from target-owned code, native roadmap, state and tests.
+Bind an opaque operation ID, coordinator commit, target BASE/ref/candidate tree,
+adopted method/prompt and plan digest before an authorized effect. After the
+effect, reconcile the same ID against independently acquired actual Git objects;
+update only decision-changing programme facts or RETAIN. A failed closeout is
+pending, never permission to repeat the effect. Compare independent expectations
+with the coordinator's `cora-coordination/1` envelope using
+`cora.portable_assurance.verify_coordination_gate` in an authorized runner. A
+matching envelope is only scoped binding, not evidence of permissions or tests.
+No runner means NOT_RUN. The coordinator owns export, recovery and policy; CORA
+has no dependency on it. A prompt cannot force every tool call through a gate;
+non-bypass enforcement requires an authorized host write boundary or target
+branch policy. Do not merge or deploy through this optional route.
+
 ## 3. Execute an opt-in contextual source gate
 
 After the target change is committed, replace the placeholders with real revisions. This is a source-only review workflow, not an implicit test runner or CI endorsement.

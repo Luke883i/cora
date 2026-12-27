@@ -447,3 +447,36 @@ def verify_portable(repo: Path, receipt: dict, profile: Path, *,
     if html_page is not None and render_portable_html(fresh) != html_page:
         _reject("HTML mismatch")
     return True
+
+
+def verify_coordination_gate(receipt: dict, expected: dict, *, stage: str) -> dict:
+    """Optional coordinator readback binding, not a write gate installed in a host.
+
+    The caller must independently obtain expected from trusted Git/host reads, not
+    derive it from receipt. No new permission, test, merge, or acceptance follows.
+    A coordinator is a target-owned programme service, not a CORA dependency.
+    """
+    fields = {'schema', 'authority', 'coordinator', 'coordinator_head', 'target',
+              'operation', 'base', 'ref', 'tree', 'effect', 'stage', 'external',
+              'method_head', 'prompt_sha256', 'plan_sha256'}
+    if type(receipt) is not dict or type(expected) is not dict or set(receipt) != fields or set(expected) != fields:
+        _reject('coordination envelope fields')
+    if receipt != expected or type(receipt['authority']) is not int or receipt['authority'] != 0:
+        _reject('coordination independent readback mismatch')
+    if receipt['schema'] != 'cora-coordination/1' or receipt['external'] != 'BLOCKED_EXTERNAL':
+        _reject('coordination boundary')
+    if stage not in ('PREPARED', 'RECONCILED') or receipt['stage'] != stage:
+        _reject('coordination stage')
+    if any(not isinstance(receipt[k], str) or not TARGET.fullmatch(receipt[k]) for k in ('coordinator', 'target')) or receipt['coordinator'] == receipt['target']:
+        _reject('coordination identity')
+    if not isinstance(receipt['operation'], str) or not re.fullmatch(r'[0-9a-f]{32}', receipt['operation']):
+        _reject('coordination operation')
+    if not isinstance(receipt['ref'], str) or not receipt['ref'].startswith('refs/heads/') or not receipt['ref'].endswith('/' + receipt['operation']) or not re.fullmatch(r'refs/heads/[A-Za-z0-9_/-]+',receipt['ref']) or '//' in receipt['ref']:
+        _reject('coordination ref')
+    if not all(_sha(receipt[k]) for k in ('coordinator_head','method_head','base','tree')) or len(receipt['base']) != len(receipt['tree']):
+        _reject('coordination Git identity')
+    if not all(isinstance(receipt[k],str) and re.fullmatch(r'[0-9a-f]{64}', receipt[k]) for k in ('prompt_sha256','plan_sha256')):
+        _reject('coordination digest')
+    if (stage == 'PREPARED' and receipt['effect'] is not None) or (stage == 'RECONCILED' and (not _sha(receipt['effect']) or len(receipt['effect']) != len(receipt['base']))):
+        _reject('coordination effect')
+    return {'status':'PASS_SCOPED_BINDING','stage':stage,'authority':0,'external':'BLOCKED_EXTERNAL'}
