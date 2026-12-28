@@ -903,6 +903,40 @@ class CoraOneShellPresentationTests(unittest.TestCase):
             "NEXT": "Authorize one target-native test; rollback available",
         }
 
+    def test_compact_handoff_projection_and_falsifiers(self):
+        from cora.chat_bundle import (render_cora_oneshell_markdown, verify_cora_oneshell_markdown,
+                                      cora_handoff_frame)
+        details = dict.fromkeys(('B', 'PROVA', 'EDGE', 'NEXT'), 'Full <detail> & proof\nline two')
+        slots = dict(self.shell, A='Complete answer\nline two', PROVA='https://example.org/evidence')
+        draft = render_cora_oneshell_markdown(slots, details)
+        self.assertEqual(draft, render_cora_oneshell_markdown(dict(reversed(list(slots.items()))), details))
+        self.assertEqual(draft.count('<details>'), 4)
+        self.assertNotIn('<details open', draft)
+        self.assertIn('Complete answer<br />\nline two', draft)
+        self.assertIn('https://example.org/evidence', draft)
+        self.assertIn('Full &lt;detail&gt; &amp; proof', draft)
+        self.assertIn('display=NOT_ATTESTED', draft)
+        verify_cora_oneshell_markdown(slots, details, draft)
+        for bad in (draft.replace('<details>', '<details open>', 1),
+                    draft.replace('Complete answer', ''), draft.replace('TARGET_RUNTIME missing', 'NONE'),
+                    draft.replace('display=NOT_ATTESTED', 'display=PASS'), draft + 'extra'):
+            with self.assertRaises(ValueError):
+                verify_cora_oneshell_markdown(slots, details, bad)
+        with self.assertRaises(ValueError):
+            render_cora_oneshell_markdown(dict(slots, B='two\nrows'), details)
+        receipt = dict(schema='cora-integrated-one-run/2', profile='SOURCE_COMPREHENSIVE',
+                       commit='a'*40, tree='b'*40, receipt_digest='c'*64, authority='NONE',
+                       authorization='NONE', release_authorized=False, product_status='BLOCKED_EXTERNAL')
+        replay = dict(schema='cora-integrated-one-run-replay/2', commit='a'*40, receipt_digest='c'*64,
+                      status='GIT_SOURCE_REPLAYED_LOCAL_TESTS_NOT_INDEPENDENTLY_ATTESTED',
+                      authorization='NONE', product_status='BLOCKED_EXTERNAL')
+        s, d = cora_handoff_frame(receipt, replay)
+        self.assertEqual(render_cora_oneshell_markdown(s, d).count('<details>'), 4)
+        for altered in (dict(replay, commit='d'*40), dict(replay, authorization='APPROVED'),
+                        dict(replay, status='PASS'), dict(replay, receipt_digest='d'*64)):
+            with self.assertRaises(ValueError):
+                cora_handoff_frame(receipt, altered)
+
     def test_two_paths_and_multiline_payload_reversible(self):
         source = self.render(self.shell)
         self.assertEqual(self.verify(source), self.shell)
@@ -1178,7 +1212,7 @@ class OneShellExperienceContractTests(unittest.TestCase):
             'RECONCILIATION': ('P23', 'src/cora/continuous.py', {'reconcile_committed_contract', 'verify_committed_contract'}),
             'REPORTED_PLANS': ('P23', 'src/cora/chat_bundle.py', {'reconcile_contracts'}),
             'INVALIDATION': ('P23', 'src/cora/reticulum.py', {'affected_cut', 'invalidated_witnesses'}),
-            'PRESENTATION': ('S1', 'src/cora/chat_bundle.py', {'render_verified_cockpit', 'render_cora_oneshell_text', 'verify_cora_oneshell_text'}),
+            'PRESENTATION': ('S1', 'src/cora/chat_bundle.py', {'render_verified_cockpit', 'render_cora_oneshell_text', 'verify_cora_oneshell_text', 'render_cora_oneshell_markdown', 'verify_cora_oneshell_markdown', 'cora_handoff_frame'}),
         }
         self.assertEqual({r['id']: (r['trigger'], r['owner'], set(r['entries']))
                           for r in a['routes']}, expected)

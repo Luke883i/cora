@@ -517,7 +517,10 @@ def _validate_current_documentation_dod(historical: dict, current: dict) -> None
                 # Optional coordination guide: exact METHOD_AND_ROUTING source rebind.
                 "c42b7a34a7925d75758b3e17c52fb7fb06e17a56d298ec1c65a459d8aafafbb2",
                 # Optional Project adapter: exact non-authorizing source rebind.
-                "f34e1eeeb5dbb9affdf28871f28af4d96d16f07ed68a165fd2a64af78771ed62"):
+                "f34e1eeeb5dbb9affdf28871f28af4d96d16f07ed68a165fd2a64af78771ed62",
+                # CORA Handoff: exact presentation owner rebind and three
+                # projection entries; historical data and gates unchanged.
+                "5c016948998f150ae06fc440e7ec952f76d40c61cd9c0b66963f610d42e70c00"):
 
             raise ValueError("unauthorized postmigration OneShell experience DoD evolution")
 

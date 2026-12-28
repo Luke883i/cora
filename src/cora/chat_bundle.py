@@ -71,6 +71,69 @@ def verify_cora_oneshell_text(text: str) -> dict[str, str]:
         raise ValueError("CORA_ONESHELL_STATUS_NOT_SCOPED")
     return slots
 
+def render_cora_oneshell_markdown(slots: dict[str, str], details: dict[str, str]) -> str:
+    """Deterministic, presentation-only CORA Handoff view; no native UI claim."""
+    from html import escape
+
+    render_cora_oneshell_text(slots)
+    support = CORA_ONESHELL_KEYS[2:]
+    if (type(details) is not dict or set(details) != set(support)
+            or any(type(v) is not str for v in details.values())
+            or any(any(ord(c) < 32 and c not in '\n\t' or ord(c) == 127 for c in v)
+                   for v in (*slots.values(), *details.values()))
+            or any('\n' in slots[k] or '\r' in slots[k] for k in support)
+            or any('\r' in v for v in slots.values())):
+        raise ValueError('CORA_ONESHELL_COMPACT_INVALID')
+    if len(_json({'slots': slots, 'details': details})) > 128 * 1024:
+        raise ValueError('CORA_ONESHELL_COMPACT_SIZE')
+    def literal(value: str) -> str:
+        return escape(value).replace('\n', '<br />\n')
+    lines = ['# CORA OneShell', '', '<!-- authority=0; display=NOT_ATTESTED; R0 requires Host witness -->', '']
+    for key in CORA_ONESHELL_KEYS:
+        lines.extend([f'<p><strong>{key}</strong> | {literal(slots[key])}</p>', ''])
+        if key in support and details[key].strip():
+            lines.extend(['<details>', f'<summary>{key} — details</summary>', '',
+                          f'<p>{literal(details[key])}</p>', '', '</details>', ''])
+    return '\n'.join(lines)
+
+
+def verify_cora_oneshell_markdown(slots: dict[str, str], details: dict[str, str], draft: str) -> None:
+    """Exact generated draft comparison, never independent display evidence."""
+    if draft != render_cora_oneshell_markdown(slots, details):
+        raise ValueError('CORA_ONESHELL_DRAFT_MISMATCH')
+
+
+def cora_handoff_frame(receipt: dict, replay: dict) -> tuple[dict[str, str], dict[str, str]]:
+    """Project a comprehensive receipt/replay pair; caller verifies original Git first."""
+    if (receipt.get('schema') != 'cora-integrated-one-run/2'
+            or receipt.get('profile') != 'SOURCE_COMPREHENSIVE'
+            or replay.get('schema') != 'cora-integrated-one-run-replay/2'
+            or replay.get('status') != 'GIT_SOURCE_REPLAYED_LOCAL_TESTS_NOT_INDEPENDENTLY_ATTESTED'
+            or receipt.get('authorization') != 'NONE' or receipt.get('authority') != 'NONE'
+            or replay.get('authorization') != 'NONE' or receipt.get('release_authorized') is not False
+            or receipt.get('product_status') != 'BLOCKED_EXTERNAL'
+            or replay.get('product_status') != 'BLOCKED_EXTERNAL'
+            or any(receipt.get(k) != replay.get(k) for k in ('commit', 'receipt_digest'))
+            or not re.fullmatch(r'[0-9a-f]{40}', str(receipt.get('commit')))
+            or not re.fullmatch(r'[0-9a-f]{40}', str(receipt.get('tree')))
+            or not re.fullmatch(r'[0-9a-f]{64}', str(receipt.get('receipt_digest')))):
+        raise ValueError('CORA_HANDOFF_PAIR_INVALID')
+    slots = {
+        'ESITO': 'BLOCKED_EXTERNAL: source replay reported; independent acceptance open.',
+        'A': f"This CORA Handoff carries the comprehensive source receipt and its replay. Source status: {receipt.get('source_status', 'UNKNOWN')}. It is not target runtime or product acceptance.",
+        'B': 'Receipt/replay pair projected; no target tests executed by this projection.',
+        'PROVA': f"Git {receipt['commit']}; receipt {receipt['receipt_digest']}; run.json and replay.json.",
+        'EDGE': 'Independent receipt acquisition, Project binding and target runtime remain separate; R0_RENDER_BLOCKED_EXTERNAL; DISCLOSURE_NOT_ATTESTED.',
+        'NEXT': 'Verify the original receipt/replay against pinned Git; stop on mismatch or missing evidence.',
+    }
+    details = {
+        'B': 'The projection is read-only. Source replay reports: ' + replay['status'],
+        'PROVA': f"Tree: {receipt['tree']}\nProfile: {receipt['profile']}\nSource status: {receipt.get('source_status', 'UNKNOWN')}\nFull evidence remains in the original receipt and replay.",
+        'EDGE': 'Authority NONE; release not authorized; R0_RENDER_BLOCKED_EXTERNAL; DISCLOSURE_NOT_ATTESTED until current Host witness.',
+        'NEXT': 'Use the existing verify-process --one-run route. No adoption, approval, execution, redispatch or state change is implied.',
+    }
+    return slots, details
+
 
 SCHEMA = "cora-chat-iteration/1"
 TOMOGRAPHY_SCHEMA = "cora-chat-iteration/2"
