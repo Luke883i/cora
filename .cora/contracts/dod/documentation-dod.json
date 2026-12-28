@@ -812,7 +812,7 @@
         },
         {
           "path": "docs/project/ONESHELL_PRESENTATION.md",
-          "git_blob": "3aba78873e7a8abff5fc9a5778d1e089f68aa678",
+          "git_blob": "ecb12844a2b6e7e57fcb8e0d75e0ea466b79c151",
           "role": "PRESENTATION_ONLY"
         }
       ],
@@ -915,7 +915,10 @@
           "entries": [
             "render_verified_cockpit",
             "render_cora_oneshell_text",
-            "verify_cora_oneshell_text"
+            "verify_cora_oneshell_text",
+            "render_cora_oneshell_markdown",
+            "verify_cora_oneshell_markdown",
+            "cora_handoff_frame"
           ],
           "leaves": [
             "S_ONE_FRAME",
